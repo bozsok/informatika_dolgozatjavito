@@ -1,0 +1,24 @@
+1. Nyisd meg az Excel 2016 programot és hozz létre egy üres munkafüzetet!
+2. Mentsd el a TANULÓK/SAJÁTOSZTÁLY/SAJÁTMAPPA-ba a számítógépeden Ki mit tud néven!
+3. Változtasd meg a munklap nevét Résztvevők és eredményeikre!
+4. Készítsd el a mintán látható táblázatokat! (Ki mit tud.xlsx)
+5. Feltételek:
+- a táblázat alapértelmezetten 11-es betűméretű
+- a teljes táblázat adatai középre igazítottak
+- a táblázat alapértelmezett szegélyű (vékony fekete folytonos vonal)
+- a táblázatok külső szegélye vastag folytonos fekete vonal
+- minden táblázat fejléc kitöltőszíne zöld és félkövér formázású
+6. Egyesítsd az A1:G1 tartomány celláit, betűmérete 18-as legyen és félkövér formázású!
+7. Egyesítsd az A3:B3 tartomány celláit!
+8. A B5:D9 tartomány cellái egyéni formátumkódúak legyenek (pt.)!
+9. Az E5:E9 tartomány cellái kitöltőszíne Arany 4 jelölésű legyen és számoltasd ki a megfelelő függvényekkel (SZUM)!
+10. A F5:F10 tartomány cellái kitöltőszíne Arany 4 jelölésű legyen és számoltasd ki a megfelelő függvénnyel (ÁTLAG)!
+11. A G5:G9 tartomány cellái kitöltőszíne Arany 4 jelölésű legyen és számoltasd ki a megfelelő függvénnyel (HA)! Megoldása: ha a résztvevő átlag pontszáma nagyobb vagy egyenlő hattal, akkor „továbbjutott”, ellenkező esetben „nem jutott tovább” kerüljön kiíratásra a cellákba!
+12. A B10:E10 tartomány cellái kitöltőszíne Arany 4 jelölésű legyen és számoltasd ki a megfelelő függvénnyel (SZUM)!
+13. Az A10 cella félkövér formázású legyen!
+14. A G10 cellában keresztben rajzolt szegély legyen!
+15. Az első táblázat utolsó sorának felső szegélye vastag folytonos fekete vonalú!
+16. Egyesítsd az A12:C12 és az A13:C13 és az A14:C14 tartomány celláit, valamint az E12:F12 és az E13:F13 és az E14:F14 tartomány celláit!
+17. A D13:D14 cellákat számoltasd ki a megfelelő függvénnyel (MIN, MAX)! A kapott eredmény alapján töltsd ki a táblázat hiányzó celláit, tehát írd be a fehér cellákba a hiányzó tartalmat!
+18. Egyesítsd az A16:C16 és az A17:C17 tartomány celláit!
+19. A D17 cellát számoltasd ki a megfelelő függvénnyel (DARABTELI)!

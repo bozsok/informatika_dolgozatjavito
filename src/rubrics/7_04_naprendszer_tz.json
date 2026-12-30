@@ -1,0 +1,110 @@
+{
+  "id": "7_04_naprendszer_tz",
+  "gradeLevel": 7,
+  "subject": "Word",
+  "fileType": "docx",
+  "exportShortName": "7.o Témazáró dolgozat",
+  "title": "7. osztály Témazáró dolgozat – Naprendszer és a Nap",
+  "shortTitle": "Témazáró – Naprendszer",
+  "description": "Összetett 7. osztályos Word témazáró (stílusok, fejléc/lábléc, 5 kép, táblázat, tartalomjegyzék, Nap alakzat).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Naprendszer és a nap.docx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Naprendszer és a nap.docx", "accepted": ["Naprendszer és a nap", "Naprendszer és a Nap"], "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Nyers szöveg beillesztése",
+      "checks": [
+        { "type": "word_paragraph_exists", "label": "Naprendszer szöveg beillesztve", "expectedText": "A Naprendszer a Tejútrendszerben található", "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Alapszöveg: Georgia, 12 pt, sorkizárt, 1,15 sorköz, térköz 0/6 pt, automatikus elválasztás",
+      "checks": [
+        { "type": "word_font_family", "label": "Georgia betűtípus", "paragraphsContains": ["Tejútrendszerben található", "fényévben", "Kora megközelítőleg"], "font": "Georgia", "points": 1 },
+        { "type": "word_font_size", "label": "12 pt betűméret", "paragraphsContains": ["Tejútrendszerben található", "fényévben", "Kora megközelítőleg"], "sizePt": 12, "points": 1 },
+        { "type": "word_alignment", "label": "Sorkizárt", "paragraphsContains": ["Tejútrendszerben található", "fényévben", "Kora megközelítőleg"], "jc": "both", "points": 1 },
+        { "type": "word_line_spacing", "label": "1,15 sorköz", "paragraphsContains": ["Tejútrendszerben található", "fényévben", "Kora megközelítőleg"], "multiple": 1.15, "points": 1 },
+        { "type": "word_spacing", "label": "Térköz előtte 0 pt", "paragraphsContains": ["Tejútrendszerben található", "Kora megközelítőleg"], "beforePt": 0, "points": 1 },
+        { "type": "word_spacing", "label": "Térköz utána 6 pt", "paragraphsContains": ["Tejútrendszerben található", "Kora megközelítőleg"], "afterPt": 6, "points": 1 },
+        { "type": "word_hyphenation", "label": "Automatikus elválasztás", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Címsor 1 és Címsor 2 stílusok definíciója és alkalmazása",
+      "checks": [
+        { "type": "word_heading_style", "label": "Címsor 1 stílus (Candara, 20 pt, félkövér, narancs, új lap, 0/24 pt)", "styleId": "Heading1", "styleName": "heading 1", "font": "Candara", "sizePt": 20, "bold": true, "color": "orange", "pageBreakBefore": true, "beforePt": 0, "afterPt": 24, "points": 7 },
+        { "type": "word_heading_style", "label": "Címsor 2 stílus (Candara, 14 pt, félkövér, kiskapitális, narancs, 12/6 pt)", "styleId": "Heading2", "styleName": "heading 2", "font": "Candara", "sizePt": 14, "bold": true, "smallCaps": true, "color": "orange", "beforePt": 12, "afterPt": 6, "points": 7 },
+        { "type": "word_heading_applied", "label": "Címsor 1 alkalmazva (3 cím)", "styleMatch": "heading1", "expectedHeadings": ["A Naprendszer", "A Nap", "Tartalomjegyzék"] },
+        { "type": "word_heading_applied", "label": "Címsor 2 alkalmazva (7 cím)", "styleMatch": "heading2", "expectedHeadings": ["A Naprendszer elhelyezkedése", "A Naprendszer felépítése", "Nagybolygók és holdjaik", "Bolygók jellemzői", "8 érdekesség 8 bolygóról!", "A Nap jellemzői", "A napsugárzás mint megújuló energia"] }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Fejléc (Candara, 12 pt, Naprendszerről), lábléc (oldalszám, páros/páratlan), 1. oldal üres",
+      "checks": [
+        { "type": "word_header_footer", "label": "Fejléc, lábléc és oldalszámozás beállításai", "headerText": "Naprendszerről", "font": "Candara", "sizePt": 12, "points": 6 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "5 kép beillesztése (8 cm, négyzetes, jobb margó) és középre igazított feliratok",
+      "checks": [
+        { "type": "word_image", "label": "1. kép (Tejútrendszer)", "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0.6, "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
+        { "type": "word_paragraph_exists", "label": "1. kép felirata: A Tejútrendszer és a Nap", "expectedText": "A Tejútrendszer és a Nap", "points": 2 },
+        { "type": "word_image", "label": "2. kép (Nagybolygók)", "imageIndex": 1, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0.6, "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
+        { "type": "word_paragraph_exists", "label": "2. kép felirata: A Nagybolygók sorrendje a Naptól távolodva", "expectedText": "Nagybolygók sorrendje", "points": 2 },
+        { "type": "word_image", "label": "3. kép (Mars)", "imageIndex": 2, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0.6, "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
+        { "type": "word_paragraph_exists", "label": "3. kép felirata: A Mars felszíne", "expectedText": "Mars felszíne", "points": 2 },
+        { "type": "word_image", "label": "4. kép (A Nap)", "imageIndex": 3, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0.6, "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
+        { "type": "word_paragraph_exists", "label": "4. kép felirata: A Nap", "expectedText": "A Nap", "points": 2 },
+        { "type": "word_image", "label": "5. kép (Napelem)", "imageIndex": 4, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0.6, "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
+        { "type": "word_paragraph_exists", "label": "5. kép felirata: Napelem és napkollektor együtt", "expectedText": "Napelem és napkollektor együtt", "points": 2 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Szövegből táblázat, váltakozó narancs sorok és 6 pt térköz",
+      "checks": [
+        { "type": "word_table_dimensions", "label": "Táblázat létrehozása (6 sor × 2 oszlop)", "rows": 6, "minRows": 5, "cols": 2, "points": 2 },
+        { "type": "word_table_colors", "label": "Narancs sor-színezés", "colors": ["orange"], "points": 1 },
+        { "type": "word_table_font_and_spacing", "label": "Táblázat 6 pt térköz", "mode": "spacing", "beforePt": 6, "afterPt": 6, "points": 1 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Tartalomjegyzék felirat és programmal generált tartalomjegyzék",
+      "checks": [
+        { "type": "word_toc", "label": "Tartalomjegyzék felirat + automatikus TOC", "points": 3 }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Egyéb formázások: bolygók nevei félkövérek",
+      "checks": [
+        {
+          "type": "word_substrings_style",
+          "label": "Bolygók nevei félkövérek (Merkúr, Vénusz, Föld, Mars)",
+          "props": ["bold"],
+          "items": [
+            { "selector": { "contains": "Merkúr:" }, "substring": "Merkúr" },
+            { "selector": { "contains": "Vénusz:" }, "substring": "Vénusz" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Nap alakzat: narancs kitöltés, körvonal nélkül, effektussal",
+      "checks": [
+        { "type": "word_shape_sun", "label": "Nap alakzat tulajdonságai", "points": 4 }
+      ]
+    }
+  ]
+}

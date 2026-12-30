@@ -1,0 +1,151 @@
+{
+  "id": "03_szallodai_nyilvantartas",
+  "title": "03 Gyakorlati jegy – Szállodai nyilvántartás",
+  "shortTitle": "03 – Szállodai nyilvántartás",
+  "description": "Petőfi hotel vendégeinek költségei (dátumkivonás, abszolút cellahivatkozás, kedvezmények, euró átváltás).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Munkafüzet fájlneve (Szállodai nyilvántartás.xlsx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Szállodai nyilvántartás.xlsx", "expected": "Szállodai nyilvántartás", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Munkalap neve (Szállodai nyilvántartás)",
+      "checks": [
+        { "type": "sheet_name", "label": "Munkalap neve: Szállodai nyilvántartás", "expected": "Szállodai nyilvántartás", "points": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "A1:I1 főcím (egyesítés, tartalom, 18 pt, félkövér)",
+      "checks": [
+        { "type": "merge", "label": "A1:I1 cellaegyesítés", "range": "A1:I1" },
+        { "type": "cell_text", "label": "A1 tartalom", "cell": "A1", "expected": "Petőfi hotel vendégeinek költségei", "points": 1 },
+        { "type": "font_size", "label": "A1 betűméret 18 pt", "range": "A1", "size": 18, "points": 1 },
+        { "type": "font_bold", "label": "A1 félkövér", "range": "A1", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "C3 (Napi díj: – tartalom, jobbra igazítva)",
+      "checks": [
+        { "type": "cell_text", "label": "C3 tartalom", "cell": "C3", "expected": "Napi díj:", "points": 1 },
+        { "type": "alignment", "label": "C3 jobbra igazított", "range": "C3", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "D3 (7 900 Ft – tartalom, félkövér, balra igazítva)",
+      "checks": [
+        { "type": "cell_value", "label": "D3 érték (7900)", "cell": "D3", "expected": 7900, "points": 1 },
+        { "type": "font_bold", "label": "D3 félkövér", "range": "D3", "points": 1 },
+        { "type": "alignment", "label": "D3 balra igazított", "range": "D3", "horizontal": "left", "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "F3:G3 (Euró árfolyama: – egyesítés, tartalom, jobbra)",
+      "checks": [
+        { "type": "merge", "label": "F3:G3 cellaegyesítés", "range": "F3:G3" },
+        { "type": "cell_text", "label": "F3 tartalom", "cell": "F3", "expected": "Euró árfolyama:", "points": 1 },
+        { "type": "alignment", "label": "F3 jobbra igazított", "range": "F3", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "H3 (368 Ft – tartalom, balra, félkövér, piros, Ft)",
+      "checks": [
+        { "type": "cell_value", "label": "H3 érték (368)", "cell": "H3", "expected": 368, "points": 1 },
+        { "type": "alignment", "label": "H3 balra igazított", "range": "H3", "horizontal": "left", "points": 1 },
+        { "type": "font_bold", "label": "H3 félkövér", "range": "H3", "points": 1 },
+        { "type": "font_color", "label": "H3 piros betűszín", "range": "H3", "color": "red", "colorName": "piros", "points": 1 },
+        { "type": "custom_format_cells", "label": "H3 Ft pénznem formátum", "cells": [{ "cell": "H3", "kind": "ft" }] }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "A5:I5 fejléc (Kék 1, félkövér, középre, tartalmak)",
+      "checks": [
+        { "type": "fill_color", "label": "A5:I5 Kék 1 kitöltőszín", "range": "A5:I5", "color": "blue", "colorName": "kék", "points": 1 },
+        { "type": "font_bold", "label": "A5:I5 félkövér", "range": "A5:I5", "points": 1 },
+        { "type": "alignment", "label": "A5:I5 középre igazított", "range": "A5:I5", "horizontal": "center", "points": 1 },
+        {
+          "type": "headers_text",
+          "label": "A5:I5 fejlécszövegek",
+          "cells": [
+            { "cell": "A5", "expected": "Szoba" },
+            { "cell": "B5", "expected": "Érkezett" },
+            { "cell": "C5", "expected": "Távozott" },
+            { "cell": "D5", "expected": "Napok száma" },
+            { "cell": "E5", "expected": "Térítési díj" },
+            { "cell": "F5", "expected": "Kedv. mértéke" },
+            { "cell": "G5", "expected": "Kedvezmény" },
+            { "cell": "H5", "expected": "Fizetendő (Ft)" },
+            { "cell": "I5", "expected": "Fizetendő (€)" }
+          ],
+          "points": 1
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "D6:D15 eltöltött napok (kivonás + „nap” formátumkód)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "D6:D15 =C6-B6 + „nap” formátum (10 sor)", "col": "D", "rowStart": 6, "rowEnd": 15, "op": "-", "colA": "C", "colB": "B", "format": "nap" }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "E6:E15 térítési díj (szorzás + abszolút $D$3)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "E6:E15 =D6*$D$3 (10 sor)", "col": "E", "rowStart": 6, "rowEnd": 15, "op": "*", "colA": "D", "absB": { "col": "D", "row": 3 }, "requireAbs": { "col": "D", "row": 3 } }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "F6:F15 kedvezmény mértéke (százalék + 5% / 100 000 Ft)",
+      "checks": [
+        { "type": "discount_rows_hotel", "label": "F6:F15 százalékformátum és mérték (10 sor)", "rowStart": 6, "rowEnd": 15 }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "G6:G15 kedvezmény Ft-ban (szorzás)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "G6:G15 =E6*F6 (10 sor)", "col": "G", "rowStart": 6, "rowEnd": 15, "op": "*", "colA": "E", "colB": "F" }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "H6:H15 fizetendő Ft (kivonás)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "H6:H15 =E6-G6 (10 sor)", "col": "H", "rowStart": 6, "rowEnd": 15, "op": "-", "colA": "E", "colB": "G" }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "I6:I15 fizetendő € (osztás + abszolút $H$3 + 2 tizedesjegy)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "I6:I15 =H6/$H$3 + 2 tizedesjegy (10 sor)", "col": "I", "rowStart": 6, "rowEnd": 15, "op": "/", "colA": "H", "absB": { "col": "H", "row": 3 }, "requireAbs": { "col": "H", "row": 3 }, "format": "2dec" }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Vastag fekete szegélyek (külső keret + fejléc alsó része)",
+      "checks": [
+        { "type": "outer_thick_border", "label": "A5:I15 külső vastag keret (4 oldal)", "range": "A5:I15", "points": 4, "perSide": true },
+        { "type": "horizontal_border", "label": "Fejléc (5. sor) alsó vastag szegélye", "colsRange": "A5:I5", "row": 5, "side": "bottom", "style": "thick", "points": 1 }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Teljes táblázat középre igazítva",
+      "checks": [
+        { "type": "alignment", "label": "A5:I15 középre igazítása", "range": "A5:I15", "horizontal": "center", "points": 1 }
+      ]
+    }
+  ]
+}

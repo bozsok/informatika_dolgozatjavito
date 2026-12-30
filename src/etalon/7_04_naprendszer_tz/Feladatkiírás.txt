@@ -1,0 +1,32 @@
+1 Índítsuk el a DOKUMENTUMOK parancsikont, kattintsunk a TANULÓ meghajtóra, keressük meg az osztályunkat, benne a mi mappánkat és lépjünk bele. Készítsünk egy új Microsoft Word-dokumentumot, neve legyen: Naprendszer és a nap.
+
+2. Lépjünk bele a TANULÓ meghajtón a #7. osztály - Word nevű mappába, majd nyissuk meg a naprendszer_nyers nevű állományt, tartalmát másoljuk ki, majd illesszük bele a most készült Word-dokumentumunkba! A teljes szöveg betűtípusa Georgia, betűmérete 12pt térköze előtte 0pt, utána 6pt, sortávolság 1,15pt, sorkizárt és az elválasztás automatikus!
+
+3. Készítsük el a címsorstílusokat a tartalomjegyzékhez!
+Ehhez a követkkező táblázat ad kellő információt:
+Stílus 	Betűformátum 	Bekezdésformátum
+Címsor 1 	Candara, 20pt, félkövér, Narancs, 2. jelölőszínű 	Új lapon kezdődik, térköz előtte 0pt, utána 24pt
+Címsor 2 	Candara, 14pt, félkövér, kiskapitális, Narancs, 2. jelölőszínű 	Térköz előtte 12pt, utána 6pt
+
+4. Készítsük el a fejlécet és láblécet!
+A fejléc betűtípusa Candara, betűmérete 12pt és a szövege Naprendszerről legyen! A láblécben oldalszám kerüljön! Fontos, hogy az első oldalon NE LEGYEN fejléc és lábléc! Valamint az oldalszám a páratlan oldalon baloldalt, páros oldalon jobb oldalt helyezkedjen el! 
+
+5. Illesszük be a képeket a dokumentumba! A képek a TANULÓ/#7. osztály - Word mappában találhatók 01, 02, 03, 04, 05 néven.
+Az 1. képet az első Címsor 2 stílusú bekezdésünk elejére illesszük be, majd a beillesztést követően 8cm széles, szöveg körbefuttatása négyzetes, jobb margóhoz igazított, felirat alatta: A Tejútrendszer és a Nap, amely középre igazított legyen!
+Az 2. képet a második Címsor 2 stílusú bekezdésünk elejére illesszük be, jellemzői megegyeznek az első kép jellemzőivel, viszont a felirat alatta: A Nagybolygók sorrendje a Naptól távolodva, amely szintén középre igazított legyen!
+Az 3. képet az ötödik Címsor 2 stílusú bekezdésünk elejére illesszük be, jellemzői megegyeznek az első kép jellemzőivel, viszont a felirat alatta: A Mars felszíne, amely szintén középre igazított legyen!
+A 4. képet a hatodik Címsor 2 stílusú bekezdésünk elejére illesszük be, jellemzői megegyeznek az első kép jellemzőivel, viszont a felirat alatta: A Nap, amely szintén középre igazított legyen!
+Az 5. képet a hetedik Címsor 2 stílusú bekezdésünk elejére illesszük be, jellemzői megegyeznek az első kép jellemzőivel, viszont a felirat alatta: Napelem és napkollektor együtt, amely szintén középre igazított legyen!
+
+6. Készítsünk táblázatot a szövegből!
+A táblázat páratlan sorai halvány narancs, a páros sorai sötétebb narancs színűek legyenek! A táblázat térközei 6pt legyenek!
+
+7. Készítsük el a tartalomjegyzéket!
+Az utolsó bekezdés után új oldalra (Ctrl + enter) kerüljön a Tartalomjegyzék szó ! Legyen ez is Címsor 1 sítlusú! Ezalatt helyezkedjen el egy üres sorban a programmal elkészített tartalomjegyzék! 
+
+8. Végezzünk egyéb formázásokat!
+A 3. kép melletti bolygók nevei legyenek félkövér formázásúak!
+A Tartalom szó a tartalomjegyzék alatt legyen Narancs, 2. jelölőszínű! 
+
+9. Rajzoljunk ábrát a dokumentumunkba!
+A 2. oldal üres részére szúrjuk be az alakzatok közül a Nap alakzatot! Legyen a kitöltőszíne Narancs, 2. jelölőszín, körvonal ne legyen rajta! Legyen ellátva tetszőleges effektussal, pl. árnyék!

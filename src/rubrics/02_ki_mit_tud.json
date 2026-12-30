@@ -1,0 +1,385 @@
+{
+  "id": "02_ki_mit_tud",
+  "title": "02 Gyakorlati jegy – Ki mit tud",
+  "shortTitle": "02 – Ki mit tud",
+  "description": "Művészeti vetélkedő pontszámítása (SZUM, ÁTLAG, HA, MIN, MAX, DARABTELI, egyéni formátumok).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Munkafüzet fájlneve (Ki mit tud.xlsx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Ki mit tud.xlsx", "expected": "Ki mit tud", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Munkalap neve (Résztvevők és eredményeik)",
+      "checks": [
+        { "type": "sheet_name", "label": "Munkalap neve: Résztvevők és eredményeik", "expected": "Résztvevők és eredményeik", "points": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "A1:G1 főcím (egyesítés, tartalom, 18 pt, félkövér)",
+      "checks": [
+        { "type": "merge", "label": "A1:G1 cellaegyesítés", "range": "A1:G1" },
+        { "type": "cell_text", "label": "A1 tartalom", "cell": "A1", "expected": "Ki mit tud? Művészeti vetélkedő", "points": 1 },
+        { "type": "font_size", "label": "A1 betűméret 18 pt", "range": "A1", "size": 18, "points": 1 },
+        { "type": "font_bold", "label": "A1 félkövér", "range": "A1", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "A3:B3 alcím (Résztvevők és pontjaik:)",
+      "checks": [
+        { "type": "merge", "label": "A3:B3 cellaegyesítés", "range": "A3:B3" },
+        { "type": "cell_text", "label": "A3 tartalom", "cell": "A3", "expected": "Résztvevők és pontjaik:", "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "A4:G4 fejléc (zöld háttér, tartalmak, félkövér)",
+      "checks": [
+        { "type": "fill_color", "label": "A4:G4 zöld háttér", "range": "A4:G4", "color": "green", "colorName": "zöld", "points": 1 },
+        {
+          "type": "headers_text",
+          "label": "A4:G4 fejlécszövegek",
+          "cells": [
+            { "cell": "A4", "expected": "Név" },
+            { "cell": "B4", "expected": "Zsűri 1" },
+            { "cell": "C4", "expected": "Zsűri 2" },
+            { "cell": "D4", "expected": "Zsűri 3" },
+            { "cell": "E4", "expected": "Összpont" },
+            { "cell": "F4", "expected": "Átlag" },
+            { "cell": "G4", "expected": "Eredmény" }
+          ],
+          "points": 1
+        },
+        { "type": "font_bold", "label": "A4:G4 félkövér", "range": "A4:G4", "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "A5:D5 (Virág Etelka – tartalom és pt. formátum)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "A5:D5 adatok",
+          "cells": [
+            { "cell": "A5", "expected": "Virág Etelka" },
+            { "cell": "B5", "expected": 8 },
+            { "cell": "C5", "expected": 7 },
+            { "cell": "D5", "expected": 3 }
+          ]
+        },
+        {
+          "type": "custom_format_cells",
+          "label": "B5:D5 pt. formátumkód",
+          "cells": [
+            { "cell": "B5", "units": ["pt.", "pt"] },
+            { "cell": "C5", "units": ["pt.", "pt"] },
+            { "cell": "D5", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "A6:D6 (Tóth Ottó – tartalom és pt. formátum)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "A6:D6 adatok",
+          "cells": [
+            { "cell": "A6", "expected": "Tóth Ottó" },
+            { "cell": "B6", "expected": 9 },
+            { "cell": "C6", "expected": 9 },
+            { "cell": "D6", "expected": 10 }
+          ]
+        },
+        {
+          "type": "custom_format_cells",
+          "label": "B6:D6 pt. formátumkód",
+          "cells": [
+            { "cell": "B6", "units": ["pt.", "pt"] },
+            { "cell": "C6", "units": ["pt.", "pt"] },
+            { "cell": "D6", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "A7:D7 (Teleki Judit – tartalom és pt. formátum)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "A7:D7 adatok",
+          "cells": [
+            { "cell": "A7", "expected": "Teleki Judit" },
+            { "cell": "B7", "expected": 4 },
+            { "cell": "C7", "expected": 4 },
+            { "cell": "D7", "expected": 9 }
+          ]
+        },
+        {
+          "type": "custom_format_cells",
+          "label": "B7:D7 pt. formátumkód",
+          "cells": [
+            { "cell": "B7", "units": ["pt.", "pt"] },
+            { "cell": "C7", "units": ["pt.", "pt"] },
+            { "cell": "D7", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "A8:D8 (Hevesi Klaudia – tartalom és pt. formátum)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "A8:D8 adatok",
+          "cells": [
+            { "cell": "A8", "expected": "Hevesi Klaudia" },
+            { "cell": "B8", "expected": 6 },
+            { "cell": "C8", "expected": 4 },
+            { "cell": "D8", "expected": 8 }
+          ]
+        },
+        {
+          "type": "custom_format_cells",
+          "label": "B8:D8 pt. formátumkód",
+          "cells": [
+            { "cell": "B8", "units": ["pt.", "pt"] },
+            { "cell": "C8", "units": ["pt.", "pt"] },
+            { "cell": "D8", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "A9:D9 (Kovács Tibor – tartalom és pt. formátum)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "A9:D9 adatok",
+          "cells": [
+            { "cell": "A9", "expected": "Kovács Tibor" },
+            { "cell": "B9", "expected": 8 },
+            { "cell": "C9", "expected": 7 },
+            { "cell": "D9", "expected": 2 }
+          ]
+        },
+        {
+          "type": "custom_format_cells",
+          "label": "B9:D9 pt. formátumkód",
+          "cells": [
+            { "cell": "B9", "units": ["pt.", "pt"] },
+            { "cell": "C9", "units": ["pt.", "pt"] },
+            { "cell": "D9", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "E5:E9 SZUM függvény és pt. formátum",
+      "checks": [
+        {
+          "type": "func_range_rows",
+          "label": "E5:E9 SZUM(B5:D5) … SZUM(B9:D9) + pt.",
+          "items": [
+            { "cell": "E5", "func": "SUM", "expectedRange": "B5:D5", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "E6", "func": "SUM", "expectedRange": "B6:D6", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "E7", "func": "SUM", "expectedRange": "B7:D7", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "E8", "func": "SUM", "expectedRange": "B8:D8", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "E9", "func": "SUM", "expectedRange": "B9:D9", "unit": "pt.", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "F5:F9 ÁTLAG függvény és pt. formátum",
+      "checks": [
+        {
+          "type": "func_range_rows",
+          "label": "F5:F9 ÁTLAG(B5:D5) … ÁTLAG(B9:D9) + pt.",
+          "items": [
+            { "cell": "F5", "func": "AVERAGE", "expectedRange": "B5:D5", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "F6", "func": "AVERAGE", "expectedRange": "B6:D6", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "F7", "func": "AVERAGE", "expectedRange": "B7:D7", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "F8", "func": "AVERAGE", "expectedRange": "B8:D8", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "F9", "func": "AVERAGE", "expectedRange": "B9:D9", "unit": "pt.", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "G5:G9 HA függvény (továbbjutott / nem jutott tovább)",
+      "checks": [
+        {
+          "type": "if_formula_rows",
+          "label": "G5:G9 HA függvények",
+          "items": [
+            { "cell": "G5", "refCell": "F5", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G6", "refCell": "F6", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G7", "refCell": "F7", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G8", "refCell": "F8", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G9", "refCell": "F9", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "A10 (Összesen – tartalom és félkövér)",
+      "checks": [
+        { "type": "cell_text", "label": "A10 tartalom", "cell": "A10", "expected": "Összesen", "points": 1 },
+        { "type": "font_bold", "label": "A10 félkövér", "range": "A10", "points": 1 }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "B10:F10 összesítő függvények (SZUM, ÁTLAG) és pt. formátum",
+      "checks": [
+        {
+          "type": "func_range_rows",
+          "label": "B10:E10 SZUM, F10 ÁTLAG + pt.",
+          "items": [
+            { "cell": "B10", "func": "SUM", "expectedRange": "B5:B9", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "C10", "func": "SUM", "expectedRange": "C5:C9", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "D10", "func": "SUM", "expectedRange": "D5:D9", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "E10", "func": "SUM", "expectedRange": "E5:E9", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "F10", "func": "AVERAGE", "expectedRange": "B10:D10", "unit": "pt.", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Arany 4 kitöltőszín a számított cellákban (6 tartomány)",
+      "checks": [
+        { "type": "fill_color", "label": "E5:E9 Arany 4 háttér", "range": "E5:E9", "color": "gold", "colorName": "Arany 4", "points": 1 },
+        { "type": "fill_color", "label": "F5:F10 Arany 4 háttér", "range": "F5:F10", "color": "gold", "colorName": "Arany 4", "points": 1 },
+        { "type": "fill_color", "label": "G5:G9 Arany 4 háttér", "range": "G5:G9", "color": "gold", "colorName": "Arany 4", "points": 1 },
+        { "type": "fill_color", "label": "B10:E10 Arany 4 háttér", "range": "B10:E10", "color": "gold", "colorName": "Arany 4", "points": 1 },
+        { "type": "fill_color", "label": "D13:D14 Arany 4 háttér", "range": "D13:D14", "color": "gold", "colorName": "Arany 4", "points": 1 },
+        { "type": "fill_color", "label": "D17 Arany 4 háttér", "range": "D17", "color": "gold", "colorName": "Arany 4", "points": 1 }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Vastag fekete szegélyek (3 táblázat kerete + 10. sor felett)",
+      "checks": [
+        { "type": "outer_thick_border", "label": "1. táblázat (A4:G10) külső vastag keret", "range": "A4:G10", "points": 2 },
+        { "type": "horizontal_border", "label": "10. sor felső vastag szegélye", "colsRange": "A10:G10", "row": 10, "side": "top", "style": "thick", "points": 1 },
+        { "type": "outer_thick_border", "label": "2. táblázat (A12:F14) külső vastag keret", "range": "A12:F14", "points": 1 },
+        { "type": "outer_thick_border", "label": "3. táblázat (A16:D17) külső vastag keret", "range": "A16:D17", "points": 1 }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "G10 átlós szegély",
+      "checks": [
+        { "type": "diagonal_border_cells", "label": "G10 átlós szegély", "range": "G10", "points": 2 }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Teljes táblázat középre igazítva",
+      "checks": [
+        { "type": "alignment", "label": "Táblázatok adatai középre igazítva", "cells": ["A1","A4","B4","C4","D4","E4","F4","G4","A5","B5","C5","D5","E5","F5","G5","A10","B10","C10","D10","E10","F10","A12","D12","E12","D13","D14","A16","D16","D17"], "horizontal": "center", "points": 1 }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "2. táblázat fejléce (A12:C12, D12, E12:F12)",
+      "checks": [
+        { "type": "merge", "label": "A12:C12 cellaegyesítés", "range": "A12:C12" },
+        { "type": "merge", "label": "E12:F12 cellaegyesítés", "range": "E12:F12" },
+        {
+          "type": "headers_text",
+          "label": "A12, D12, E12 tartalma",
+          "cells": [
+            { "cell": "A12", "expected": "Résztvevő" },
+            { "cell": "D12", "expected": "Pontsz." },
+            { "cell": "E12", "expected": "Név" }
+          ],
+          "points": 2
+        },
+        { "type": "fill_color", "label": "A12, D12, E12 zöld háttér", "cells": ["A12", "D12", "E12"], "color": "green", "colorName": "zöld", "points": 1 },
+        { "type": "font_bold", "label": "A12, D12, E12 félkövér", "cells": ["A12", "D12", "E12"], "points": 1 }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "A13:C13 (Legkevesebb pontszám és név:)",
+      "checks": [
+        { "type": "merge", "label": "A13:C13 cellaegyesítés", "range": "A13:C13" },
+        { "type": "cell_text", "label": "A13 tartalom", "cell": "A13", "expected": "Legkevesebb pontszám és név:", "points": 1 }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "A14:C14 (Legtöbb pontszám és név:)",
+      "checks": [
+        { "type": "merge", "label": "A14:C14 cellaegyesítés", "range": "A14:C14" },
+        { "type": "cell_text", "label": "A14 tartalom", "cell": "A14", "expected": "Legtöbb pontszám és név:", "points": 1 }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "D13:D14 MIN és MAX függvények + pt. formátum",
+      "checks": [
+        {
+          "type": "func_range_rows",
+          "label": "D13 MIN(B5:D9), D14 MAX(B5:D9) + pt.",
+          "items": [
+            { "cell": "D13", "func": "MIN", "expectedRange": "B5:D9", "unit": "pt.", "units": ["pt.", "pt"] },
+            { "cell": "D14", "func": "MAX", "expectedRange": "B5:D9", "unit": "pt.", "units": ["pt.", "pt"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "E13:F13 és E14:F14 résztvevők nevei",
+      "checks": [
+        { "type": "merge", "label": "E13:F13 cellaegyesítés", "range": "E13:F13" },
+        { "type": "cell_text", "label": "E13 tartalom (Kovács Tibor)", "cell": "E13", "expected": "Kovács Tibor", "points": 1 },
+        { "type": "merge", "label": "E14:F14 cellaegyesítés", "range": "E14:F14" },
+        { "type": "cell_text", "label": "E14 tartalom (Tóth Ottó)", "cell": "E14", "expected": "Tóth Ottó", "points": 1 }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "3. táblázat fejléce (A16:C16, D16)",
+      "checks": [
+        { "type": "merge", "label": "A16:C16 cellaegyesítés", "range": "A16:C16" },
+        { "type": "cell_text", "label": "A16 tartalom", "cell": "A16", "expected": "Kiegészítő információ", "points": 1 },
+        { "type": "cell_text", "label": "D16 tartalom", "cell": "D16", "expected": "Menny.", "points": 1 },
+        { "type": "fill_color", "label": "A16, D16 zöld háttér", "cells": ["A16", "D16"], "color": "green", "colorName": "zöld", "points": 1 },
+        { "type": "font_bold", "label": "A16, D16 félkövér", "cells": ["A16", "D16"], "points": 1 }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "A17:C17 (Hány cella tartalmaz 4 pontot?)",
+      "checks": [
+        { "type": "merge", "label": "A17:C17 cellaegyesítés", "range": "A17:C17" },
+        { "type": "cell_text", "label": "A17 tartalom", "cell": "A17", "expected": "Hány cella tartalmaz 4 pontot?", "points": 1 }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "D17 DARABTELI függvény és db formátum",
+      "checks": [
+        { "type": "countif_cell", "label": "D17 DARABTELI(B5:D9;4) + db", "cell": "D17", "expectedRange": "B5:D9", "criterion": "4", "points": 3 }
+      ]
+    }
+  ]
+}

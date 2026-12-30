@@ -1,0 +1,23 @@
+# Függőségek és hordozható Node.js bináris
+node_modules/
+runtime/
+
+# Adatvédelem: tanulói névsorok, javítási munkamenetek és KRÉTA források
+data/
+Source/
+
+# Környezeti változók és naplófájlok
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# Office ideiglenes (zárolási) fájlok
+~$*
+
+# Operációs rendszer és szerkesztő fájlok
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

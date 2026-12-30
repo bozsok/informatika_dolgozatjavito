@@ -1,0 +1,136 @@
+{
+  "id": "7_01_word_ismetles",
+  "gradeLevel": 7,
+  "subject": "Word",
+  "fileType": "docx",
+  "exportShortName": "7.o Gyakorlati jegy 01",
+  "title": "7. osztály 01 Gyakorlati jegy – Word ismétlés (Erdélyi Fejedelemség)",
+  "shortTitle": "01 – Word ismétlés",
+  "description": "Kétoldalas névjegykártya az Erdélyi Fejedelemségről (betűtípusok, kezdőbetűk, szegély és árnyékolás, kép).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Word ismétlés dolgozat.docx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Word ismétlés dolgozat.docx", "expected": "Word ismétlés dolgozat", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Nyers szöveg beillesztése, félkövér alapformázás, 0 pt térköz",
+      "checks": [
+        { "type": "word_paragraph_exists", "label": "Nyers szöveg beillesztve", "expectedText": "Erdélyi Fejedelemség", "points": 1 },
+        { "type": "word_run_style", "label": "1–5. bekezdés félkövér", "paragraphsContains": ["Erdélyi Fejedelemség", "Bethlen Gábor", "fejedelem", "Gyulafehérvár", "Fejedelmi Palota"], "bold": true, "points": 1 },
+        { "type": "word_spacing", "label": "Alap térköz 0 pt", "paragraphsContains": ["Erdélyi Fejedelemség", "Gyulafehérvár", "Fejedelmi Palota"], "afterPt": 0, "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "1. bekezdés (Erdélyi Fejedelemség): Old English Text MT, 20 pt, kezdőbetűk sötétvörösek",
+      "checks": [
+        { "type": "word_font_family", "label": "Old English Text MT betűtípus", "selector": { "contains": "Erdélyi Fejedelemség" }, "font": "Old English Text MT", "points": 1 },
+        { "type": "word_font_size", "label": "20 pt betűméret", "selector": { "contains": "Erdélyi Fejedelemség" }, "sizePt": 20, "points": 1 },
+        { "type": "word_first_letters_color", "label": "Kezdőbetűk sötétvörösek (E, F)", "selector": { "contains": "Erdélyi Fejedelemség" }, "color": "darkred", "colorName": "sötétvörös", "minCount": 2, "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "2. bekezdés (Bethlen Gábor): Lucida Calligraphy, 24 pt, sötétvörös kezdőbetűk, középre, 24/0 pt",
+      "checks": [
+        { "type": "word_font_family", "label": "Lucida Calligraphy betűtípus", "selector": { "contains": "Bethlen Gábor" }, "font": "Lucida Calligraphy", "points": 1 },
+        { "type": "word_font_size", "label": "24 pt betűméret", "selector": { "contains": "Bethlen Gábor" }, "sizePt": 24, "points": 1 },
+        { "type": "word_first_letters_color", "label": "Kezdőbetűk sötétvörösek (B, G)", "selector": { "contains": "Bethlen Gábor" }, "color": "darkred", "colorName": "sötétvörös", "minCount": 2, "points": 1 },
+        { "type": "word_alignment", "label": "Középre zárt", "selector": { "contains": "Bethlen Gábor" }, "jc": "center", "points": 1 },
+        { "type": "word_spacing", "label": "Térköz előtte 24 pt", "selector": { "contains": "Bethlen Gábor" }, "beforePt": 24, "points": 1 },
+        { "type": "word_spacing", "label": "Térköz utána 0 pt", "selector": { "contains": "Bethlen Gábor" }, "afterPt": 0, "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "3. bekezdéstől Georgia betűtípus, 16 pt betűméret",
+      "checks": [
+        { "type": "word_font_family", "label": "Georgia betűtípus", "paragraphsContains": ["fejedelem", "Fejedelmi Palota", "Az erdélyi Fejedelemség területe"], "font": "Georgia", "points": 1 },
+        { "type": "word_font_size", "label": "16 pt betűméret", "paragraphsContains": ["fejedelem", "Fejedelmi Palota", "Az erdélyi Fejedelemség területe"], "sizePt": 16, "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "3. bekezdés (fejedelem): sötétkék, középre zárt, térköz utána 24 pt",
+      "checks": [
+        { "type": "word_run_style", "label": "Sötétkék betűszín", "selector": { "contains": "fejedelem" }, "color": "darkblue", "points": 1 },
+        { "type": "word_alignment", "label": "Középre zárt", "selector": { "contains": "fejedelem" }, "jc": "center", "points": 1 },
+        { "type": "word_spacing", "label": "Térköz utána 24 pt", "selector": { "contains": "fejedelem" }, "afterPt": 24, "points": 1 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "4. bekezdés (Gyulafehérvár): 18 pt, sötétkék, dőlt",
+      "checks": [
+        { "type": "word_font_size", "label": "18 pt betűméret", "selector": { "contains": "Gyulafehérvár" }, "sizePt": 18, "points": 1 },
+        { "type": "word_run_style", "label": "Sötétkék betűszín", "selector": { "contains": "Gyulafehérvár" }, "color": "darkblue", "points": 1 },
+        { "type": "word_run_style", "label": "Dőlt formázás", "selector": { "contains": "Gyulafehérvár" }, "italic": true, "points": 1 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "4. és 5. bekezdés (Gyulafehérvár, Fejedelmi Palota) jobbra zárt",
+      "checks": [
+        { "type": "word_alignment", "label": "Gyulafehérvár jobbra zárt", "selector": { "contains": "Gyulafehérvár" }, "jc": "right", "points": 1 },
+        { "type": "word_alignment", "label": "Fejedelmi Palota jobbra zárt", "selector": { "contains": "Fejedelmi Palota" }, "jc": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "1. oldal kerete (1–5. bekezdés): szegély, 12 pt távolság, halvány szürke árnyékolás",
+      "checks": [
+        { "type": "word_paragraph_border", "label": "1. oldal szegély, 12 pt távolság, halvány szürke", "paragraphsContains": ["Erdélyi Fejedelemség", "Bethlen Gábor", "Fejedelmi Palota"], "spacePt": 12, "shdColor": "gray", "points": 3 }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Üres elválasztó bekezdés térközei: előtte és utána 24 pt",
+      "checks": [
+        { "type": "word_spacing", "label": "6. (üres) bekezdés előtte 24 pt", "selector": { "index": 5 }, "beforePt": 24, "points": 1 },
+        { "type": "word_spacing", "label": "6. (üres) bekezdés utána 24 pt", "selector": { "index": 5 }, "afterPt": 24, "points": 1 }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "2. oldal 1. bekezdése (Az erdélyi Fejedelemség területe): térköz utána 12 pt",
+      "checks": [
+        { "type": "word_spacing", "label": "Térköz utána 12 pt", "selector": { "contains": "Az erdélyi Fejedelemség területe" }, "afterPt": 12, "points": 1 }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Térkép kép: beszúrás, 4,6 cm magasság, szöveg elé, jobb margóhoz igazítva",
+      "checks": [
+        {
+          "type": "word_image",
+          "label": "erdelyi1.png kép beállításai",
+          "imageIndex": 0,
+          "parts": [
+            { "kind": "exists", "points": 1 },
+            { "kind": "heightCm", "value": 4.6, "tolerance": 0.5, "points": 1 },
+            { "kind": "wrap", "value": ["inFront"], "points": 1 },
+            { "kind": "alignRightMargin", "points": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "2. oldal kerete: szegély, 12 pt távolság, halvány szürke árnyékolás",
+      "checks": [
+        { "type": "word_paragraph_border", "label": "2. oldal szegély, 12 pt távolság, halvány szürke", "paragraphsContains": ["Az erdélyi Fejedelemség területe", "Hunyad"], "spacePt": 12, "shdColor": "gray", "points": 3 }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Területek nem félkövérek és vesszőkkel tagoltak",
+      "checks": [
+        { "type": "word_not_bold_and_commas", "label": "Félkövér levétele + vesszők", "points": 2 }
+      ]
+    }
+  ]
+}

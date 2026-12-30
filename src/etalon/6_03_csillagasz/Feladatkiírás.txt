@@ -1,0 +1,12 @@
+1. Készítsük el a csillagászszakkör meghívóját az alábbi minta szerint (Megoldás.jpg, Megoldás.docx)!
+2. Készíts egy új üres Microsoft Word-dokumentumot a TANULÓ/OSZTÁLYOD/SAJÁTMAPPÁD-ba, neve legyen Csillagászszakkör, gépeld bele a mintaképen látható 3 mondatot!
+3. Fektessük el a papírlapunkat az Elrendezés menü Oldalbeállítás csoport Tájolás gombjával!
+4. Formázzuk egységesre a szöveget: a teljes szöveg betűtípusa Segoe UI Black, betűmérete 20pt, betűszíne sötétkék.
+5. Most jöhetnek a különbségek: az 1. bekezdés betűmérete 40pt, térköz utána 42pt.
+6. A 2-3. bekezdésekben a mintaképen látható szavak lila betűszínűek legyenek!
+7. A 3. bekezdés középre igazított legyen!
+8. Készítsünk egy üres bekezdést az 3. bekezdés elejére az enter gomb megnyomásával.
+9. Töltsük le a Csillagász képet, majd illesszük be a most készített üres bekezdésünkbe!
+10. Állítsunk be a képnek szoros szöveg körbefuttatást és vágjunk le a képből annyit, hogy a magasságak kb. 12,5cm legyen! A képet egérhúzással igazítsuk a felső és jobb oldali margókhoz (zöld vízszintes vonalak)!
+11. A 2. bekezdésnek állítsunk be behúzást jobbra 15,5cm-t!
+12. A 3. bekezdés (üres sor) térköze előtte 210pt legyen! 

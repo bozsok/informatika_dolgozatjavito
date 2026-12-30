@@ -1,0 +1,13 @@
+1. Nyisd meg a DOKUMENTUMOK parancsikont, kattints baloldalon a TANULÓ meghajtóra, majd lépj bele az osztályod mappájába!
+2. Készíts egy új mappát, neve legyen: sajátneved és lépj bele!
+3. Készíts egy üres szöveges dokumentumot, neve legyen: Szövegszerkesztés teszt!
+4. Nyisd meg a most készített üres dokumentumot!
+5. Írd bele a következő mondatot: Dob'bele, itt van a mentőcsónak,
+6. Másold ezt a mondatot Vágólapra és illesszed be kétszer ez alá! (enterrel a sor végén)
+7. Írd bele a következő mondatot az utolsó sor alá: Minden áldott reggel! és nyomj két entert!
+8. Írd bele a következő mondatot: Lógjon a lába az orrkötélen,!
+9. Másold a mondatot Vágólapra és illesszed be kétszer az előző alá! (enterrel a sor végén)
+10. Másold Vágólapra a Minden áldott reggel! mondatot és illesszed be az utolsó sor alá! Nyomj két entert!
+11. Keress rá a mentőcsónak szóra és cseréld ki motorcsónak szóra az összeset!
+12. Keress rá a lába szóra és cseréld ki keze szóra az összeset!
+13. Zárd be a programot és kilépéskor mentsél!

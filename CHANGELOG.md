@@ -1,0 +1,60 @@
+# Változásnapló (CHANGELOG)
+
+## [2.1.0] – 2026-12-30
+
+### Újdonságok
+* **Dolgozat-specifikus „Pontozási elvek” fül**: a *Dolgozat anyagai* modal ablak új, 4. füle kizárólag az adott dolgozatra érvényes, atomi lebontású pontozási szabályokat és minden tételnél a pontos `0 p` / levonási feltételeket jeleníti meg (redundáns ponthatár-ismétlés nélkül).
+* **Atomi `1 + 1 p` rendszer (6. évfolyam)**: a behúzásoknál és térközöknél külön `1 p` jár a funkció beállítására (`> 0`) és `+1 p` a pontos értékre; a képeknél külön `1 p` a beszúrásra, `1 p` az eredeti képre (SHA-1 ellenőrzés) és `1 + 1 p` a körbefuttatásra.
+
+### 6. évfolyam – Teljes körű szigorítás és véglegesítés (100%-osan tesztelve)
+* **6/01 – Jegyzettömb (`.txt`, 17 p)**:
+  * Windows-1250 (magyar ANSI), UTF-8, UTF-8 BOM és UTF-16 LE/BE karakterkódolások támogatása (`decodeTxtBuffer`).
+  * Szigorú kis-/nagybetű, írásjel- és helyesírási ellenőrzés (nincs kisbetűsítés, nincs írásjel-levágás).
+  * Levonás túl sok beillesztésnél (`−1 p` felesleges soronként/előfordulásonként), versszakonkénti sorrend-ellenőrzés kettős büntetés nélkül, szóhatáros keresés–csere ellenőrzés (az ékezethibás `motorcsonak` = `0 p`, a megmaradt/elírt `mentöcsonak` levonással jár).
+  * Pontos üres sor ellenőrzés: csak a két versszak között lehet pontosan 1 üres sor (2 Enter); 1 Enter, 3+ Enter vagy versszakon belüli üres sor = `0 p`.
+* **6/02 – Betű- és bekezdésformázás (`.docx`, 64 p)**:
+  * Teljes szöveg 100%-os ellenőrzése (`minRatio: 1`), `tolerancePt: 0` minden térköznél (`12 pt`, `72 pt`, `0 pt`).
+  * Teljes 2. és utolsó mondatok vizsgálata (a frissített `Megoldás.docx` alapján a 4. bekezdés `pl. fuvola, furulya stb.)` végéig) és túlformázás-védelem (`mustNotMatch` — az egész bekezdés formázása = `0 p`).
+  * Független 1 Enter (`1 p`) + szigorú kis-/nagybetűs és kettőspontos mondat (`1 p`) kettős büntetés nélkül, fallback szelektor a 11. tétel 6 formázási pontjának megőrzéséhez.
+  * Szigorú Webdings szimbólumsor (`fejhallgató`, `hangjegy`, `szintetizátor`, `magnó`) 5+ szimbólumnál `−1 p` levonással; a fekete is számíthat külön színnek (`3 színes + 1 fekete = 4/4 p`), de 1 szín = `0/4 p`.
+* **6/03 – Csillagászszakkör (`.docx`, 28 p)**:
+  * Szigorú, teljes bekezdéses 3 mondat-ellenőrzés (`strictExact`), 100% Segoe UI Black / 20 pt, mind a 3 bekezdés sötétkék alapszövege, teljes `pénteken ½ 3-kor` lila kiemelés + túlformázás-védelem.
+  * Kép hiányánál előforduló `NaN` hiba javítva; az üres bekezdést kifejezetten a 2. és 3. szövegbekezdés között vizsgálja; a felső/alsó levágás (`1 + 1 p`) kizárólag `12,4–12,6 cm` magassággal együtt ér pontot.
+  * Pontos térköz-ellenőrzés tűrés nélkül (`tolerancePt: 0` a `42 pt` és `210 pt` térközöknél), célzott bekezdés-szelektorral.
+* **6/04 – Lúdas Patika témazáró (`.docx`, 72 p)**:
+  * Beemelve az összes hiányzó feladatkiírás-elem: `Arial` + középre igazítás (*Lúdas Matyi csodaturmixa*), `Garamond` (`100%`), *„Döbrög”* félkövér, 3 köztes cím félkövér (`3 p`), *„Adagolás:”* cím bal `3,5 cm` behúzása (`1 + 1 p`), mind az 5 felsoroláselem ellenőrzése.
+  * Levél/boríték és telefon ikon katalógus (Webdings, Wingdings, Wingdings 2 és Unicode — más ikon = `0 p`).
+  * Atomi `1 + 1 p` a `30 pt`/`48 pt` térközöknél és `3,5 cm` behúzásoknál; `0` tűrés a térközöknél, behúzásoknál és képméreteknél (`2,5 cm`, `10 cm`); eredeti képfájlok (`ludas_01.jpg`, `ludas_02.jpg`) SHA-1 ellenőrzése.
+
+### 7. évfolyam – Frissítések
+* **7/03 – Táblázatok, tabulátorok (`.docx`, 44 p)**: kizárólag `Ctrl + Tab` (`<w:tab/>`) + pontvonalas kitöltés (`leader="dot"`) ér egységesen `2 p / szakaszt`; mind az egy- (`Megoldás2.docx`), mind a kéttabulátoros (`Megoldás.docx`) elrendezés 100%-osan elfogadott; javítva a 4. sor bal oldali cellafelbontásának leírása.
+
+### Felület (UI) javítások
+* **Fix magasságú *Dolgozat anyagai* modal (`82vh`)**: a fülek közötti váltáskor az ablak magassága többé nem ugrál.
+* **Háttérgörgetés tiltása és ugrálás megszüntetése**: nyitott modal ablaknál a háttér nem gördül (`body:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }`), a `html { scrollbar-gutter: stable; }` szabály pedig megakadályozza a háttér vízszintes elmozdulását nyitáskor és bezáráskor.
+* **Egységes dolgozatkártyák**: minden évfolyamon egysoros kártyacím és két soros leírás, így a kártyák magassága azonos marad.
+
+## [2.0.0] – 2026-12-30
+
+### Újdonságok
+* **Teljes 6–7–8. évfolyamos támogatás (12 dolgozat)**: az alkalmazás neve *Informatika dolgozatjavító* lett, a felület tetején évfolyam-választó fülekkel (**6. évfolyam · Word / Jegyzettömb**, **7. évfolyam · Word**, **8. évfolyam · Excel**).
+* **KRÉTA 6–8. évfolyamos osztályok betöltése**: automatikusan betöltésre került a teljes felső tagozat (`6.a, 6.b, 6.c, 7.a, 7.b, 7.c, 8.a, 8.b, 8.c`).
+* **Új Jegyzettömb (`.txt`) és Word (`.docx`) kiértékelő motor (`fast-xml-parser` + `jszip`)**: szövegsorok, keresés–csere, oldalbeállítás/tájolás, karakter- és bekezdésformázás, térközök, behúzások, szimbólumok, képek (méret, körbefuttatás, margóhoz igazítás, tükrözés), felsorolás, szegély/árnyékolás, táblázatok (egyesítés, szövegirány, szegély elrejtés, színek), pontvonalas tabulátorok, címsorstílusok, fejléc/lábléc, tartalomjegyzék és Nap alakzat ellenőrzése.
+* **„Dolgozat anyagai” (Etalon) modal ablak**: minden dolgozathoz 3 fülön elérhető a vágólapra másolható *Feladatkiírás*, az aktív JSON szabályzatból élőben generált *Megoldókulcs* (százalékos ponthatárokkal), valamint a letölthető *Minta / Fájlok* (képelőnézettel).
+* **Százalékos ponthatárok**: minden megoldókulcsban és tanulói `.html` riportban megjelennek a százalékos határok (`90–100%`, `75–89%`, `55–74%`, `30–54%`, `0–29%`).
+
+## [1.0.1] – 2026-12-28
+
+### Javítások
+* **`inditas.bat` Windows kompatibilitás javítása**: a `chcp 65001` kódolásváltás és az UTF-8/LF sorvégek miatt a `cmd.exe` elcsúsztatta a parancsok beolvasását (hibásan `time` parancsként értelmezve a `timeout`-ot). A fájl tiszta ASCII kódolásra és szabványos Windows CRLF sorvégekre lett átalakítva, így Fájlkezelőből dupla kattintással is hibátlanul indul.
+
+## [1.0.0] – 2026-12-28
+
+### Újdonságok
+* **Excel-ellenőrző motor (`exceljs`)**: képletek, függvények (`SZUM`, `ÁTLAG`, `MIN`, `MAX`, `DARABTELI`, `HA`), abszolút cellahivatkozások (`$`), egyéni és pénznem-számformátumok, webes Excel megjegyzések, betűformázások, igazítások, színek (RGB és Office témaszínek), szegélyek (vastag, vékony, pontvonal, átlós) és cellaegyesítések (`0 / 1 / 2` pontos rendszer) ellenőrzése.
+* **4 dolgozat-szabályzat (`src/rubrics/*.json`)**: 01 – Árösszehasonlítás (122 p), 02 – Ki mit tud (164 p), 03 – Szállodai nyilvántartás (143 p), Témazáró dolgozat (254 p), egységes 90% / 75% / 55% / 30% ponthatár-rendszerrel.
+* **Osztálykezelés és KRÉTA import**: automatikus inicializálás a `tanulokexport.xlsx` fájlból (`8.a`, `8.b`, `8.c`), kézi osztálykezelés és új KRÉTA export betöltése a böngészőből.
+* **Névsor alapú böngészős felület (`localhost:3500`)**: fix oszlopszélességű táblázat, névre kattintós tallózás, kiértékelt tanulók automatikus lezárása, megerősítéshez kötött *Újraolvasás*, kézi pont-felülbírálás és megjegyzés, munkamenet-mentés (`data/sessions/`).
+* **Egyedi modal párbeszédablakok**: a natív böngészős `alert` és `confirm` ablakok teljes kiváltása, valamint beépített *Súgó* modal a fejlécben.
+* **HTML- és ZIP-export**: önálló tanulói `.html` riport, nyomtatható / PDF-be menthető tanári összesítő `.html` riport (jegyeloszlással és feladatonkénti osztály-elemzéssel), dátumozott és dolgozatnévvel ellátott fájlnevekkel.
+* **Hordozható Windows indítás**: `runtime\node.exe` és felokosított `inditas.bat` telepítés nélküli futtatáshoz.

@@ -1,0 +1,156 @@
+{
+  "id": "6_02_betu_bekezdes",
+  "gradeLevel": 6,
+  "subject": "Word",
+  "fileType": "docx",
+  "exportShortName": "6.o Gyakorlati jegy 02",
+  "title": "6. osztály 02 Gyakorlati jegy – Betű- és bekezdésformázás",
+  "shortTitle": "02 – Betű- és bekezdésformázás",
+  "description": "Diszkó szöveg formázása Wordben (betűtípus, sorkizárt, térköz, behúzások, filmcímek, szimbólumok).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Betű- és bekezdésformázások.docx)",
+      "checks": [
+        {
+          "type": "filename_exact",
+          "label": "Fájlnév egyezése",
+          "accepted": ["Betű- és bekezdésformázások", "Betu_es_bekezdesformazasok", "Betű- és bekezdésformázás"],
+          "points": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Teljes szöveg Century betűtípusú, 12 pt betűméretű",
+      "checks": [
+        { "type": "word_font_family", "label": "1–7. bekezdés Century betűtípus (100%)", "paragraphRange": [0, 6], "font": "Century", "minRatio": 1, "points": 1 },
+        { "type": "word_font_size", "label": "1–7. bekezdés 12 pt betűméret (100%)", "paragraphRange": [0, 6], "sizePt": 12, "minRatio": 1, "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Teljes szöveg sorkizárt",
+      "checks": [
+        { "type": "word_alignment", "label": "1–7. bekezdés sorkizárt (7/7)", "paragraphRange": [0, 6], "jc": "both", "minRatio": 1, "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Térköz 12 pt a bekezdések között (7 bekezdés × 1 p: előtte vagy utána 12 pt)",
+      "checks": [
+        { "type": "word_spacing", "label": "1–7. bekezdés 12 pt térköz (bekezdésenként 1 p)", "paragraphRange": [0, 6], "eitherPt": 12, "tolerancePt": 0, "perParagraph": true }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Első sorok 2 cm behúzásúak (7 bekezdés)",
+      "checks": [
+        { "type": "word_indent", "label": "1–7. bekezdés első sor behúzás 2 cm", "paragraphRange": [0, 6], "firstLineCm": 2, "perParagraph": true }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Minden bekezdés 2. mondata félkövér (7 bekezdés)",
+      "checks": [
+        {
+          "type": "word_substrings_style",
+          "label": "2. mondatok félkövér formázása (7 db)",
+          "props": ["bold"],
+          "items": [
+            { "selector": { "index": 0 }, "substring": "A műfaj a hetvenes évek második felében volt népszerűségének tetőpontján", "mustNotMatch": "A diszkó (angolul: disco) tánczenei stílus" },
+            { "selector": { "index": 1 }, "substring": "A diszkózene a New York-i melegek, feketék és latinok reakciója volt a rockzenére", "mustNotMatch": "Gyökerei az afro-amerikai, meleg és pszichedelikus" },
+            { "selector": { "index": 2 }, "substring": "A diszkóhangzás jellemzője a szárnyaló, sokszor visszhangosított ének egy stabil, minden negyedre ütő nagydob, nyolcados vagy tizenhatodos lábcin (off-beatnél nyitott lábcinnel) és masszív, szinkópált basszus (basszusgitár által, ami néha egyszerű oktávokat játszik tipikus ritmusképletekben) fölött", "mustNotMatch": "A zenére jelentősen hatott a funk" },
+            { "selector": { "index": 3 }, "substring": "A négytagú funk/soul együttesektől vagy a kis soul jazz orgonatrióktól eltérően a diszkózenéket nagy létszámú popzenekarok játszották, amin belül szerepeltek akkordhangszerek (gitár, billentyűsök, szintetizátorok), dobok és ütős hangszerek (dobfelszerelés, latin percussion hangszerek, elektromos dobok), rézfúvósok, vonós zenekar és több \"klasszikus\" szólóhangszer (pl. fuvola, furulya stb.)", "mustNotMatch": "A \"diszkóhangzás\" jóval költségesebb volt" },
+            { "selector": { "index": 4 }, "substring": "A komplex hangszerelések felvételei nagy létszámú csapatot igényeltek, beleértve karmestert, kottamásolót, zenei rendezőt és hangtechnikusokat", "mustNotMatch": "A diszkó hangszerelt zene amit gyakorlott" },
+            { "selector": { "index": 5 }, "substring": "Azonban a korszak klasszikus 45-ös fordulatszámú kislemezei nem voltak képesek 5 percnél hosszabb, jó minőségű zenei anyagot tárolni", "mustNotMatch": "Kezdetben a diszkószámok is a sztenderd" },
+            { "selector": { "index": 6 }, "substring": "Ismert zenés film volt még ebből az időből a Grease (1978) is, ami bár az ötvenes években játszódott, de a zenei stílusa egyértelműen a kor diszkójára reflektált", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "1–3. bekezdések utolsó mondatai dőlt formázásúak (3 db)",
+      "checks": [
+        {
+          "type": "word_substrings_style",
+          "label": "1–3. bekezdés utolsó mondata dőlt",
+          "props": ["italic"],
+          "items": [
+            { "selector": { "index": 0 }, "substring": "Ilyen külsőségek például a flitterek, a színes lámpák, vagy a fényt széttükröző diszkógömb", "mustNotMatch": "A diszkó (angolul: disco) tánczenei stílus" },
+            { "selector": { "index": 1 }, "substring": "Az Allmusic szerint azonban a diszkó Isaac Hayes és Barry White nevéhez fűződik, akik már 1971-ben diszkót játszottak", "mustNotMatch": "Gyökerei az afro-amerikai, meleg és pszichedelikus" },
+            { "selector": { "index": 2 }, "substring": "Nagyzenekari hangszerek (például fuvola) sokszor hallható szólóhangszerként, de – ellentétben a rock-al – elektromos gitárszólókkal ritkábban találkozunk", "mustNotMatch": "A zenére jelentősen hatott a funk" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "4. bekezdés mindkét oldalról 3–3 cm behúzás (bal 1+1 p, jobb 1+1 p)",
+      "checks": [
+        { "type": "word_indent", "label": "4. bekezdés bal behúzás 3 cm (1 + 1 p)", "selector": { "index": 3 }, "leftCm": 3, "twoStep": true, "points": 2 },
+        { "type": "word_indent", "label": "4. bekezdés jobb behúzás 3 cm (1 + 1 p)", "selector": { "index": 3 }, "rightCm": 3, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Utolsó bekezdés 6 filmcíme aláhúzott és kék színű (12 p)",
+      "checks": [
+        {
+          "type": "word_substrings_style",
+          "label": "6 filmcím (aláhúzott + kék)",
+          "props": ["underline", "color:blue"],
+          "items": [
+            { "selector": { "index": 6 }, "substring": "Szombat esti láz", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" },
+            { "selector": { "index": 6 }, "substring": "Életben maradni", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" },
+            { "selector": { "index": 6 }, "substring": "Végre péntek van", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" },
+            { "selector": { "index": 6 }, "substring": "Roller Boogie", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" },
+            { "selector": { "index": 6 }, "substring": "Xanadu", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" },
+            { "selector": { "index": 6 }, "substring": "Grease", "mustNotMatch": "A diszkó a zene mellett elsődlegesen" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "1 Enter (1 p) + „A diszkóhoz kapcsolódó szimbólumok:” (1 p)",
+      "checks": [
+        { "type": "word_single_enter_paragraph", "label": "Pontos 1 Enter (1 p) + helyes mondat (1 p)", "afterIndex": 6, "strictCase": true, "expectedText": "A diszkóhoz kapcsolódó szimbólumok:", "points": 2 }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Begépelt mondat formázása (0 cm behúzás, középre, 20 pt, Century Gothic, előtte 72 pt)",
+      "checks": [
+        { "type": "word_indent", "label": "Behúzás visszaállítva 0 cm-re", "selector": { "contains": "A diszkóhoz kapcsolódó", "fallbackAfterIndex": 6 }, "firstLineCm": 0, "points": 1 },
+        { "type": "word_alignment", "label": "Középre zárt", "selector": { "contains": "A diszkóhoz kapcsolódó", "fallbackAfterIndex": 6 }, "jc": "center", "points": 1 },
+        { "type": "word_font_size", "label": "Betűméret 20 pt", "selector": { "contains": "A diszkóhoz kapcsolódó", "fallbackAfterIndex": 6 }, "sizePt": 20, "points": 1 },
+        { "type": "word_font_family", "label": "Betűtípus Century Gothic", "selector": { "contains": "A diszkóhoz kapcsolódó", "fallbackAfterIndex": 6 }, "font": "Century Gothic", "points": 1 },
+        { "type": "word_spacing", "label": "Térköz előtte 72 pt (1 + 1 p)", "selector": { "contains": "A diszkóhoz kapcsolódó", "fallbackAfterIndex": 6 }, "beforePt": 72, "tolerancePt": 0, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Szimbólumok sora (térköz 0 pt, középre, 4 db, 72 pt, 4 eltérő szín)",
+      "checks": [
+        { "type": "word_spacing", "label": "Szimbólumok sora térköz előtte 0 pt", "selector": { "hasSymbols": true }, "beforePt": 0, "tolerancePt": 0, "points": 1 },
+        { "type": "word_alignment", "label": "Szimbólumok sora középre zárt", "selector": { "hasSymbols": true }, "jc": "center", "points": 1 },
+        {
+          "type": "word_symbols_row",
+          "label": "4 elvárt Webdings szimbólum, 72 pt, különböző színek",
+          "minIndex": 7,
+          "expectedCount": 4,
+          "sizePt": 72,
+          "allowBlackAsColor": true,
+          "expectedSymbols": [
+            { "font": "Webdings", "char": "F0B2", "name": "fejhallgató" },
+            { "font": "Webdings", "char": "F0AF", "name": "hangjegy" },
+            { "font": "Webdings", "char": "F0B0", "name": "szintetizátor" },
+            { "font": "Webdings", "char": "F0BA", "name": "magnó" }
+          ]
+        }
+      ]
+    }
+  ]
+}

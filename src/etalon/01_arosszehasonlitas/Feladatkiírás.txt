@@ -1,0 +1,18 @@
+1. Nyisd meg a DOKUMETUMOK parancsikont, kattints a TANULÓ meghajtóra, majd lépj bele az osztályod mappájába!
+2. Hozz létre egy új mappát, neve legyen: saját neved és lépj bele!
+3. Hozz létre egy új Microsoft Excel-munkalapot, neve legyen: Árösszehasonlítás!
+4. Nyisd meg a most készült Excel-munkalapot, majd változtasd meg a munklap nevét Árösszehasonlításra!
+5. Készítsd el a mintán látható táblázatot! (Árösszehasonlítás.xlsx)
+6. Feltételek:
+- a táblázat alapértelmezetten 11-es betűméretű
+- a teljes táblázat adatai középre igazítottak
+- a táblázat alapértelmezett szegélyű (vékony fekete folytonos vonal)
+7. Egyesítsd az A1:L1 tartomány celláit, betűmérete 18-as legyen és félkövér formázású!
+8. Egyesítsd a A3:B3 és C3:G3 és H3:L3 tartományok celláit, betűméretük 18-as legyen, kivéve az A3:B3 tartománynál és legyenek félkövér formázásúak!
+9.Az A4 és B4 cellák félkövér formázásúak, a többi cella a táblázat ebben a sorában dőlt formázású legyen!
+10. A D5:F8 és I5:K8 tartományok celláinál egyéni formátumkódúak legyenek (Ft, db, l)!
+11. Egyesítsd az A9:B9 cellákat, piros betűszínű és félkövér formázású legyen!
+12. A táblázat külső szegélye vastag fekete folytonos vonalú legyen, valamint a táblázat utolsó sorának felső szegélye is ilyen formázása legyen!
+13. A termékek elválasztó szegélye pontvonal legyen!
+14. A C9:F9 és H9:K9 tartomány celláiban keresztben rajzolt szegély legyen!
+15. A C3:G8 tartomány kék háttérszínű és a H3:L8 tartomány piros háttérszínű legyen!

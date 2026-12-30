@@ -1,0 +1,15 @@
+1. Indítsd el a DOKUMENTUMOK ikont és kattints a TANULÓ meghajtóra! Lépj bele a #6. osztály - Word mappába, keresd meg a Betű- és bekezdésformázások nevű állományt és készíts róla egy másolatot a TANULÓ meghajtó OSZTÁLYOD mappában lévő SAJÁT MAPPÁDBA!
+2. Nyisd meg a dokumentumot! Ne felejts el menteni minden elvégzett feladat után!
+3. Jelöld ki a teljes szöveget és állíts be neki Century betűtípust 12pt betűmérettel!
+4. Legyen a teljes szöveg sorkizárt!
+5. A bekezdések között legyen 12pt térköz!
+6. Minden bekezdés első mondata 2cm-rel beljebb kezdődjön!
+7. Minden bekezdés második mondata legyen félkövér formázású!
+8. Az 1-3. bekezdések utolsó mondatai legyenek dőlt formázásúak!
+9. A 4. bekezdés legyen behúzva mindkét oldalról 3-3cm-t!
+10. Az utolsó bekezdésben a filmcímek legyenek aláhúzottak és a színük legyen kék!
+11. Kattints az utolsó bekezdés után és nyomj egy enter gombot, hogy új üres sor készüljön! Írd be az alábbi mondatot:
+A diszkóhoz kapcsolódó szimbólumok:
+12. A most begépelt mondatnál állítsd vissza a behúzást 0 cm-re, legyen középre zárt, betűmérete 20pt, betűtípusa Century Gothic és állíts be neki előtte 72pt térközt!
+13. Keresd meg a következő szimbólumokat, szúrd be őket egy új, középre zárt sorba, majd növeld meg a méretüket 72pt-ra, színük legyen tetszőleges, de mindegyik más színű! Szimbólumok: fejhallgató, hangjegy, szintetizátor, magnó. Állítsd vissza a sor térközét 72-ről 0-ra!
+14. Hasonlítsd össze a munkádat a végeredménnyel (Megoldás.jpg, Megoldás.docx) és eltérés esetén javíts!

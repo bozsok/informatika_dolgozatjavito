@@ -1,0 +1,311 @@
+{
+  "id": "01_arosszehasonlitas",
+  "title": "01 Gyakorlati jegy – Árösszehasonlítás",
+  "shortTitle": "01 – Árösszehasonlítás",
+  "description": "Hipermarketek árösszehasonlító táblázata (formázás, egyesítés, egyéni számformátumok, szegélyek).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Munkafüzet fájlneve (Árösszehasonlítás.xlsx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Árösszehasonlítás.xlsx", "expected": "Árösszehasonlítás", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Munkalap neve (Árösszehasonlítás)",
+      "checks": [
+        { "type": "sheet_name", "label": "Munkalap neve: Árösszehasonlítás", "expected": "Árösszehasonlítás", "points": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "A1:L1 főcím (egyesítés, tartalom, 18 pt, félkövér)",
+      "checks": [
+        { "type": "merge", "label": "A1:L1 cellaegyesítés", "range": "A1:L1" },
+        { "type": "cell_text", "label": "A1 tartalom", "cell": "A1", "expected": "Árösszehasonlítás a hipermarketek között", "points": 1 },
+        { "type": "font_size", "label": "A1 betűméret 18 pt", "range": "A1", "size": 18, "points": 1 },
+        { "type": "font_bold", "label": "A1 félkövér", "range": "A1", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "A3:B3 fejléc (Hipermarket)",
+      "checks": [
+        { "type": "merge", "label": "A3:B3 cellaegyesítés", "range": "A3:B3" },
+        { "type": "cell_text", "label": "A3 tartalom", "cell": "A3", "expected": "Hipermarket", "points": 1 },
+        { "type": "font_bold", "label": "A3 félkövér", "range": "A3", "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "C3:G3 fejléc (Tesco)",
+      "checks": [
+        { "type": "merge", "label": "C3:G3 cellaegyesítés", "range": "C3:G3" },
+        { "type": "cell_text", "label": "C3 tartalom", "cell": "C3", "expected": "Tesco", "points": 1 },
+        { "type": "font_size", "label": "C3 betűméret 18 pt", "range": "C3", "size": 18, "points": 1 },
+        { "type": "font_bold", "label": "C3 félkövér", "range": "C3", "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "H3:L3 fejléc (Auchan)",
+      "checks": [
+        { "type": "merge", "label": "H3:L3 cellaegyesítés", "range": "H3:L3" },
+        { "type": "cell_text", "label": "H3 tartalom", "cell": "H3", "expected": "Auchan", "points": 1 },
+        { "type": "font_size", "label": "H3 betűméret 18 pt", "range": "H3", "size": 18, "points": 1 },
+        { "type": "font_bold", "label": "H3 félkövér", "range": "H3", "points": 1 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "A4 és B4 fejlécek (Ssz., Termék – félkövér)",
+      "checks": [
+        {
+          "type": "headers_text",
+          "label": "A4 és B4 tartalma",
+          "cells": [
+            { "cell": "A4", "expected": "Ssz." },
+            { "cell": "B4", "expected": "Termék" }
+          ],
+          "points": 1
+        },
+        { "type": "font_bold", "label": "A4 félkövér", "range": "A4", "points": 1 },
+        { "type": "font_bold", "label": "B4 félkövér", "range": "B4", "points": 1 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "C4:L4 oszlopfejlécek (dőlt)",
+      "checks": [
+        {
+          "type": "headers_text",
+          "label": "C4:L4 tartalma",
+          "cells": [
+            { "cell": "C4", "expected": "Márka" },
+            { "cell": "D4", "expected": "Mennyiség" },
+            { "cell": "E4", "expected": "Egységár" },
+            { "cell": "F4", "expected": "Eladva" },
+            { "cell": "G4", "expected": "Bevétel" },
+            { "cell": "H4", "expected": "Márka" },
+            { "cell": "I4", "expected": "Mennyiség" },
+            { "cell": "J4", "expected": "Egységár" },
+            { "cell": "K4", "expected": "Eladva" },
+            { "cell": "L4", "expected": "Bevétel" }
+          ],
+          "points": 1
+        },
+        { "type": "font_italic", "label": "C4:G4 dőlt", "range": "C4:G4", "points": 1 },
+        { "type": "font_italic", "label": "H4:L4 dőlt", "range": "H4:L4", "points": 1 }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "A5:L5 tartalom (1. termék – Ice Tea)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "5. sor adatai (10 cella)",
+          "cells": [
+            { "cell": "A5", "expected": "1.", "alt": ["1"] },
+            { "cell": "B5", "expected": "Ice Tea" },
+            { "cell": "C5", "expected": "Rauch" },
+            { "cell": "D5", "expected": 0.5 },
+            { "cell": "E5", "expected": 270 },
+            { "cell": "F5", "expected": 98 },
+            { "cell": "H5", "expected": "Jana" },
+            { "cell": "I5", "expected": 1.5 },
+            { "cell": "J5", "expected": 239 },
+            { "cell": "K5", "expected": 145 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "A6:L6 tartalom (2. termék – Tej)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "6. sor adatai (10 cella)",
+          "cells": [
+            { "cell": "A6", "expected": "2.", "alt": ["2"] },
+            { "cell": "B6", "expected": "Tej" },
+            { "cell": "C6", "expected": "Mizo" },
+            { "cell": "D6", "expected": 1 },
+            { "cell": "E6", "expected": 269 },
+            { "cell": "F6", "expected": 270 },
+            { "cell": "H6", "expected": "Mizo" },
+            { "cell": "I6", "expected": 1.5 },
+            { "cell": "J6", "expected": 389 },
+            { "cell": "K6", "expected": 375 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "A7:L7 tartalom (3. termék – Paprika)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "7. sor adatai (10 cella)",
+          "cells": [
+            { "cell": "A7", "expected": "3.", "alt": ["3"] },
+            { "cell": "B7", "expected": "Paprika" },
+            { "cell": "C7", "expected": "Kaliforniai" },
+            { "cell": "D7", "expected": 1 },
+            { "cell": "E7", "expected": 649 },
+            { "cell": "F7", "expected": 76 },
+            { "cell": "H7", "expected": "Kaliforniai" },
+            { "cell": "I7", "expected": 1 },
+            { "cell": "J7", "expected": 698 },
+            { "cell": "K7", "expected": 88 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "A8:L8 tartalom (4. termék – Krémsajt)",
+      "checks": [
+        {
+          "type": "row_contents",
+          "label": "8. sor adatai (10 cella)",
+          "cells": [
+            { "cell": "A8", "expected": "4.", "alt": ["4"] },
+            { "cell": "B8", "expected": "Krémsajt" },
+            { "cell": "C8", "expected": "Mizo Boci" },
+            { "cell": "D8", "expected": 100 },
+            { "cell": "E8", "expected": 279 },
+            { "cell": "F8", "expected": 125 },
+            { "cell": "H8", "expected": "Bomilact" },
+            { "cell": "I8", "expected": 100 },
+            { "cell": "J8", "expected": 169 },
+            { "cell": "K8", "expected": 206 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "D5:F8 egyéni formátumkódok (l, kg, g, Ft, db)",
+      "checks": [
+        {
+          "type": "custom_format_cells",
+          "label": "Tesco egyéni számformátumok (12 cella)",
+          "cells": [
+            { "cell": "D5", "units": ["l", "liter"] },
+            { "cell": "D6", "units": ["l", "liter"] },
+            { "cell": "D7", "units": ["kg"] },
+            { "cell": "D8", "units": ["g"] },
+            { "cell": "E5", "kind": "ft" },
+            { "cell": "E6", "kind": "ft" },
+            { "cell": "E7", "kind": "ft" },
+            { "cell": "E8", "kind": "ft" },
+            { "cell": "F5", "units": ["db"] },
+            { "cell": "F6", "units": ["l", "liter"] },
+            { "cell": "F7", "units": ["db"] },
+            { "cell": "F8", "units": ["db"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "I5:K8 egyéni formátumkódok (l, kg, g, Ft, db)",
+      "checks": [
+        {
+          "type": "custom_format_cells",
+          "label": "Auchan egyéni számformátumok (12 cella)",
+          "cells": [
+            { "cell": "I5", "units": ["l", "liter"] },
+            { "cell": "I6", "units": ["l", "liter"] },
+            { "cell": "I7", "units": ["kg"] },
+            { "cell": "I8", "units": ["g"] },
+            { "cell": "J5", "kind": "ft" },
+            { "cell": "J6", "kind": "ft" },
+            { "cell": "J7", "kind": "ft" },
+            { "cell": "J8", "kind": "ft" },
+            { "cell": "K5", "units": ["db"] },
+            { "cell": "K6", "units": ["l", "liter"] },
+            { "cell": "K7", "units": ["db"] },
+            { "cell": "K8", "units": ["db"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "A9:B9 (Összesen – egyesítés, piros, félkövér)",
+      "checks": [
+        { "type": "merge", "label": "A9:B9 cellaegyesítés", "range": "A9:B9" },
+        { "type": "cell_text", "label": "A9 tartalom", "cell": "A9", "expected": "Összesen", "points": 1 },
+        { "type": "font_color", "label": "A9 piros betűszín", "range": "A9", "color": "red", "colorName": "piros", "points": 1 },
+        { "type": "font_bold", "label": "A9 félkövér", "range": "A9", "points": 1 }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "C9:F9 átlós szegélyek",
+      "checks": [
+        { "type": "diagonal_border_cells", "label": "C9:F9 átlós szegély (4 cella)", "range": "C9:F9" }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "H9:K9 átlós szegélyek",
+      "checks": [
+        { "type": "diagonal_border_cells", "label": "H9:K9 átlós szegély (4 cella)", "range": "H9:K9" }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Tesco blokk kék háttér és fehér betűszín",
+      "checks": [
+        { "type": "fill_color", "label": "C3, C4:G4, C5:F8 kék háttér", "cells": ["C3","C4","D4","E4","F4","G4","C5","D5","E5","F5","C6","D6","E6","F6","C7","D7","E7","F7","C8","D8","E8","F8"], "color": "blue", "colorName": "kék", "points": 1 },
+        { "type": "font_color", "label": "C3, C4:G4, C5:F8 fehér betűszín", "cells": ["C3","C4","D4","E4","F4","G4","C5","D5","E5","F5","C6","D6","E6","F6","C7","D7","E7","F7","C8","D8","E8","F8"], "color": "white", "colorName": "fehér", "points": 1 }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Auchan blokk piros háttér és fehér betűszín",
+      "checks": [
+        { "type": "fill_color", "label": "H3, H4:L4, H5:K8 piros háttér", "cells": ["H3","H4","I4","J4","K4","L4","H5","I5","J5","K5","H6","I6","J6","K6","H7","I7","J7","K7","H8","I8","J8","K8"], "color": "red", "colorName": "piros", "points": 1 },
+        { "type": "font_color", "label": "H3, H4:L4, H5:K8 fehér betűszín", "cells": ["H3","H4","I4","J4","K4","L4","H5","I5","J5","K5","H6","I6","J6","K6","H7","I7","J7","K7","H8","I8","J8","K8"], "color": "white", "colorName": "fehér", "points": 1 }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Vastag fekete szegélyek (körben, hipermarketek között, utolsó sor felett)",
+      "checks": [
+        { "type": "outer_thick_border", "label": "A3:L9 külső vastag keret", "range": "A3:L9", "points": 2 },
+        { "type": "vertical_border", "label": "Hipermarketek (G és H oszlop) között vastag elválasztó", "colLeft": "G", "rowStart": 3, "rowEnd": 9, "points": 2 },
+        { "type": "horizontal_border", "label": "Utolsó sor (9.) felső vastag szegélye", "colsRange": "A9:L9", "row": 9, "side": "top", "style": "thick", "points": 2 }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Pontvonal a termékek között (3 vízszintes elválasztó)",
+      "checks": [
+        { "type": "horizontal_border", "label": "5. és 6. sor között pontvonal", "colsRange": "A5:L5", "row": 5, "side": "bottom", "style": "dotted", "points": 1 },
+        { "type": "horizontal_border", "label": "6. és 7. sor között pontvonal", "colsRange": "A6:L6", "row": 6, "side": "bottom", "style": "dotted", "points": 1 },
+        { "type": "horizontal_border", "label": "7. és 8. sor között pontvonal", "colsRange": "A7:L7", "row": 7, "side": "bottom", "style": "dotted", "points": 1 }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Vékony folytonos fekete belső szegélyek",
+      "checks": [
+        { "type": "inner_thin_borders", "label": "A3:L9 belső szegélyezés", "range": "A3:L9", "points": 2 }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Teljes táblázat középre igazítva",
+      "checks": [
+        { "type": "alignment", "label": "Kitöltött cellák középre igazítása", "cells": ["A1","A3","C3","H3","A4","B4","C4","D4","E4","F4","G4","H4","I4","J4","K4","L4","A5","B5","C5","D5","E5","F5","H5","I5","J5","K5","A6","B6","C6","D6","E6","F6","H6","I6","J6","K6","A7","B7","C7","D7","E7","F7","H7","I7","J7","K7","A8","B8","C8","D8","E8","F8","H8","I8","J8","K8","A9"], "horizontal": "center", "points": 1 }
+      ]
+    }
+  ]
+}

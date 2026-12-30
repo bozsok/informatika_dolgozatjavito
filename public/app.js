@@ -1,0 +1,1285 @@
+const state = {
+  selectedGradeLevel: 8,
+  rubrics: [],
+  selectedRubricId: null,
+  classes: [],
+  selectedClassId: null,
+  sessionRecords: {}, // studentId -> { evaluated, locked, evaluation }
+  pendingStudent: null, // { id, name, forceOverwrite }
+  activeStudentId: null,
+  modalFilter: 'all',
+  activeEtalon: null,
+  etalonTab: 'assignment',
+};
+
+const els = {
+  gradeTabs: document.querySelectorAll('.grade-tab'),
+  btnOpenEtalon: document.getElementById('btn-open-etalon'),
+  rubricGrid: document.getElementById('rubric-grid'),
+  classSelector: document.getElementById('class-selector'),
+  statusBar: document.getElementById('status-bar'),
+  rosterSection: document.getElementById('roster-section'),
+  rosterHeading: document.getElementById('roster-heading'),
+  classStats: document.getElementById('class-stats'),
+  rosterTbody: document.getElementById('roster-tbody'),
+  studentFileInput: document.getElementById('student-file-input'),
+  btnExportZip: document.getElementById('btn-export-zip'),
+  btnExportSummary: document.getElementById('btn-export-summary'),
+  // Detail modal
+  modal: document.getElementById('detail-modal'),
+  modalStudentName: document.getElementById('modal-student-name'),
+  modalSubtitle: document.getElementById('modal-subtitle'),
+  modalScoreSummary: document.getElementById('modal-score-summary'),
+  modalClose: document.getElementById('modal-close'),
+  modalBody: document.getElementById('modal-body'),
+  modalDownloadHtml: document.getElementById('modal-download-html'),
+  // Classes modal
+  btnManageClassesInline: document.getElementById('btn-manage-classes-inline'),
+  classesModal: document.getElementById('classes-modal'),
+  classesModalClose: document.getElementById('classes-modal-close'),
+  // Help modal
+  btnHelp: document.getElementById('btn-help'),
+  helpModal: document.getElementById('help-modal'),
+  helpModalClose: document.getElementById('help-modal-close'),
+  // Etalon modal
+  etalonModal: document.getElementById('etalon-modal'),
+  etalonModalTitle: document.getElementById('etalon-modal-title'),
+  etalonModalSub: document.getElementById('etalon-modal-sub'),
+  etalonModalClose: document.getElementById('etalon-modal-close'),
+  etalonModalBody: document.getElementById('etalon-modal-body'),
+  btnEtalonCopy: document.getElementById('btn-etalon-copy'),
+  kretaGradeFilter: document.getElementById('kreta-grade-filter'),
+  btnKretaUpload: document.getElementById('btn-kreta-upload'),
+  kretaFileInput: document.getElementById('kreta-file-input'),
+  classFormTitle: document.getElementById('class-form-title'),
+  editClassId: document.getElementById('edit-class-id'),
+  editClassName: document.getElementById('edit-class-name'),
+  editClassStudents: document.getElementById('edit-class-students'),
+  btnSaveClass: document.getElementById('btn-save-class'),
+  btnResetClassForm: document.getElementById('btn-reset-class-form'),
+  manageClassesList: document.getElementById('manage-classes-list'),
+  // Custom dialog modal
+  dialogModal: document.getElementById('dialog-modal'),
+  dialogIcon: document.getElementById('dialog-icon'),
+  dialogTitle: document.getElementById('dialog-title'),
+  dialogMessage: document.getElementById('dialog-message'),
+  dialogCancel: document.getElementById('dialog-cancel'),
+  dialogConfirm: document.getElementById('dialog-confirm'),
+};
+
+function openDialog({ title, message, confirmText = 'Rendben', cancelText = 'Mégse', showCancel = false, tone = 'info' }) {
+  return new Promise((resolve) => {
+    els.dialogTitle.textContent = title || 'Értesítés';
+    els.dialogMessage.textContent = message || '';
+    els.dialogConfirm.textContent = confirmText;
+    els.dialogCancel.textContent = cancelText;
+    els.dialogCancel.classList.toggle('hidden', !showCancel);
+
+    els.dialogIcon.className = `dialog-icon tone-${tone}`;
+    els.dialogIcon.textContent = tone === 'danger' ? '✕' : tone === 'warning' ? '!' : 'i';
+
+    els.dialogConfirm.className = 'btn ' + (tone === 'danger' ? 'btn-danger' : tone === 'warning' ? 'btn-primary' : 'btn-primary');
+
+    const cleanup = (result) => {
+      els.dialogModal.classList.add('hidden');
+      els.dialogConfirm.removeEventListener('click', onConfirm);
+      els.dialogCancel.removeEventListener('click', onCancel);
+      els.dialogModal.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+
+    const onConfirm = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => {
+      if (e.target === els.dialogModal) cleanup(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') cleanup(false);
+    };
+
+    els.dialogConfirm.addEventListener('click', onConfirm);
+    els.dialogCancel.addEventListener('click', onCancel);
+    els.dialogModal.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+
+    els.dialogModal.classList.remove('hidden');
+    els.dialogConfirm.focus();
+  });
+}
+
+function showAlertModal(message, title = 'Figyelmeztetés', tone = 'warning') {
+  return openDialog({ title, message, confirmText: 'Rendben', showCancel: false, tone });
+}
+
+function showConfirmModal({ title = 'Megerősítés', message, confirmText = 'Igen', cancelText = 'Mégse', tone = 'warning' }) {
+  return openDialog({ title, message, confirmText, cancelText, showCancel: true, tone });
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function setStatus(message, isError = false) {
+  if (!message) {
+    els.statusBar.classList.add('hidden');
+    return;
+  }
+  els.statusBar.textContent = message;
+  els.statusBar.classList.toggle('error', isError);
+  els.statusBar.classList.remove('hidden');
+}
+
+function calcGrade(score, maxScore) {
+  if (maxScore <= 0) return { percent: 0, grade: 1 };
+  const pct = (score / maxScore) * 100;
+  let grade = 1;
+  if (pct >= 89.5) grade = 5;
+  else if (pct >= 74.5) grade = 4;
+  else if (pct >= 54.5) grade = 3;
+  else if (pct >= 29.5) grade = 2;
+  return { percent: Math.round(pct * 10) / 10, grade };
+}
+
+function recalcEvaluation(ev) {
+  let total = 0;
+  let max = 0;
+  for (const item of ev.items) {
+    total += Number(item.score) || 0;
+    max += Number(item.max) || 0;
+    item.status = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
+  }
+  const { percent, grade } = calcGrade(total, max);
+  ev.score = total;
+  ev.maxScore = max;
+  ev.percent = percent;
+  ev.grade = grade;
+}
+
+function getSelectedClass() {
+  return state.classes.find((c) => c.id === state.selectedClassId) || null;
+}
+
+function getSelectedRubric() {
+  return state.rubrics.find((r) => r.id === state.selectedRubricId) || null;
+}
+
+function getVisibleRubrics() {
+  return state.rubrics.filter((r) => Number(r.gradeLevel || 8) === Number(state.selectedGradeLevel));
+}
+
+function getVisibleClasses() {
+  const prefix = `${state.selectedGradeLevel}.`;
+  return state.classes.filter((c) => {
+    const n = String(c.name || '').trim();
+    if (/^\d+\./.test(n)) return n.startsWith(prefix);
+    return true;
+  });
+}
+
+function syncSelectionsForGrade() {
+  const visRubrics = getVisibleRubrics();
+  if (!visRubrics.some((r) => r.id === state.selectedRubricId)) {
+    state.selectedRubricId = visRubrics[0]?.id || null;
+  }
+  const visClasses = getVisibleClasses();
+  if (!visClasses.some((c) => c.id === state.selectedClassId)) {
+    state.selectedClassId = visClasses[0]?.id || null;
+  }
+  const rub = getSelectedRubric();
+  if (rub && rub.fileType) {
+    els.studentFileInput.setAttribute('accept', `.${rub.fileType}`);
+  }
+  els.btnOpenEtalon.classList.toggle('hidden', !rub);
+}
+
+async function init() {
+  const [rubRes, clsRes] = await Promise.all([
+    fetch('/api/rubrics').then((r) => r.json()),
+    fetch('/api/classes').then((r) => r.json()),
+  ]);
+  state.rubrics = rubRes.rubrics || [];
+  state.classes = clsRes.classes || [];
+  syncSelectionsForGrade();
+
+  renderGradeTabs();
+  renderRubrics();
+  renderClassSelector();
+  await loadCurrentSession();
+}
+
+function renderGradeTabs() {
+  els.gradeTabs.forEach((tab) => {
+    tab.classList.toggle('active', Number(tab.dataset.grade) === Number(state.selectedGradeLevel));
+  });
+}
+
+function renderRubrics() {
+  els.rubricGrid.innerHTML = '';
+  const visRubrics = getVisibleRubrics();
+  if (visRubrics.length === 0) {
+    els.rubricGrid.innerHTML = `
+      <div class="empty-rubric-notice">
+        A(z) <strong>${state.selectedGradeLevel}. évfolyam</strong> dolgozatai a következő lépésben kerülnek beépítésre. Az osztálynévsorok már betöltésre kerültek alább.
+      </div>
+    `;
+    return;
+  }
+  for (const r of visRubrics) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `rubric-card${r.id === state.selectedRubricId ? ' selected' : ''}`;
+    card.innerHTML = `
+      <div class="rubric-card-title">${escapeHtml(r.shortTitle)}</div>
+      <div class="rubric-card-desc">${escapeHtml(r.description)}</div>
+      <div class="rubric-card-meta">${r.itemCount} tétel · ${r.maxScore} pont · .${escapeHtml(r.fileType || 'xlsx')}</div>
+    `;
+    card.addEventListener('click', async () => {
+      state.selectedRubricId = r.id;
+      syncSelectionsForGrade();
+      renderRubrics();
+      await loadCurrentSession();
+    });
+    els.rubricGrid.appendChild(card);
+  }
+}
+
+function renderClassSelector() {
+  els.classSelector.innerHTML = '';
+  const visClasses = getVisibleClasses();
+  if (visClasses.length === 0) {
+    els.classSelector.innerHTML =
+      `<p class="manage-desc">Nincs felvett ${state.selectedGradeLevel}. évfolyamos osztály. Kattints az „Osztályok szerkesztése / KRÉTA import” gombra!</p>`;
+    els.rosterSection.classList.add('hidden');
+    return;
+  }
+
+  for (const cls of visClasses) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `class-pill${cls.id === state.selectedClassId ? ' selected' : ''}`;
+    btn.innerHTML = `
+      <span>${escapeHtml(cls.name)}</span>
+      <span class="class-pill-count">${cls.students.length} fő</span>
+    `;
+    btn.addEventListener('click', async () => {
+      state.selectedClassId = cls.id;
+      renderClassSelector();
+      await loadCurrentSession();
+    });
+    els.classSelector.appendChild(btn);
+  }
+}
+
+async function loadCurrentSession() {
+  const cls = getSelectedClass();
+  const rub = getSelectedRubric();
+  if (!cls || !rub) {
+    els.rosterSection.classList.add('hidden');
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}`);
+    const data = await res.json();
+    state.sessionRecords = (data.session && data.session.records) || {};
+    renderRoster();
+  } catch (err) {
+    setStatus(`Nem sikerült betölteni a munkamenetet: ${err.message}`, true);
+  }
+}
+
+function renderRoster() {
+  const cls = getSelectedClass();
+  const rub = getSelectedRubric();
+  if (!cls || !rub) {
+    els.rosterSection.classList.add('hidden');
+    return;
+  }
+
+  els.rosterSection.classList.remove('hidden');
+  els.rosterHeading.textContent = `${cls.name} osztály – ${rub.shortTitle}`;
+
+  const students = cls.students || [];
+  const evaluatedList = students
+    .map((s) => state.sessionRecords[s.id]?.evaluation)
+    .filter(Boolean);
+
+  const doneCount = evaluatedList.length;
+  const remainingCount = students.length - doneCount;
+  const avgGrade = doneCount
+    ? (evaluatedList.reduce((sum, e) => sum + e.grade, 0) / doneCount).toFixed(2)
+    : '–';
+  const avgPct = doneCount
+    ? (evaluatedList.reduce((sum, e) => sum + e.percent, 0) / doneCount).toFixed(1) + '%'
+    : '–';
+
+  els.classStats.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Kiértékelve</div><div class="stat-value">${doneCount} / ${students.length} fő</div></div>
+    <div class="stat-card"><div class="stat-label">Hátralévő</div><div class="stat-value">${remainingCount} fő</div></div>
+    <div class="stat-card"><div class="stat-label">Osztályátlag</div><div class="stat-value">${avgGrade}</div></div>
+    <div class="stat-card"><div class="stat-label">Átlagos eredmény</div><div class="stat-value">${avgPct}</div></div>
+  `;
+
+  els.rosterTbody.innerHTML = '';
+  students.forEach((stu, idx) => {
+    const rec = state.sessionRecords[stu.id];
+    const ev = rec && rec.evaluation ? rec.evaluation : null;
+    const isLocked = Boolean(rec && rec.locked && ev);
+
+    const tr = document.createElement('tr');
+    tr.className = isLocked ? 'row-done' : 'row-pending';
+
+    if (!isLocked) {
+      tr.innerHTML = `
+        <td class="col-idx">${idx + 1}.</td>
+        <td>
+          <button type="button" class="student-name-btn" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Kattints a tanuló .xlsx fájljának betallózásához">
+            ${escapeHtml(stu.name)}
+          </button>
+        </td>
+        <td><span class="status-badge status-badge-pending">Várakozik</span></td>
+        <td>–</td>
+        <td>–</td>
+        <td>–</td>
+        <td>
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary btn-sm btn-pick-student" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}">Fájl betallózása</button>
+          </div>
+        </td>
+      `;
+    } else {
+      tr.innerHTML = `
+        <td class="col-idx">${idx + 1}.</td>
+        <td>
+          <span class="student-name-locked" title="Már kiértékelve (inaktív). Az újbóli beolvasáshoz használd az Újraolvasás gombot.">
+            ✓ ${escapeHtml(stu.name)}
+          </span>
+        </td>
+        <td><span class="status-badge status-badge-done">Kiértékelve</span></td>
+        <td><strong>${ev.score}</strong> / ${ev.maxScore} p</td>
+        <td>${ev.percent}%</td>
+        <td><span class="grade-pill grade-${ev.grade}">${ev.grade}</span></td>
+        <td>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm btn-detail" data-stu-id="${escapeHtml(stu.id)}">Részletek / Módosítás</button>
+            <button type="button" class="btn btn-primary btn-sm btn-html" data-stu-id="${escapeHtml(stu.id)}">HTML</button>
+            <button type="button" class="btn btn-warning btn-sm btn-reupload" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Felülbírálás: új .xlsx fájl beolvasása">Újraolvasás</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm btn-delete-eval" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Értékelés törlése">✕</button>
+          </div>
+        </td>
+      `;
+    }
+
+    els.rosterTbody.appendChild(tr);
+  });
+
+  // Eseménykezelők a táblázat soraihoz
+  els.rosterTbody.querySelectorAll('.student-name-btn, .btn-pick-student').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      triggerStudentFilePicker(btn.dataset.stuId, btn.dataset.stuName, false);
+    });
+  });
+
+  els.rosterTbody.querySelectorAll('.btn-reupload').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const name = btn.dataset.stuName;
+      const ok = await showConfirmModal({
+        title: 'Értékelés felülbírálása',
+        message: `Biztosan felülbírálod ${name} eddigi értékelését és új .xlsx fájlt olvasol be hozzá?`,
+        confirmText: 'Igen, új fájl beolvasása',
+        tone: 'warning',
+      });
+      if (ok) {
+        triggerStudentFilePicker(btn.dataset.stuId, name, true);
+      }
+    });
+  });
+
+  els.rosterTbody.querySelectorAll('.btn-detail').forEach((btn) => {
+    btn.addEventListener('click', () => openDetailModal(btn.dataset.stuId));
+  });
+
+  els.rosterTbody.querySelectorAll('.btn-html').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ev = state.sessionRecords[btn.dataset.stuId]?.evaluation;
+      if (ev) downloadStudentHtml(ev);
+    });
+  });
+
+  els.rosterTbody.querySelectorAll('.btn-delete-eval').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const name = btn.dataset.stuName;
+      const ok = await showConfirmModal({
+        title: 'Értékelés törlése',
+        message: `Biztosan törlöd ${name} értékelését, hogy újra várakozó állapotba kerüljön?`,
+        confirmText: 'Törlés',
+        tone: 'danger',
+      });
+      if (!ok) {
+        return;
+      }
+      const cls = getSelectedClass();
+      const rub = getSelectedRubric();
+      const res = await fetch(
+        `/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}/student/${encodeURIComponent(btn.dataset.stuId)}`,
+        { method: 'DELETE' }
+      );
+      const data = await res.json();
+      if (res.ok) {
+        state.sessionRecords = data.session.records || {};
+        renderRoster();
+        setStatus(`${name} értékelése törölve.`);
+      } else {
+        setStatus(data.error || 'Nem sikerült törölni.', true);
+      }
+    });
+  });
+}
+
+function triggerStudentFilePicker(studentId, studentName, forceOverwrite) {
+  state.pendingStudent = { id: studentId, name: studentName, forceOverwrite };
+  els.studentFileInput.value = '';
+  els.studentFileInput.click();
+}
+
+els.studentFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file || !state.pendingStudent) return;
+
+  const cls = getSelectedClass();
+  const rub = getSelectedRubric();
+  const { id, name, forceOverwrite } = state.pendingStudent;
+  state.pendingStudent = null;
+
+  setStatus(`${name} dolgozatának kiértékelése (${file.name})…`);
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  formData.append('studentId', id);
+  formData.append('studentName', name);
+  formData.append('forceOverwrite', forceOverwrite ? 'true' : 'false');
+
+  try {
+    const res = await fetch(
+      `/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}/evaluate-student`,
+      { method: 'POST', body: formData }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      setStatus(data.error || 'Nem sikerült kiértékelni a fájlt.', true);
+      return;
+    }
+
+    state.sessionRecords = data.session.records || {};
+    renderRoster();
+    setStatus(
+      `${name} kiértékelve: ${data.evaluation.score}/${data.evaluation.maxScore} pont (${data.evaluation.percent}%, jegy: ${data.evaluation.grade}).`
+    );
+  } catch (err) {
+    setStatus(`Hálózati hiba: ${err.message}`, true);
+  }
+});
+
+// --- Részletes nézet + kézi felülbírálás ---
+function openDetailModal(studentId) {
+  state.activeStudentId = studentId;
+  state.modalFilter = 'all';
+  document.querySelectorAll('.filter-chip').forEach((c) => {
+    c.classList.toggle('active', c.dataset.filter === 'all');
+  });
+  renderModalContent();
+  els.modal.classList.remove('hidden');
+}
+
+async function persistActiveStudentEvaluation() {
+  const cls = getSelectedClass();
+  const rub = getSelectedRubric();
+  const stuId = state.activeStudentId;
+  const ev = state.sessionRecords[stuId]?.evaluation;
+  if (!cls || !rub || !stuId || !ev) return;
+
+  await fetch(
+    `/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}/student/${encodeURIComponent(stuId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ evaluation: ev }),
+    }
+  );
+}
+
+function renderModalContent() {
+  const ev = state.sessionRecords[state.activeStudentId]?.evaluation;
+  if (!ev) return;
+
+  els.modalStudentName.textContent = ev.studentName;
+  els.modalSubtitle.textContent = `${ev.rubricTitle} · Fájl: ${ev.filename} · Munkalap: ${ev.sheetName}`;
+  els.modalScoreSummary.innerHTML = `
+    <span>${ev.score} / ${ev.maxScore} p (${ev.percent}%)</span>
+    <span class="grade-pill grade-${ev.grade}">${ev.grade}</span>
+  `;
+
+  els.modalBody.innerHTML = '';
+  ev.items.forEach((item, itemIdx) => {
+    const status = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
+    if (state.modalFilter === 'issues' && status === 'ok') return;
+
+    const card = document.createElement('div');
+    card.className = `detail-card status-${status}`;
+
+    const checksHtml = (item.checks || [])
+      .map((ch) => {
+        const chStatus = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
+        return `<li class="check-item ${chStatus}">
+          <div>
+            <div><strong>${escapeHtml(ch.label)}</strong></div>
+            <div class="check-item-detail">${escapeHtml(ch.detail)}</div>
+          </div>
+          <div><strong>${ch.score}/${ch.max} p</strong></div>
+        </li>`;
+      })
+      .join('');
+
+    card.innerHTML = `
+      <div class="detail-card-head">
+        <div class="detail-title">${item.id}. ${escapeHtml(item.title)}</div>
+        <div class="override-controls">
+          <label>Pont:</label>
+          <input type="number" class="score-input" min="0" max="${item.max}" step="1" value="${item.score}" />
+          <span>/ ${item.max} p</span>
+        </div>
+      </div>
+      <ul class="check-items">${checksHtml}</ul>
+      <input type="text" class="note-input" placeholder="Opcionális tanári megjegyzés a diáknak…" value="${escapeHtml(item.overrideNote || '')}" />
+    `;
+
+    card.querySelector('.score-input').addEventListener('change', async (e) => {
+      let val = parseInt(e.target.value, 10);
+      if (Number.isNaN(val) || val < 0) val = 0;
+      if (val > item.max) val = item.max;
+      e.target.value = val;
+      ev.items[itemIdx].score = val;
+      recalcEvaluation(ev);
+      renderModalContent();
+      renderRoster();
+      await persistActiveStudentEvaluation();
+    });
+
+    card.querySelector('.note-input').addEventListener('change', async (e) => {
+      ev.items[itemIdx].overrideNote = e.target.value;
+      await persistActiveStudentEvaluation();
+    });
+
+    els.modalBody.appendChild(card);
+  });
+}
+
+// --- Exportálás ---
+async function downloadBlobResponse(res, fallbackName) {
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    setStatus(err.error || 'Letöltési hiba történt.', true);
+    return;
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get('Content-Disposition') || '';
+  const match = disp.match(/filename\*=UTF-8''([^;]+)/i);
+  const filename = match ? decodeURIComponent(match[1]) : fallbackName;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadStudentHtml(ev) {
+  const res = await fetch('/api/report/html', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(ev),
+  });
+  await downloadBlobResponse(res, `${ev.studentName} - Értékelés.html`);
+}
+
+function getEvaluatedForCurrentClass() {
+  const cls = getSelectedClass();
+  if (!cls) return [];
+  return cls.students
+    .map((s) => state.sessionRecords[s.id]?.evaluation)
+    .filter(Boolean);
+}
+
+els.btnExportZip.addEventListener('click', async () => {
+  const cls = getSelectedClass();
+  const evaluations = getEvaluatedForCurrentClass();
+  if (evaluations.length === 0) {
+    setStatus('Még egyetlen tanuló sincs kiértékelve ebben az osztályban.', true);
+    return;
+  }
+  const res = await fetch('/api/report/zip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      evaluations,
+      className: cls.name,
+      rosterStudents: cls.students,
+    }),
+  });
+  await downloadBlobResponse(res, `${cls.name} - Riportok.zip`);
+});
+
+els.btnExportSummary.addEventListener('click', async () => {
+  const cls = getSelectedClass();
+  const rub = getSelectedRubric();
+  if (!cls) return;
+  const evaluations = getEvaluatedForCurrentClass();
+  const res = await fetch('/api/report/summary-html', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      evaluations,
+      className: cls.name,
+      rosterStudents: cls.students,
+      rubricId: rub ? rub.id : null,
+      rubricTitle: rub ? rub.title : null,
+    }),
+  });
+  await downloadBlobResponse(res, `${cls.name} - Összesítő.html`);
+});
+
+// --- Osztályok kezelése & KRÉTA import ---
+function openClassesModal() {
+  resetClassForm();
+  renderManageClassesList();
+  els.classesModal.classList.remove('hidden');
+}
+
+function resetClassForm() {
+  els.editClassId.value = '';
+  els.editClassName.value = '';
+  els.editClassStudents.value = '';
+  els.classFormTitle.textContent = 'Új osztály létrehozása';
+}
+
+function renderManageClassesList() {
+  els.manageClassesList.innerHTML = '';
+  if (state.classes.length === 0) {
+    els.manageClassesList.innerHTML = '<p class="manage-desc">Nincs még osztály.</p>';
+    return;
+  }
+  for (const cls of state.classes) {
+    const row = document.createElement('div');
+    row.className = 'manage-class-item';
+    row.innerHTML = `
+      <div><strong>${escapeHtml(cls.name)}</strong> – ${cls.students.length} tanuló</div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-secondary btn-sm btn-edit-cls">Szerkesztés</button>
+        <button type="button" class="btn btn-danger-ghost btn-sm btn-del-cls">Törlés</button>
+      </div>
+    `;
+    row.querySelector('.btn-edit-cls').addEventListener('click', () => {
+      els.editClassId.value = cls.id;
+      els.editClassName.value = cls.name;
+      els.editClassStudents.value = cls.students.map((s) => s.name).join('\n');
+      els.classFormTitle.textContent = `Osztály szerkesztése: ${cls.name}`;
+    });
+    row.querySelector('.btn-del-cls').addEventListener('click', async () => {
+      const ok = await showConfirmModal({
+        title: 'Osztály törlése',
+        message: `Biztosan törlöd a(z) ${cls.name} osztályt?`,
+        confirmText: 'Osztály törlése',
+        tone: 'danger',
+      });
+      if (!ok) return;
+      const res = await fetch(`/api/classes/${encodeURIComponent(cls.id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok) {
+        state.classes = data.classes || [];
+        if (state.selectedClassId === cls.id) {
+          state.selectedClassId = state.classes[0]?.id || null;
+        }
+        renderManageClassesList();
+        renderClassSelector();
+        await loadCurrentSession();
+      }
+    });
+    els.manageClassesList.appendChild(row);
+  }
+}
+
+els.btnManageClassesInline.addEventListener('click', openClassesModal);
+els.classesModalClose.addEventListener('click', () => els.classesModal.classList.add('hidden'));
+els.classesModal.addEventListener('click', (e) => {
+  if (e.target === els.classesModal) els.classesModal.classList.add('hidden');
+});
+
+els.btnHelp.addEventListener('click', () => els.helpModal.classList.remove('hidden'));
+els.helpModalClose.addEventListener('click', () => els.helpModal.classList.add('hidden'));
+els.helpModal.addEventListener('click', (e) => {
+  if (e.target === els.helpModal) els.helpModal.classList.add('hidden');
+});
+
+// Évfolyam-fülek
+els.gradeTabs.forEach((tab) => {
+  tab.addEventListener('click', async () => {
+    state.selectedGradeLevel = Number(tab.dataset.grade);
+    syncSelectionsForGrade();
+    renderGradeTabs();
+    renderRubrics();
+    renderClassSelector();
+    setStatus('');
+    await loadCurrentSession();
+  });
+});
+
+// Etalon modal kezelés
+function formatRubricKeyPlainText(etalon) {
+  const lines = [`${etalon.title} – Megoldókulcs`, ''];
+  for (const item of etalon.rubricKey.items) {
+    lines.push(`${item.id}. ${item.title} – ${item.points} pont`);
+    if (item.checks.length > 1) {
+      for (const ch of item.checks) {
+        lines.push(`   • ${ch.label}: ${ch.points} p`);
+      }
+    }
+  }
+  lines.push('');
+  lines.push(`Összesen: ${etalon.rubricKey.totalMax} pont`);
+  lines.push('Ponthatárok:');
+  for (const t of etalon.rubricKey.thresholds) {
+    const pct = typeof t.minPct === 'number' ? ` (${t.minPct}–${t.maxPct}%)` : '';
+    lines.push(`  ${t.grade}-es${pct}: ${t.min} – ${t.max} pont`);
+  }
+  return lines.join('\n');
+}
+
+const SCORING_PRINCIPLES_BY_RUBRIC = {
+  '6_01_jegyzettomb': [
+    {
+      title: 'Fájlnév (2 p)',
+      items: ['Pontos fájlnév („Szövegszerkesztés teszt.txt”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő vagy alapértelmezett név = 0 p.'],
+    },
+    {
+      title: 'Sorok beírása, másolása és sorrendje (szigorú ellenőrzés)',
+      items: [
+        'Kis- és nagybetűre, valamint mondatvégi írásjelekre (vessző, felkiáltójel) szigorúan érzékeny: kisbetűs kezdés, elírás vagy hiányzó írásjel = 0 p az adott sorra.',
+        'Az 1. versszak elején pontosan 3× „Dob\'bele, itt van a motorcsónak,” (vagy „mentőcsónak”) = 3 p; kevesebb = 1–2 p; túl sok beillesztésnél felesleges soronként −1 p levonás (6+ sor = 0 p); hibás belső sorrend = −1 p; hiányzó vagy elírt sorok = 0 p.',
+        'A 2. versszak elején pontosan 3× „Lógjon a keze az orrkötélen,” (vagy „lába”, a „,!” is elfogadott) = 3 p; kevesebb = 1–2 p; túl sok beillesztésnél felesleges soronként −1 p levonás (6+ sor = 0 p); hibás belső sorrend = −1 p; hiányzó vagy elírt sorok = 0 p.',
+        'A „Minden áldott reggel!” pontosan 1× az 1. versszak utolsó sorában = 1 p és pontosan 1× a 2. versszak utolsó sorában = 1 p; ha hiányzik, el van írva, többször szerepel vagy nem a versszak végén van = 0 p.',
+      ],
+    },
+    {
+      title: 'Versszakok elválasztása (1 p)',
+      items: ['Pontosan 1 üres sor (2 Enter) a két versszak között, és nincs üres sor a versszakokon belül = 1 p; hiányzó üres sor (1 Enter), túl sok üres sor (3+ Enter) vagy versszakon belüli üres sor = 0 p.'],
+    },
+    {
+      title: 'Keresés és csere (3 + 3 p)',
+      items: [
+        'Szigorú helyesírási és ékezet-ellenőrzés (szóhatárral, kisbetűsen): ékezethibás vagy elírt alak (pl. „motorcsonak”, „mentöcsonak”, „Motorcsónak”) nem elfogadott, az adott előfordulásra = 0 p.',
+        '„mentőcsónak” → „motorcsónak”: pontosan 3 helyes „motorcsónak” és 0 „mentőcsónak” (ékezethibás alak sem maradt) = 3 p; részleges csere = arányos részpont (1–2 p); túl sok előfordulásnál feleslegenként −1 p levonás; egyetlen helyes csere sincs = 0 p.',
+        '„lába” → „keze”: pontosan 3 helyes „keze” és 0 „lába” (ékezethibás alak sem maradt) = 3 p; részleges csere = arányos részpont (1–2 p); túl sok előfordulásnál feleslegenként −1 p levonás; egyetlen helyes csere sincs = 0 p.',
+      ],
+    },
+  ],
+  '6_02_betu_bekezdes': [
+    {
+      title: 'Fájlnév és teljes szöveg (2 + 3 p)',
+      items: [
+        'Fájlnév („Betű- és bekezdésformázások.docx” vagy „Betu_es_bekezdesformazasok.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        'Teljes szöveg (1–7. bekezdés, 100%-os egyezés): Century betűtípus = 1 p, 12 pt betűméret = 1 p, sorkizárt igazítás = 1 p; ha akár 1 bekezdés kimarad = 0 p.',
+      ],
+    },
+    {
+      title: 'Bekezdésenkénti pontozás (1 p / bekezdés)',
+      items: [
+        '12 pt térköz (7 p): pontosan 12 pt előtte VAGY utána (vagy mindkettő) = 1 p / bekezdés; más érték vagy 0 pt = 0 p.',
+        '2 cm első sor behúzás (7 p): pontos 2 cm = 1 p / bekezdés; hiányzó vagy hibás behúzás = 0 p.',
+        '2. mondatok félkövér (7 p) és 1–3. bekezdés utolsó mondata dőlt (3 p): a teljes mondat pontos formázása = 1 p / bekezdés; félbehagyott kijelölés, hiányzó formázás vagy az egész bekezdés túlformázása = 0 p.',
+      ],
+    },
+    {
+      title: 'Filmcímek (6 × 2 p = 12 p)',
+      items: ['Minden filmcímnél külön 1 p az aláhúzás és külön 1 p a kék betűszín; hiányzó formázás vagy az egész 7. bekezdés túlformázása = 0 p.'],
+    },
+    {
+      title: '1 + 1 pontos atomi elv (behúzás és térköz)',
+      items: [
+        '4. bekezdés bal és jobb 3 cm behúzása (2 + 2 p): oldalanként van behúzás (> 0 cm) = 1 p, pontosan 3 cm = +1 p; ha nincs behúzás = 0 p.',
+        'Begépelt mondat előtti 72 pt térköze (2 p): van előtte térköz (> 0 pt) = 1 p, pontosan 72 pt = +1 p; ha nincs előtte térköz = 0 p.',
+      ],
+    },
+    {
+      title: 'Pontos sortörés és begépelt mondat (1 + 1 p = 2 p)',
+      items: [
+        'Pontosan 1 Enter a 7. bekezdés után = 1 p (dupla Enter, Shift+Enter vagy hiányzó sortörés = 0 p).',
+        'Szigorú mondat („A diszkóhoz kapcsolódó szimbólumok:”, kis-/nagybetűre és kettőspontra érzékeny) = 1 p; elírás vagy hiányzó kettőspont = 0 p (az 1 Enter pontja ettől függetlenül megkapható).',
+        'A sor többi formázása (0 cm behúzás, középre, 20 pt, Century Gothic): elemenként 1 p; hiányzó vagy hibás beállítás = 0 p.',
+      ],
+    },
+    {
+      title: 'Szimbólumok sora (11 p)',
+      items: [
+        'Előtte 0 pt térköz (1 p) és középre igazítás (1 p) közvetlenül a szimbólumok során mérve; eltérő érték = 0 p.',
+        '4 elvárt Webdings szimbólum (fejhallgató, hangjegy, szintetizátor, magnó): egyedi szimbólumonként 1 p (max. 4 p); más szimbólum = 0 p; 5+ szimbólumnál feleslegenként −1 p levonás.',
+        '72 pt méret (az összes szimbólumon) = 1 p (ha akár 1 eltér = 0 p); 4 eltérő szín (a fekete is számíthat külön színnek, de mind egyszínű / fekete = 0 p) = 1 p / szín (max. 4 p).',
+      ],
+    },
+  ],
+  '6_03_csillagasz': [
+    {
+      title: 'Fájlnév, 3 mondat és tájolás (2 + 3 + 1 p)',
+      items: [
+        'Fájlnév („Csillagászszakkör.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        'A 3 mondat szigorú, teljes bekezdéses begépelése (kis-/nagybetűre és írásjelre érzékeny; „½” és „1/2” is elfogadott): mondatonként 1 p; elírt, kisbetűs vagy egybeírt mondat = 0 p.',
+        'Fekvő tájolás = 1 p; álló tájolás = 0 p.',
+      ],
+    },
+    {
+      title: 'Szövegformázások és lila kiemelések (7 p)',
+      items: [
+        'Egységes formázás (100%): Segoe UI Black = 1 p, 2–3. bekezdés 20 pt = 1 p, mind a 3 bekezdés alapszövege sötétkék = 1 p; ha akár 1 bekezdés kimarad = 0 p.',
+        '1. bekezdés (cím) 40 pt = 1 p; 3. bekezdés középre igazítása = 1 p; hiányzó vagy hibás beállítás = 0 p.',
+        'Lila kiemelés („pénteken ½ 3-kor” és „itt a helyed”): szakaszonként 1 p (2 p); hiányzó, részleges vagy egész bekezdésre kiterjedő túlformázás = 0 p.',
+      ],
+    },
+    {
+      title: 'Csillagász kép atomi pontozása (9 p)',
+      items: [
+        'Üres bekezdés (Enter) a 2. és 3. szövegbekezdés között = 1 p (hiányzik vagy rossz helyen van = 0 p); bármilyen kép beszúrása = 1 p (nincs kép = 0 p); eredeti csillagász kép = 1 p (más kép = 0 p).',
+        'Körbefuttatás (1 + 1 p): bármilyen körbefuttatás beállítva = 1 p, pontosan Szoros típus = +1 p; alapértelmezett „Szöveggel egy sorban” = 0 p.',
+        'Levágás (1 + 1 p): felső levágás = 1 p, alsó levágás = 1 p — kizárólag akkor, ha a levágás után a kép magassága 12,4–12,6 cm közötti (különben = 0 p).',
+        'Margóhoz igazítás (1 + 1 p): felső margó = 1 p (nincs = 0 p); jobb margó = 1 p (nincs = 0 p).',
+      ],
+    },
+    {
+      title: '1 + 1 pontos atomi elv (behúzás és pontos térközök)',
+      items: [
+        '1. bekezdés (cím) utána térköze (2 p): van utána térköz (> 0 pt) = 1 p, pontosan 42 pt (nincs tűrés) = +1 p; nincs utána térköz = 0 p.',
+        '2. bekezdés jobb behúzása (2 p): van jobb behúzás (> 0 cm) = 1 p, pontosan 15,5 cm = +1 p; nincs jobb behúzás = 0 p.',
+        '3. bekezdés előtti térköze (2 p): van előtte térköz (> 0 pt) = 1 p, pontosan 210 pt (nincs tűrés) = +1 p; nincs előtte térköz = 0 p.',
+      ],
+    },
+  ],
+  '6_04_ludas_patika': [
+    {
+      title: 'Fájlnév és betűtípusok (2 + 4 p)',
+      items: [
+        'Fájlnév („Lúdas Patika.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        'Betűtípusok (100%-os egyezés): Forte a címen (1 p) és Döbrögi ajánláson (1 p), Arial a csodaturmixa soron (1 p), Garamond a teljes alapszövegen és köztes címeken (1 p); hiányzó vagy részleges beállítás = 0 p.',
+      ],
+    },
+    {
+      title: 'Ikonok, elemi tulajdonságok és kiemelések',
+      items: [
+        'Levél/boríték és telefon ikon (1 + 1 p): csak valódi levél, illetve telefon szimbólum (Webdings, Wingdings, Wingdings 2 vagy Unicode) = 1 p; más ikon vagy hiány = 0 p.',
+        '3 köztes cím (Javallatok, Adagolás, Fontos tudnivalók): 6 tulajdonság (előtte 24 pt, utána 6 pt, zöld, kiskapitális, 16 pt, félkövér) × 3 cím = 18 p; hiányzó vagy hibás beállítás = 0 p.',
+        'Kiemelések a 2 törzsbekezdésben (3 + 3 p): csak a kért szavak formázása = 1 p / kiemelés; hiányzó vagy az egész bekezdésre kiterjedő túlformázás = 0 p.',
+      ],
+    },
+    {
+      title: '1 + 1 pontos atomi elv (pontos térközök és 3,5 cm behúzások)',
+      items: [
+        'Térközök (nincs tűrés): telefonszám utána 30 pt (2 p) és Döbrögi előtte 48 pt (2 p) — van beállítás (> 0 pt) = 1 p, pontos érték = +1 p; nincs térköz = 0 p.',
+        '3,5 cm behúzások: „Adagolás:” cím bal (2 p), Javallatok alatti jobb (2 p), Adagolás alatti bal (2 p) — van behúzás (> 0 cm) = 1 p, pontosan 3,5 cm = +1 p; nincs behúzás = 0 p.',
+      ],
+    },
+    {
+      title: 'Képek atomi pontozása (7 + 6 p)',
+      items: [
+        '1. kép (ludas_01, 7 p): beszúrás (1 p), eredeti kép (1 p), pontosan 2,5 cm magasság (1 p), bármilyen körbefuttatás (1 p) + pontosan négyzetes (+1 p), felső margó (1 p), jobb margó (1 p); hiányzó vagy eltérő elem = 0 p.',
+        '2. kép (ludas_02, 6 p): beszúrás (1 p), eredeti kép (1 p), 0 cm behúzás (1 p), pontosan 10 cm szélesség (1 p), függőleges tükrözés (1 p), középre igazítás (1 p); hiányzó vagy eltérő elem = 0 p.',
+      ],
+    },
+  ],
+  '7_01_word_ismetles': [
+    {
+      title: 'Fájlnév (2 p)',
+      items: ['Pontos fájlnév („Word ismétlés dolgozat.docx”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.'],
+    },
+    {
+      title: 'Elemi tulajdonságok (1 p / beállítás)',
+      items: [
+        'Betűtípusok, méretek, kezdőbetűk sötétvörös színe, igazítások és térközök tulajdonságonként 1 p; hiányzó vagy hibás beállítás = 0 p.',
+        'Mindkét keretnél külön 1–1 p a szegély, a 12 pt szövegtávolság és a halvány szürke árnyékolás (3 + 3 p); hiányzó elem = 0 p.',
+      ],
+    },
+    {
+      title: 'Kép (4 p)',
+      items: ['Beszúrás (1 p), 4,6 cm magasság (1 p), szöveg elé körbefuttatás (1 p), jobb margó (1 p); hiányzó kép vagy hibás beállítás = 0 p az adott elemre.'],
+    },
+  ],
+  '7_02_tablazatok': [
+    {
+      title: 'Fájlnév és táblázat mérete (2 + 2 p)',
+      items: [
+        'Fájlnév („2. gyakorlati feladat.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        '10 sor (1 p) és 7 oszlop (1 p); hibás sor-/oszlopszám vagy hiányzó táblázat = 0 p.',
+      ],
+    },
+    {
+      title: 'Cellaformázások és szegélyek',
+      items: [
+        'Minden kért tulajdonság (egyesítés, igazítás, félkövér, dőlt, méret, térköz, függőleges szövegirány, háttérszín) elemenként 1 p; hiányzó vagy hibás beállítás = 0 p.',
+        'Szegély elrejtése soronként 2 p; ha a szegély látható maradt = 0 p.',
+      ],
+    },
+  ],
+  '7_03_tablazat_tabulator': [
+    {
+      title: 'Fájlnév és 8×2 táblázat cellafelbontással (2 + 2 p)',
+      items: [
+        'Fájlnév („Táblázatok, tabulátorok.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        '8 sor × 2 oszlop + a 4. sor bal oldali cellájának felbontása = 2 p; hiányzó táblázat vagy felbontás nélkül = 0 p.',
+      ],
+    },
+    {
+      title: 'Pontvonalas tabulátorok (egységesen 2 p / szakasz)',
+      items: [
+        'Kizárólag a tanult Ctrl + Tab + pontvonalas kitöltés (leader="dot") ér 2 p / szakaszt; kézzel bepötyögött pontokra vagy tabulátor nélküli megoldásra = 0 p.',
+        'Mind az egy- (Megoldás2.docx), mind a kéttabulátoros (Megoldás.docx) elrendezés 100%-ban elfogadott.',
+        'Azonosító anyagok: 3 × 2 p = 6 p; Gyártás időpontja + Forgalmazható: 6 × 2 p = 12 p; Kiállító aláírása: 4 × 2 p = 8 p (minden hiányzó szakasz = 0 p).',
+      ],
+    },
+  ],
+  '7_04_naprendszer_tz': [
+    {
+      title: 'Fájlnév (2 p)',
+      items: ['Pontos fájlnév („Naprendszer és a nap.docx”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.'],
+    },
+    {
+      title: 'Stílusok, fejléc/lábléc, képek és objektumok',
+      items: [
+        'Címsor 1 és Címsor 2 stílus minden beállítása 1 p (7 + 7 p), alkalmazott címsorok 1 p / cím (3 + 7 p); hiányzó vagy hibás beállítás = 0 p.',
+        'Mind az 5 képnél: beszúrás (1 p), 8 cm szélesség (1 p), négyzetes körbefuttatás (1 p), jobb margó (1 p), felirat (2 p); hiányzó elem = 0 p.',
+        'Automatikus tartalomjegyzék (3 p) és Nap alakzat (4 × 1 p); kézzel írt tartalomjegyzék vagy hiányzó alakzat/tulajdonság = 0 p.',
+      ],
+    },
+  ],
+  '01_arosszehasonlitas': [
+    {
+      title: 'Fájlnév és munkalapnév (2 + 2 p)',
+      items: ['Pontos egyezés = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név (vagy Munka1) = 0 p.'],
+    },
+    {
+      title: 'Cellaegyesítés (0 / 1 / 2 p) és tartalom (1 p)',
+      items: [
+        'Minden cellaegyesítés: pontos tartomány = 2 p; eltérő méretű egyesítés = 1 p; nincs egyesítés = 0 p.',
+        'Minden begépelt cím és adatcella pontos, ékezethelyes tartalma = 1 p; elírt, ékezethibás vagy üres cella = 0 p.',
+      ],
+    },
+    {
+      title: 'Egyéni számformátumok és szegélyek',
+      items: [
+        'Tesco (D5:F8) és Auchan (I5:K8) egyéni formátumkódok (l, kg, g, Ft, db): cellánként 1 p; sima szövegként beírva vagy formátum nélkül = 0 p.',
+        'Átlós szegélyek: cellánként 1 p (hiányzik = 0 p); termékek közötti pontvonal: elválasztónként 1 p (hiányzik = 0 p); vastag szegélyek: szakaszonként 2 p (hiányzik = 0 p).',
+      ],
+    },
+  ],
+  '02_ki_mit_tud': [
+    {
+      title: 'Fájlnév, munkalapnév, egyesítés és tartalom',
+      items: [
+        'Fájlnév és munkalapnév: pontos = 2 p; ékezethiba = 1 p; teljesen eltérő / Munka1 = 0 p.',
+        'Cellaegyesítés: pontos tartomány = 2 p; hibás méretű egyesítés = 1 p; nincs egyesítés = 0 p. Pontos szövegbevitel = 1 p; elírás vagy üres cella = 0 p.',
+      ],
+    },
+    {
+      title: 'Függvények atomi pontozása (3 p / cella)',
+      items: [
+        'SZUM, ÁTLAG, MIN, MAX: helyes függvény (1 p) + helyes tartomány (1 p) + pt. formátumkód (1 p). Képlet nélkül beírt szám = 0 p a függvényre és tartományra.',
+        'HA függvény (G5:G9): logikai feltétel (1 p) + igaz ág (1 p) + hamis ág (1 p); képlet nélküli szöveg = 0 p.',
+        'DARABTELI (D17): függvény + tartomány (1 p) + kritérium 4 (1 p) + db formátumkód (1 p); hiányzó elem = 0 p.',
+      ],
+    },
+    {
+      title: 'Arany 4 kitöltőszín (6 p)',
+      items: ['Mind a 6 számított tartományra külön 1–1 p; hiányzó vagy más szín = 0 p.'],
+    },
+  ],
+  '03_szallodai_nyilvantartas': [
+    {
+      title: 'Fájlnév, munkalapnév, egyesítés és A6:C15 mentesség',
+      items: [
+        'Fájlnév és munkalapnév: pontos = 2 p; ékezethiba = 1 p; eltérő / Munka1 = 0 p. Cellaegyesítés: pontos = 2 p; hibás méret = 1 p; nincs = 0 p.',
+        'Az A6:C15 adatok elgépeléséért nem jár pontlevonás — a képleteket a diák saját adatai alapján ellenőrzi a program.',
+      ],
+    },
+    {
+      title: 'Soronkénti képlet-pontozás (10 sor)',
+      items: [
+        'Minden kért képletművelet, abszolút $ hivatkozás és számformátum soronként külön 1–1 p (D6:D15 20 p, E6:E15 20 p, F6:F15 20 p, G6:G15 10 p, H6:H15 10 p, I6:I15 30 p).',
+        'Képlet nélkül beírt érték, hiányzó $ jel vagy hiányzó formátumkód esetén az adott elemre = 0 p.',
+      ],
+    },
+  ],
+  '04_temazaro': [
+    {
+      title: 'Fájlnév (4 p), munkalapnév (2 p) és egyesítés (0 / 1 / 2 p)',
+      items: [
+        'Fájlnév 4 eleme (tanév, „témazáró”, teljes név, „Excel”): elemenként 1 p; hiányzó elem = 0 p.',
+        'Munkalapnév: pontos = 2 p; ékezethiba = 1 p; marad Munka1 = 0 p. Cellaegyesítés: pontos = 2 p; hibás méret = 1 p; nincs = 0 p.',
+      ],
+    },
+    {
+      title: 'Soronkénti képletek és webes Excel komment',
+      items: [
+        '7 soros táblázatoknál minden művelet, abszolút $ hivatkozás és számformátum soronként 1–1 p; képlet nélkül beírt szám, hiányzó $ jel vagy hiányzó formátumkód = 0 p az adott elemre.',
+        'Webes Excel esetén a D4, F4, F24 fejlécekbe írt „Nem támogatott funkció.” megjegyzés teljes pontot ér; ha sem formátumkód, sem megjegyzés nincs = 0 p.',
+      ],
+    },
+  ],
+};
+
+function getScoringPrinciplesForRubric(etalon) {
+  return SCORING_PRINCIPLES_BY_RUBRIC[etalon.id] || [];
+}
+
+function formatPrinciplesPlainText(etalon) {
+  const sections = getScoringPrinciplesForRubric(etalon);
+  const lines = [`${etalon.title} – Pontozási elvek`, ''];
+  for (const sec of sections) {
+    lines.push(sec.title);
+    for (const it of sec.items) lines.push(`  • ${it}`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+function renderEtalonBody() {
+  const et = state.activeEtalon;
+  if (!et) return;
+
+  els.btnEtalonCopy.classList.toggle('hidden', state.etalonTab === 'assets');
+
+  if (state.etalonTab === 'assignment') {
+    els.etalonModalBody.innerHTML = et.assignmentText
+      ? `<pre class="etalon-pre">${escapeHtml(et.assignmentText)}</pre>`
+      : `<p class="manage-desc">Ehhez a dolgozathoz nincs rögzített feladatkiírás.</p>`;
+    return;
+  }
+
+  if (state.etalonTab === 'rubric') {
+    const rowsHtml = et.rubricKey.items
+      .map((item) => {
+        const subHtml =
+          item.checks.length > 1
+            ? `<ul class="etalon-sub-list">${item.checks
+                .map((c) => `<li>${escapeHtml(c.label)}: <strong>${c.points} p</strong></li>`)
+                .join('')}</ul>`
+            : '';
+        return `<tr>
+          <td style="width: 40px;"><strong>${item.id}.</strong></td>
+          <td><strong>${escapeHtml(item.title)}</strong>${subHtml}</td>
+          <td style="width: 85px; text-align: right;"><strong>${item.points} p</strong></td>
+        </tr>`;
+      })
+      .join('');
+
+    const thHtml = et.rubricKey.thresholds
+      .map((t) => {
+        const pct = typeof t.minPct === 'number' ? ` (${t.minPct}–${t.maxPct}%)` : '';
+        return `<span class="etalon-threshold-chip">${t.grade}-es${pct}: ${t.min}–${t.max} p</span>`;
+      })
+      .join('');
+
+    els.etalonModalBody.innerHTML = `
+      <table class="etalon-key-table">
+        <thead><tr><th>#</th><th>Értékelési tétel és részpontok</th><th style="text-align: right;">Pont</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot><tr><td colspan="2"><strong>Összesen</strong></td><td style="text-align: right;"><strong>${et.rubricKey.totalMax} p</strong></td></tr></tfoot>
+      </table>
+      <div class="etalon-thresholds">${thHtml}</div>
+    `;
+    return;
+  }
+
+  if (state.etalonTab === 'principles') {
+    const sections = getScoringPrinciplesForRubric(et);
+    els.etalonModalBody.innerHTML = sections.map(
+      (sec) => `<section class="help-section">
+        <h3>${escapeHtml(sec.title)}</h3>
+        <ul class="help-list">${sec.items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul>
+      </section>`
+    ).join('');
+    return;
+  }
+
+  // Minta / fájlok fül
+  if (!et.assets || et.assets.length === 0) {
+    els.etalonModalBody.innerHTML = '<p class="manage-desc">Ehhez a dolgozathoz nincs feltöltött mintafájl.</p>';
+    return;
+  }
+  const listHtml = et.assets
+    .map((a) => {
+      const preview = a.isImage
+        ? `<img src="${a.url}" alt="${escapeHtml(a.filename)}" class="etalon-preview-img" />`
+        : '';
+      return `<div class="etalon-asset-row">
+        <div><strong>${escapeHtml(a.filename)}</strong></div>
+        <a href="${a.url}" download="${escapeHtml(a.filename)}" class="btn btn-primary btn-sm" style="text-decoration: none;">Letöltés</a>
+      </div>${preview}`;
+    })
+    .join('');
+  els.etalonModalBody.innerHTML = `<div class="etalon-assets-list">${listHtml}</div>`;
+}
+
+els.btnOpenEtalon.addEventListener('click', async () => {
+  const rub = getSelectedRubric();
+  if (!rub) return;
+  try {
+    const res = await fetch(`/api/rubrics/${encodeURIComponent(rub.id)}/etalon`);
+    const data = await res.json();
+    if (!res.ok) {
+      await showAlertModal(data.error || 'Nem sikerült betölteni az etalon anyagokat.', 'Hiba', 'danger');
+      return;
+    }
+    state.activeEtalon = data.etalon;
+    state.etalonTab = 'assignment';
+    els.etalonModalTitle.textContent = data.etalon.title;
+    els.etalonModalSub.textContent = `${data.etalon.gradeLevel}. évfolyam · ${data.etalon.subject} · Összesen ${data.etalon.rubricKey.totalMax} pont`;
+    document.querySelectorAll('#etalon-tabs .filter-chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.etalonTab === 'assignment');
+    });
+    renderEtalonBody();
+    els.etalonModal.classList.remove('hidden');
+  } catch (err) {
+    await showAlertModal(`Hálózati hiba: ${err.message}`, 'Hiba', 'danger');
+  }
+});
+
+els.etalonModalClose.addEventListener('click', () => els.etalonModal.classList.add('hidden'));
+els.etalonModal.addEventListener('click', (e) => {
+  if (e.target === els.etalonModal) els.etalonModal.classList.add('hidden');
+});
+
+document.querySelectorAll('#etalon-tabs .filter-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    state.etalonTab = chip.dataset.etalonTab;
+    document.querySelectorAll('#etalon-tabs .filter-chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.etalonTab === state.etalonTab);
+    });
+    renderEtalonBody();
+  });
+});
+
+els.btnEtalonCopy.addEventListener('click', async () => {
+  if (!state.activeEtalon) return;
+  const text =
+    state.etalonTab === 'assignment'
+      ? state.activeEtalon.assignmentText
+      : state.etalonTab === 'principles'
+        ? formatPrinciplesPlainText(state.activeEtalon)
+        : formatRubricKeyPlainText(state.activeEtalon);
+  try {
+    await navigator.clipboard.writeText(text || '');
+    const orig = els.btnEtalonCopy.textContent;
+    els.btnEtalonCopy.textContent = 'Másolva a vágólapra ✓';
+    setTimeout(() => {
+      els.btnEtalonCopy.textContent = orig;
+    }, 1800);
+  } catch {
+    await showAlertModal('Nem sikerült a vágólapra másolás.', 'Hiba', 'warning');
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && els.dialogModal.classList.contains('hidden')) {
+    els.helpModal.classList.add('hidden');
+    els.classesModal.classList.add('hidden');
+    els.etalonModal.classList.add('hidden');
+    els.modal.classList.add('hidden');
+  }
+});
+
+els.btnResetClassForm.addEventListener('click', resetClassForm);
+
+els.btnSaveClass.addEventListener('click', async () => {
+  const id = els.editClassId.value.trim() || undefined;
+  const name = els.editClassName.value.trim();
+  const studentNames = els.editClassStudents.value
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (!name) {
+    await showAlertModal('Add meg az osztály nevét (pl. 8.a)!', 'Hiányzó adat', 'warning');
+    return;
+  }
+
+  const res = await fetch('/api/classes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, name, studentNames }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    await showAlertModal(data.error || 'Nem sikerült elmenteni az osztályt.', 'Mentési hiba', 'danger');
+    return;
+  }
+
+  state.classes = data.classes || [];
+  state.selectedClassId = data.classObj.id;
+  resetClassForm();
+  renderManageClassesList();
+  renderClassSelector();
+  await loadCurrentSession();
+  setStatus(`A(z) ${data.classObj.name} osztály elmentve (${data.classObj.students.length} fő).`);
+});
+
+els.btnKretaUpload.addEventListener('click', () => {
+  els.kretaFileInput.value = '';
+  els.kretaFileInput.click();
+});
+
+els.kretaFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  formData.append('gradeFilter', els.kretaGradeFilter.value);
+  formData.append('replaceExisting', 'true');
+
+  const res = await fetch('/api/classes/import-kreta', { method: 'POST', body: formData });
+  const data = await res.json();
+  if (!res.ok) {
+    await showAlertModal(data.error || 'Nem sikerült a KRÉTA export beolvasása.', 'Importálási hiba', 'danger');
+    return;
+  }
+
+  state.classes = data.classes || [];
+  state.selectedClassId = state.classes[0]?.id || null;
+  renderManageClassesList();
+  renderClassSelector();
+  await loadCurrentSession();
+  setStatus(`KRÉTA import kész! ${data.importedCount} osztály betöltve.`);
+});
+
+// Detail modal bezárás és szűrő
+els.modalClose.addEventListener('click', () => els.modal.classList.add('hidden'));
+els.modal.addEventListener('click', (e) => {
+  if (e.target === els.modal) els.modal.classList.add('hidden');
+});
+
+document.querySelectorAll('.filter-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    state.modalFilter = chip.dataset.filter;
+    document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+    renderModalContent();
+  });
+});
+
+els.modalDownloadHtml.addEventListener('click', () => {
+  const ev = state.sessionRecords[state.activeStudentId]?.evaluation;
+  if (ev) downloadStudentHtml(ev);
+});
+
+init();

@@ -1,0 +1,214 @@
+{
+  "id": "6_04_ludas_patika",
+  "gradeLevel": 6,
+  "subject": "Word",
+  "fileType": "docx",
+  "exportShortName": "6.o Témazáró dolgozat",
+  "title": "6. osztály Témazáró dolgozat – Lúdas Patika",
+  "shortTitle": "Témazáró – Lúdas Patika",
+  "description": "Összetett Word témazáró (Forte/Arial/Garamond, térközök, behúzások, kiskapitális, 2 kép + tükrözés, felsorolás).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Lúdas Patika.docx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Lúdas Patika.docx", "expected": "Lúdas Patika", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cím (Lúdas Patika): Forte, 26 pt, zöld",
+      "checks": [
+        { "type": "word_font_family", "label": "Cím Forte betűtípus", "selector": { "contains": "Lúdas Patika" }, "font": "Forte", "minRatio": 1, "points": 1 },
+        { "type": "word_font_size", "label": "Cím 26 pt betűméret", "selector": { "contains": "Lúdas Patika" }, "sizePt": 26, "minRatio": 1, "points": 1 },
+        { "type": "word_run_style", "label": "Cím zöld betűszín", "selector": { "contains": "Lúdas Patika" }, "color": "green", "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Cím + telefonszám sora (félkövér cím, levél és telefon ikon, 30 pt térköz)",
+      "checks": [
+        {
+          "type": "word_substrings_style",
+          "label": "„Döbrög” félkövér kiemelése",
+          "props": ["bold"],
+          "items": [{ "selector": { "contains": "Döbrög" }, "substring": "Döbrög", "mustNotMatch": "Vásár tér 50" }]
+        },
+        { "type": "word_symbol_in_paragraph", "label": "Levél/boríték ikon a cím sorában", "selector": { "contains": "Döbrög" }, "symbolKind": "envelope", "points": 1 },
+        { "type": "word_symbol_in_paragraph", "label": "Telefon ikon a telefonszám sorában", "selector": { "contains": "111-222-333" }, "symbolKind": "phone", "points": 1 },
+        { "type": "word_spacing", "label": "30 pt térköz a telefonszám után (1 + 1 p)", "selector": { "contains": "111-222-333" }, "afterPt": 30, "tolerancePt": 0, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "1. kép (ludas_01): beszúrás (1p), eredeti kép (1p), 2,5 cm (1p), négyzetes (1+1p), felső-jobb margó (1+1p)",
+      "checks": [
+        {
+          "type": "word_image",
+          "label": "1. kép (ludas_01)",
+          "imageIndex": 0,
+          "points": 7,
+          "parts": [
+            { "kind": "exists", "points": 1 },
+            { "kind": "correctMedia", "sha1": ["b34302981070", "d8830827cd86"], "points": 1 },
+            { "kind": "heightCm", "value": 2.5, "tolerance": 0, "points": 1 },
+            { "kind": "wrapAny", "points": 1 },
+            { "kind": "wrap", "value": ["square"], "points": 1 },
+            { "kind": "alignTopMargin", "points": 1 },
+            { "kind": "alignRightMargin", "points": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Lúdas Matyi csodaturmixa (Arial, 20 pt, középre, félkövér, fehér betű, zöld kitöltés)",
+      "checks": [
+        { "type": "word_font_family", "label": "Arial betűtípus", "selector": { "contains": "csodaturmixa" }, "font": "Arial", "minRatio": 1, "points": 1 },
+        { "type": "word_font_size", "label": "20 pt betűméret", "selector": { "contains": "csodaturmixa" }, "sizePt": 20, "minRatio": 1, "points": 1 },
+        { "type": "word_alignment", "label": "Középre zárt", "selector": { "contains": "csodaturmixa" }, "jc": "center", "points": 1 },
+        { "type": "word_run_style", "label": "Félkövér", "selector": { "contains": "csodaturmixa" }, "bold": true, "points": 1 },
+        { "type": "word_run_style", "label": "Fehér betűszín", "selector": { "contains": "csodaturmixa" }, "color": "white", "points": 1 },
+        { "type": "word_run_style", "label": "Zöld háttérkitöltés", "selector": { "contains": "csodaturmixa" }, "shdColor": "green", "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "3 köztes cím (24/6 pt, zöld, kiskapitális, 16 pt, félkövér) + Adagolás bal 3,5 cm",
+      "checks": [
+        { "type": "word_spacing", "label": "Előtte 24 pt térköz (3 cím)", "paragraphsContains": ["Javallatok", "Adagolás", "Fontos tudnivalók"], "beforePt": 24, "tolerancePt": 0, "perParagraph": true },
+        { "type": "word_spacing", "label": "Utána 6 pt térköz (3 cím)", "paragraphsContains": ["Javallatok", "Adagolás", "Fontos tudnivalók"], "afterPt": 6, "tolerancePt": 0, "perParagraph": true },
+        { "type": "word_run_style", "label": "Zöld betűszín (3 cím)", "paragraphsContains": ["Javallatok", "Adagolás", "Fontos tudnivalók"], "color": "green", "perParagraph": true },
+        { "type": "word_run_style", "label": "Kiskapitális (3 cím)", "paragraphsContains": ["Javallatok", "Adagolás", "Fontos tudnivalók"], "smallCaps": true, "perParagraph": true },
+        { "type": "word_font_size", "label": "16 pt betűméret (3 cím)", "paragraphsContains": ["Javallatok", "Adagolás", "Fontos tudnivalók"], "sizePt": 16, "perParagraph": true },
+        { "type": "word_run_style", "label": "Félkövér (3 cím)", "paragraphsContains": ["Javallatok", "Adagolás", "Fontos tudnivalók"], "bold": true, "perParagraph": true },
+        { "type": "word_indent", "label": "„Adagolás:” cím bal behúzás 3,5 cm (1 + 1 p)", "selector": { "contains": "Adagolás" }, "leftCm": 3.5, "toleranceCm": 0, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Javallatok alatti bekezdés (első sor 1 cm, jobb 3,5 cm 1+1p, 3 kiemelés)",
+      "checks": [
+        { "type": "word_indent", "label": "Első sor behúzás 1 cm", "selector": { "contains": "Fájdalomcsillapító" }, "firstLineCm": 1, "toleranceCm": 0, "points": 1 },
+        { "type": "word_indent", "label": "Jobb behúzás 3,5 cm (1 + 1 p)", "selector": { "contains": "Fájdalomcsillapító" }, "rightCm": 3.5, "toleranceCm": 0, "twoStep": true, "points": 2 },
+        {
+          "type": "word_substrings_style",
+          "label": "Dőlt kiemelés („Fájdalomcsillapító”)",
+          "props": ["italic"],
+          "items": [{ "selector": { "contains": "Fájdalomcsillapító" }, "substring": "Fájdalomcsillapító", "mustNotMatch": "hatású, sikeresen" }]
+        },
+        {
+          "type": "word_substrings_style",
+          "label": "Aláhúzott kiemelés („erősítő”)",
+          "props": ["underline"],
+          "items": [{ "selector": { "contains": "Fájdalomcsillapító" }, "substring": "erősítő", "mustNotMatch": "hatású, sikeresen" }]
+        },
+        {
+          "type": "word_substrings_style",
+          "label": "Félkövér kiemelés („csillapítja”)",
+          "props": ["bold"],
+          "items": [{ "selector": { "contains": "Fájdalomcsillapító" }, "substring": "csillapítja", "mustNotMatch": "hatású, sikeresen" }]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "2. kép (ludas_02): beszúrás (1p), eredeti kép (1p), 0 cm behúzás (1p), 10 cm (1p), tükrözés (1p), középre (1p)",
+      "checks": [
+        {
+          "type": "word_image",
+          "label": "2. kép (ludas_02)",
+          "imageIndex": 1,
+          "points": 6,
+          "parts": [
+            { "kind": "exists", "points": 1 },
+            { "kind": "correctMedia", "sha1": ["69b81e94c6ae"], "points": 1 },
+            { "kind": "paragraphNoIndent", "points": 1 },
+            { "kind": "widthCm", "value": 10, "tolerance": 0, "points": 1 },
+            { "kind": "flipV", "points": 1 },
+            { "kind": "paragraphCenter", "points": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Adagolás alatti bekezdés (első sor 1 cm, bal 3,5 cm 1+1p, 3 kiemelés)",
+      "checks": [
+        { "type": "word_indent", "label": "Első sor behúzás 1 cm", "selector": { "contains": "Testi fájdalmak" }, "firstLineCm": 1, "toleranceCm": 0, "points": 1 },
+        { "type": "word_indent", "label": "Bal behúzás 3,5 cm (1 + 1 p)", "selector": { "contains": "Testi fájdalmak" }, "leftCm": 3.5, "toleranceCm": 0, "twoStep": true, "points": 2 },
+        {
+          "type": "word_substrings_style",
+          "label": "Dőlt kiemelés („Testi fájdalmak”)",
+          "props": ["italic"],
+          "items": [{ "selector": { "contains": "Testi fájdalmak" }, "substring": "Testi fájdalmak", "mustNotMatch": "okozó testrészt naponta" }]
+        },
+        {
+          "type": "word_substrings_style",
+          "label": "Félkövér kiemelés („bekenni”)",
+          "props": ["bold"],
+          "items": [{ "selector": { "contains": "Testi fájdalmak" }, "substring": "bekenni", "mustNotMatch": "okozó testrészt naponta" }]
+        },
+        {
+          "type": "word_substrings_style",
+          "label": "Aláhúzott kiemelés („Dühkitörések esetén”)",
+          "props": ["underline"],
+          "items": [{ "selector": { "contains": "Testi fájdalmak" }, "substring": "Dühkitörések esetén", "mustNotMatch": "okozó testrészt naponta" }]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Felsorolásjel: négyzet és zöld színű",
+      "checks": [
+        { "type": "word_bullet_list", "label": "Zöld négyzet felsorolás", "color": "green", "colorName": "zöld", "points": 2 }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Döbrögi ajánlás: Forte, 20 pt, jobbra igazított, előtte 48 pt térköz (1 + 1 p)",
+      "checks": [
+        { "type": "word_font_family", "label": "Forte betűtípus", "selector": { "contains": "Döbrögi Nagyságos" }, "font": "Forte", "minRatio": 1, "points": 1 },
+        { "type": "word_font_size", "label": "20 pt betűméret", "selector": { "contains": "Döbrögi Nagyságos" }, "sizePt": 20, "minRatio": 1, "points": 1 },
+        { "type": "word_alignment", "label": "Jobbra igazított", "selector": { "contains": "Döbrögi Nagyságos" }, "jc": "right", "points": 1 },
+        { "type": "word_spacing", "label": "Térköz előtte 48 pt (1 + 1 p)", "selector": { "contains": "Döbrögi Nagyságos" }, "beforePt": 48, "tolerancePt": 0, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Alap formázás: Garamond, szimpla sorköz, 0 pt térköz, 12 pt alapszöveg",
+      "checks": [
+        {
+          "type": "word_font_family",
+          "label": "Garamond betűtípus (alapszöveg és köztes címek, 100%)",
+          "paragraphsContains": ["Döbrög", "111-222-333", "Javallatok", "Fájdalomcsillapító", "Adagolás", "Testi fájdalmak", "Fontos tudnivalók", "gyermekek elől", "Virágporra", "nyálkahártyára", "Tárolás", "Felhasználható"],
+          "font": "Garamond",
+          "minRatio": 1,
+          "points": 1
+        },
+        {
+          "type": "word_single_line_spacing",
+          "label": "Szimpla sorköz",
+          "paragraphsContains": ["Fájdalomcsillapító", "Testi fájdalmak", "gyermekek elől", "Virágporra", "nyálkahártyára", "Tárolás", "Felhasználható"],
+          "points": 1
+        },
+        {
+          "type": "word_spacing",
+          "label": "Felsorolás és törzsszöveg utána 0 pt térköz",
+          "paragraphsContains": ["Fájdalomcsillapító", "Testi fájdalmak", "gyermekek elől", "Virágporra", "nyálkahártyára", "Tárolás", "Felhasználható"],
+          "afterPt": 0,
+          "tolerancePt": 0,
+          "points": 1
+        },
+        {
+          "type": "word_font_size",
+          "label": "Alapszöveg 12 pt (100%)",
+          "paragraphsContains": ["Döbrög", "111-222-333", "Fájdalomcsillapító", "Testi fájdalmak", "gyermekek elől", "Virágporra", "nyálkahártyára", "Tárolás", "Felhasználható"],
+          "sizePt": 12,
+          "minRatio": 1,
+          "points": 1
+        }
+      ]
+    }
+  ]
+}

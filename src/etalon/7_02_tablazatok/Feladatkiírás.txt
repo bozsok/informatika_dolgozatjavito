@@ -1,0 +1,5 @@
+1. Hozzuk létre az ábrán látható kimutatást egy hétoszlopos és tízsoros táblázat beszúrásával (Megoldás.jpg, Megoldás.docx)!
+2. Az eddig tanultaknak megfelelően alkalmazzuk a félkövér, dőlt formázásokat, a háttérszín és az igazítások alkalmazását!
+3. A cím középre zárt, betűmérete 20pt, utána 24pt térköz.
+4. A táblázat második sora 14pt betűméretű, harmadik sora 12pt betűméretű és félkövér formázású.
+5. A mintának megfelelően alakítsuk ki a függőleges írást kettő esetben! 

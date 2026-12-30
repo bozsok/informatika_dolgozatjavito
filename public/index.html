@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informatika dolgozatjavító</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>Informatika dolgozatjavító</h1>
+        <p class="subtitle">Osztálynévsor alapú kiértékelés, etalon anyagok és magyarázó HTML-riport készítése</p>
+      </div>
+      <div class="header-right">
+        <button type="button" id="btn-help" class="btn btn-header">Súgó</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Évfolyam-választó fülek -->
+    <nav class="grade-tabs" aria-label="Évfolyam választó">
+      <button type="button" class="grade-tab" data-grade="6">
+        <span class="grade-tab-title">6. évfolyam</span>
+        <span class="grade-tab-sub">Word / Jegyzettömb</span>
+      </button>
+      <button type="button" class="grade-tab" data-grade="7">
+        <span class="grade-tab-title">7. évfolyam</span>
+        <span class="grade-tab-sub">Word</span>
+      </button>
+      <button type="button" class="grade-tab active" data-grade="8">
+        <span class="grade-tab-title">8. évfolyam</span>
+        <span class="grade-tab-sub">Excel</span>
+      </button>
+    </nav>
+
+    <!-- 1. lépés: Dolgozat kiválasztása -->
+    <section class="panel">
+      <div class="panel-header-row">
+        <div class="panel-header">
+          <span class="step-num">1</span>
+          <h2>Válaszd ki a javítandó dolgozatot</h2>
+        </div>
+        <button type="button" id="btn-open-etalon" class="btn btn-secondary btn-sm">Dolgozat anyagai</button>
+      </div>
+      <div id="rubric-grid" class="rubric-grid"></div>
+    </section>
+
+    <!-- 2. lépés: Osztály kiválasztása -->
+    <section class="panel">
+      <div class="panel-header-row">
+        <div class="panel-header">
+          <span class="step-num">2</span>
+          <h2>Válaszd ki az osztályt</h2>
+        </div>
+        <button type="button" id="btn-manage-classes-inline" class="btn btn-secondary btn-sm">Osztályok szerkesztése / KRÉTA import</button>
+      </div>
+      <div id="class-selector" class="class-selector"></div>
+      <div id="status-bar" class="status-bar hidden"></div>
+    </section>
+
+    <!-- 3. lépés: Osztálynévsor és kiértékelés -->
+    <section id="roster-section" class="panel hidden">
+      <div class="results-top">
+        <div class="panel-header">
+          <span class="step-num">3</span>
+          <h2 id="roster-heading">Osztálynévsor</h2>
+        </div>
+        <div class="export-actions">
+          <button type="button" id="btn-export-zip" class="btn btn-success">Összes HTML + Összesítő (.zip)</button>
+          <button type="button" id="btn-export-summary" class="btn btn-secondary">Tanári összesítő (.html)</button>
+        </div>
+      </div>
+
+      <p class="roster-hint">
+        Kattints egy <strong>még nem javított tanuló nevére</strong> az <code>.xlsx</code> fájl betallózásához. A kiértékelt tanulók automatikusan lezárásra (inaktív állapotba) kerülnek; szükség esetén az <strong>Újraolvasás</strong> gombbal bírálhatók felül.
+      </p>
+
+      <div id="class-stats" class="stats-grid"></div>
+
+      <div class="table-wrap">
+        <table class="results-table">
+          <colgroup>
+            <col class="col-idx" />
+            <col class="col-name" />
+            <col class="col-status" />
+            <col class="col-score" />
+            <col class="col-percent" />
+            <col class="col-grade" />
+            <col class="col-actions" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="col-idx">#</th>
+              <th>Tanuló neve</th>
+              <th>Állapot</th>
+              <th>Pontszám</th>
+              <th>Százalék</th>
+              <th>Jegy</th>
+              <th>Műveletek</th>
+            </tr>
+          </thead>
+          <tbody id="roster-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rejtett fájlválasztó a tanulókhoz -->
+  <input type="file" id="student-file-input" accept=".xlsx" hidden />
+
+  <!-- Részletes nézet + kézi felülbírálás ablak -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-student-name">Tanuló neve</h2>
+          <p id="modal-subtitle" class="modal-sub"></p>
+        </div>
+        <div class="modal-header-right">
+          <div id="modal-score-summary" class="modal-score-summary"></div>
+          <button type="button" id="modal-close" class="btn-icon" title="Bezárás">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="filter-group">
+          <button type="button" class="filter-chip active" data-filter="all">Összes tétel</button>
+          <button type="button" class="filter-chip" data-filter="issues">Csak hibák és részpontok</button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="modal-download-html" class="btn btn-primary">Tanulói HTML letöltése</button>
+        </div>
+      </div>
+
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Osztályok kezelése / KRÉTA import ablak -->
+  <div id="classes-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-dialog-md">
+      <div class="modal-header">
+        <div>
+          <h2>Osztályok kezelése és KRÉTA import</h2>
+          <p class="modal-sub">Importálhatsz új KRÉTA <code>tanulokexport.xlsx</code> fájlt, vagy kézzel is szerkesztheted a névsorokat.</p>
+        </div>
+        <button type="button" id="classes-modal-close" class="btn-icon" title="Bezárás">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="manage-box">
+          <h3>KRÉTA tanulóexport betöltése (.xlsx)</h3>
+          <p class="manage-desc">A KRÉTA <em>Nyilvántartás → Tanulók → Export</em> fájlból az A (Neve) és G (Osztály) oszlopok alapján automatikusan elkészíti az osztályokat.</p>
+          <div class="kreta-controls">
+            <label class="inline-label">
+              Évfolyam szűrő:
+              <select id="kreta-grade-filter" class="select-input">
+                <option value="6-8" selected>6–8. évfolyam (felső tagozat)</option>
+                <option value="8.">Csak 8. évfolyam</option>
+                <option value="7.">Csak 7. évfolyam</option>
+                <option value="6.">Csak 6. évfolyam</option>
+                <option value="all">Összes évfolyam</option>
+              </select>
+            </label>
+            <button type="button" id="btn-kreta-upload" class="btn btn-primary btn-sm">tanulokexport.xlsx betallózása</button>
+            <input type="file" id="kreta-file-input" accept=".xlsx" hidden />
+          </div>
+        </div>
+
+        <div class="manage-box">
+          <h3 id="class-form-title">Új osztály létrehozása / szerkesztése</h3>
+          <input type="hidden" id="edit-class-id" value="" />
+          <div class="form-row">
+            <label for="edit-class-name">Osztály neve (pl. 8.a):</label>
+            <input type="text" id="edit-class-name" class="text-input" placeholder="pl. 8.a" />
+          </div>
+          <div class="form-row">
+            <label for="edit-class-students">Tanulók nevei (soronként egy név):</label>
+            <textarea id="edit-class-students" class="textarea-input" rows="7" placeholder="Kis Anna&#10;Nagy Péter&#10;…"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="btn-save-class" class="btn btn-success btn-sm">Osztály mentése</button>
+            <button type="button" id="btn-reset-class-form" class="btn btn-ghost btn-sm">Űrlap törlése</button>
+          </div>
+        </div>
+
+        <div class="manage-box">
+          <h3>Meglévő osztályok</h3>
+          <div id="manage-classes-list" class="manage-classes-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dolgozat anyagai (Etalon) modal ablak -->
+  <div id="etalon-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="etalon-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="etalon-modal-title">Dolgozat anyagai</h2>
+          <p id="etalon-modal-sub" class="modal-sub"></p>
+        </div>
+        <button type="button" id="etalon-modal-close" class="btn-icon" title="Bezárás">✕</button>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="filter-group" id="etalon-tabs">
+          <button type="button" class="filter-chip active" data-etalon-tab="assignment">Feladatkiírás</button>
+          <button type="button" class="filter-chip" data-etalon-tab="rubric">Megoldókulcs</button>
+          <button type="button" class="filter-chip" data-etalon-tab="assets">Minta / Fájlok</button>
+          <button type="button" class="filter-chip" data-etalon-tab="principles">Pontozási elvek</button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-etalon-copy" class="btn btn-primary btn-sm">Másolás vágólapra</button>
+        </div>
+      </div>
+
+      <div id="etalon-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Súgó modal ablak -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-dialog modal-dialog-md">
+      <div class="modal-header">
+        <div>
+          <h2 id="help-modal-title">Súgó – Informatika dolgozatjavító</h2>
+          <p class="modal-sub">Verzió: 2.1.0 · Helyi, internetkapcsolat nélkül működő tanári javítóalkalmazás (6–8. évfolyam)</p>
+        </div>
+        <button type="button" id="help-modal-close" class="btn-icon" title="Bezárás">✕</button>
+      </div>
+
+      <div class="modal-body help-body">
+        <section class="help-section">
+          <h3>Hogyan működik a javítás?</h3>
+          <ol class="help-list">
+            <li><strong>Évfolyam és dolgozat kiválasztása:</strong> válaszd ki a 6., 7. vagy 8. évfolyam fülét, majd a 12 beépített dolgozat egyikét. A <em>Dolgozat anyagai</em> gombbal megtekinthető a feladatkiírás, a megoldókulcs, a mintafájlok és a dolgozat-specifikus <em>Pontozási elvek</em>.</li>
+            <li><strong>Osztály kiválasztása:</strong> válaszd ki a javítandó osztályt (<code>6.a–8.c</code> vagy saját osztály).</li>
+            <li><strong>Tanulói fájl betallózása:</strong> kattints a várakozó tanuló nevére (vagy a <em>Fájl betallózása</em> gombra) és válaszd ki a dolgozat <code>.txt</code>, <code>.docx</code> vagy <code>.xlsx</code> fájlját.</li>
+            <li><strong>Automatikus lezárás:</strong> a kiértékelt tanuló inaktívvá válik, hogy véletlenül ne lehessen felülírni. Ha mégis új fájlt kell beolvasni hozzá, az <strong>Újraolvasás</strong> gomb megerősítés után engedélyezi.</li>
+            <li><strong>Kézi finomhangolás:</strong> a <em>Részletek / Módosítás</em> ablakban bármelyik tétel pontszáma felülbírálható és tanári megjegyzés írható hozzá. Minden változás azonnal mentődik.</li>
+          </ol>
+        </section>
+
+        <section class="help-section">
+          <h3>Beépített dolgozatok és pontozási elvek</h3>
+          <ul class="help-list">
+            <li><strong>6. évfolyam (Jegyzettömb, Word):</strong> 01 – Jegyzettömb (17 p), 02 – Betű- és bekezdésformázás (64 p), 03 – Csillagászszakkör (28 p), Témazáró – Lúdas Patika (72 p).</li>
+            <li><strong>7. évfolyam (Word):</strong> 01 – Word ismétlés (39 p), 02 – Táblázatok (44 p), 03 – Táblázatok, tabulátorok (44 p), Témazáró – Naprendszer (83 p).</li>
+            <li><strong>8. évfolyam (Excel):</strong> 01 – Árösszehasonlítás (122 p), 02 – Ki mit tud (164 p), 03 – Szállodai nyilvántartás (143 p), Témazáró dolgozat (254 p).</li>
+            <li><strong>Egységes ponthatárok:</strong> 5-ös: 90–100%, 4-es: 75–89%, 3-as: 55–74%, 2-es: 30–54%, 1-es: 0–29%.</li>
+          </ul>
+        </section>
+
+        <section class="help-section">
+          <h3>Riportok és exportálás</h3>
+          <ul class="help-list">
+            <li><strong>Tanulói HTML riport:</strong> internet nélkül megnyitható, hibaszűrős, magyar nyelvű Excel-képletekkel ellátott részletes visszajelzés.</li>
+            <li><strong>Tanári összesítő (.html):</strong> osztálystatisztika, jegyeloszlás, ABC-sorrendű eredménytábla és feladatonkénti osztály-elemzés. A tetején lévő gombbal azonnal nyomtatható vagy PDF-be menthető.</li>
+            <li><strong>Összes HTML + Összesítő (.zip):</strong> egyetlen csomagban tartalmazza az osztály összes tanulói riportját és a tanári összesítőt.</li>
+          </ul>
+        </section>
+
+        <section class="help-section">
+          <h3>KRÉTA névsor importálása új tanévben</h3>
+          <p class="help-text">
+            A KRÉTA rendszerben: <em>Nyilvántartás → Tanulók → Export</em> (<code>tanulokexport.xlsx</code>). Ezt a 2. lépésnél lévő <strong>Osztályok szerkesztése / KRÉTA import</strong> ablakban töltheted be az évfolyam kiválasztásával.
+          </p>
+        </section>
+
+        <section class="help-section">
+          <h3>Hordozhatóság és adatmentés</h3>
+          <p class="help-text">
+            A program saját hordozható <code>runtime\node.exe</code> futtatókörnyezetet használ, így Node.js nélküli, iskolai gépeken is működik pendrive-ról az <code>inditas.bat</code> fájllal. A mentett névsorok és javítási munkamenetek a <code>data\</code> mappában találhatók.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Egyedi megerősítő / értesítő párbeszédablak -->
+  <div id="dialog-modal" class="modal-backdrop dialog-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="dialog-header">
+        <div id="dialog-icon" class="dialog-icon">!</div>
+        <div class="dialog-head-text">
+          <h2 id="dialog-title">Megerősítés</h2>
+          <p id="dialog-message" class="dialog-message"></p>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" id="dialog-cancel" class="btn btn-secondary">Mégse</button>
+        <button type="button" id="dialog-confirm" class="btn btn-primary">Rendben</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

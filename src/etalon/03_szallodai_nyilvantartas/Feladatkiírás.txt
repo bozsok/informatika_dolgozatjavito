@@ -1,0 +1,21 @@
+1. Nyisd meg az Excel 2016 programot és hozz létre egy üres munkafüzetet!
+2. Mentsd el egy mappába a számítógépeden Szállodai nyilvántartás néven!
+3. Változtasd meg a munklap nevét Szállodai nyilvántartásra!
+4. Készítsd el a mintán látható táblázatot! (Szállodai nyilvántartás.xlsx)
+5. Feltételek:
+- a táblázat alapértelmezetten 11-es betűméretű
+- a teljes táblázat adatai középre igazítottak
+- a táblázat alapértelmezett szegélyű (vékony fekete folytonos vonal)
+- a táblázat külső szegélye vastag folytonos fekete vonal
+- a táblázat fejléc kitöltőszíne Kék 1 jelölőszínű és félkövér formázású
+6. Egyesítsd az A1:I1 tartomány celláit, betűmérete 18-as legyen és félkövér formázású!
+7. A C3 cella tartalma jobbra igazított legyen!
+8. A D3 cella félkövér formázású és balra igazított legyen!
+9. Egyesítsd az F3:G3 tartomány celláit és tartalma jobbra igazított legyen!
+10. A H3 cella tartalma balra igazított, piros betűszínű és pénznemként félkövér formázású legyen!
+11. Számold ki a hotelben eltöltött napok számát a táblázat D6:D15 tartományában (távozott értékéből kivonva az érkezett érték)! Lásd el plusz információval a cellákat -> legyen a számok mellé a nap szó is odaírva (egyéni formátumkód)!
+12. Számold ki a térítési díjat a táblázat E6:E15 tartományában (az eltöltött napok száma megszorozva a napi díjjal)! Használd a cellakitöltés/cellamásolás módszerét az abszolút cellahivatkozással! Figyelj a helyes 'lelakatolásra'!
+13. Számold ki a kedvezmény mértékét a táblázat F6:F15 tartományában, írd bele és az eredményt formázd százalékértékként! A kedvezmény mértéke 100 000Ft-onként 5%! Tehát 100-199 000Ft esetén 5%, 200-299 000Ft esetén 10%, stb.
+14. Számold ki a kedvezményt Ft-ban a táblázat G6:G15 tartományában ez előző feladatban megállapított mérték figyelembevételével (a térítési díj megszorozva a kedvezmény mértékével)! Használd a cellakitöltés/cellamásolás módszerét!
+15. Számold ki a fizetendő összeget Ft-ban a táblázat H6:H16 tartományában (a térítési díjból levonni a kedvezményt)! Használd a cellakitöltés/cellamásolás módszerét!
+16. Számold ki az előző feladat alapján a fizetendő összeget euróban a táblázat I6:I15 tartományában (fizetendő osztva euró árfolyammal)! Használd a cellakitöltés/cellamásolás módszerét az abszolút cellahivatkozással! Figyelj a helyes 'lelakatolásra'! A kiszámolt összeg kettő tizedesjegy pontosságú legyen! 

@@ -1,0 +1,124 @@
+{
+  "id": "6_01_jegyzettomb",
+  "gradeLevel": 6,
+  "subject": "Jegyzettömb",
+  "fileType": "txt",
+  "exportShortName": "6.o Gyakorlati jegy 01",
+  "title": "6. osztály 01 Gyakorlati jegy – Jegyzettömb",
+  "shortTitle": "01 – Jegyzettömb (.txt)",
+  "description": "Szövegbeírás, másolás–beillesztés, sortörések, keresés és csere Jegyzettömbben.",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Szövegszerkesztés teszt.txt)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Szövegszerkesztés teszt.txt", "expected": "Szövegszerkesztés teszt", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "1. versszak 1. sorának beírása és 2× beillesztése (3 sor)",
+      "checks": [
+        {
+          "type": "txt_line_occurrences",
+          "label": "„Dob'bele, itt van a motorcsónak,” (pontosan 3× az 1. versszak elején)",
+          "acceptedLines": [
+            "Dob'bele, itt van a motorcsónak,",
+            "Dob'bele, itt van a mentőcsónak,"
+          ],
+          "stanzaIndex": 0,
+          "position": "leading",
+          "splitMarkerLine": "Minden áldott reggel!",
+          "exactCount": 3,
+          "points": 3
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "„Minden áldott reggel!” beírása és üres sor (2 Enter)",
+      "checks": [
+        {
+          "type": "txt_line_occurrences",
+          "label": "„Minden áldott reggel!” (1. versszak utolsó sora)",
+          "expectedLine": "Minden áldott reggel!",
+          "stanzaIndex": 0,
+          "position": "last",
+          "splitMarkerLine": "Minden áldott reggel!",
+          "exactCount": 1,
+          "points": 1
+        },
+        {
+          "type": "txt_blank_line_between",
+          "label": "Üres sor (2 Enter) a két versszak között",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "2. versszak sorának beírása és 2× beillesztése (3 sor)",
+      "checks": [
+        {
+          "type": "txt_line_occurrences",
+          "label": "„Lógjon a keze az orrkötélen,” (pontosan 3× a 2. versszak elején)",
+          "acceptedLines": [
+            "Lógjon a keze az orrkötélen,",
+            "Lógjon a keze az orrkötélen,!",
+            "Lógjon a lába az orrkötélen,",
+            "Lógjon a lába az orrkötélen,!"
+          ],
+          "stanzaIndex": 1,
+          "position": "leading",
+          "splitMarkerLine": "Minden áldott reggel!",
+          "exactCount": 3,
+          "points": 3
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "„Minden áldott reggel!” beillesztése a 2. versszak végére",
+      "checks": [
+        {
+          "type": "txt_line_occurrences",
+          "label": "„Minden áldott reggel!” (2. versszak utolsó sora)",
+          "expectedLine": "Minden áldott reggel!",
+          "stanzaIndex": 1,
+          "position": "last",
+          "splitMarkerLine": "Minden áldott reggel!",
+          "exactCount": 1,
+          "points": 1
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Keresés és csere: mentőcsónak → motorcsónak",
+      "checks": [
+        {
+          "type": "txt_word_replaced",
+          "label": "mentőcsónak → motorcsónak (3×)",
+          "oldWord": "mentőcsónak",
+          "newWord": "motorcsónak",
+          "expectedCount": 3,
+          "points": 3
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Keresés és csere: lába → keze",
+      "checks": [
+        {
+          "type": "txt_word_replaced",
+          "label": "lába → keze (3×)",
+          "oldWord": "lába",
+          "newWord": "keze",
+          "expectedCount": 3,
+          "points": 3
+        }
+      ]
+    }
+  ]
+}

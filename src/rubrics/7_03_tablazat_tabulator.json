@@ -1,0 +1,90 @@
+{
+  "id": "7_03_tablazat_tabulator",
+  "gradeLevel": 7,
+  "subject": "Word",
+  "fileType": "docx",
+  "exportShortName": "7.o Gyakorlati jegy 03",
+  "title": "7. osztály 03 Gyakorlati jegy – Táblázatok, tabulátorok (Minőségi bizonyítvány)",
+  "shortTitle": "03 – Táblázatok, tabulátorok",
+  "description": "Minőségi bizonyítvány űrlap (8×2 táblázat, cellafelbontás, Times New Roman, pontvonalas tabulátorok).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Táblázatok, tabulátorok.docx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Táblázatok, tabulátorok.docx", "accepted": ["Táblázatok, tabulátorok", "Minőségi bizonyítvány"], "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Táblázat létrehozása (8 sor × 2 oszlop, cellafelbontással)",
+      "checks": [
+        { "type": "word_table_dimensions", "label": "Táblázat sorai és oszlopai (cellafelbontással)", "rows": 9, "minRows": 8, "cols": 3, "points": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Times New Roman betűtípus",
+      "checks": [
+        { "type": "word_table_font_and_spacing", "label": "Times New Roman a táblázatban", "mode": "font", "font": "Times New Roman", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Cím 18 pt, táblázat többi szövege 11 pt",
+      "checks": [
+        { "type": "word_font_size", "label": "Cím (Minőségi bizonyítvány) 18 pt", "selector": { "contains": "Minőségi bizonyítvány", "includeTables": true }, "sizePt": 18, "points": 1 },
+        { "type": "word_table_font_and_spacing", "label": "Táblázat szövege 11 pt", "mode": "size", "sizePt": 11, "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Cellák térköze előtte 6 pt és utána 18 pt",
+      "checks": [
+        { "type": "word_table_font_and_spacing", "label": "Térköz előtte 6 pt, utána 18 pt", "mode": "spacing", "beforePt": 6, "afterPt": 18, "points": 2 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Szöveg bevitele a táblázatba (9 kulcsszöveg)",
+      "checks": [
+        {
+          "type": "word_table_texts",
+          "label": "Táblázat celláinak szövegei (9 elem)",
+          "expectedTexts": [
+            "A minőségi bizonyítvány kiállítója",
+            "Gyártó",
+            "A termék megnevezése",
+            "Mennyiség",
+            "Tömeg",
+            "Csomagolás",
+            "Azonosító anyagok",
+            "A termék tényleges tulajdonsága",
+            "Használati, kezelési előírások"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Pontvonalas tabulátorok az Azonosító anyagok cellában (3 szakasz × 2 p)",
+      "checks": [
+        { "type": "word_table_dotted_tabs", "label": "Gyártási szám, Besorolási szám, Cikkszám (3 × 2 p)", "cellContains": ["Azonosító anyagok"], "expectedSegments": 3, "pointsPerSegment": 2, "points": 6 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Pontvonalas tabulátorok a Gyártás időpontja és Forgalmazható cellákban (6 szakasz × 2 p)",
+      "checks": [
+        { "type": "word_table_dotted_tabs", "label": "Gyártás időpontja (3×2 p) és Forgalmazható (3×2 p)", "cellContains": ["Gyártás időpontja", "Forgalmazható"], "expectedSegments": 6, "pointsPerSegment": 2, "points": 12 }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Pontvonalas tabulátorok a Kiállító aláírása cellában (4 szakasz × 2 p)",
+      "checks": [
+        { "type": "word_table_dotted_tabs", "label": "Kelt (3×2 p) és aláírás pontsor (1×2 p)", "cellContains": ["A kiállító aláírása"], "expectedSegments": 4, "pointsPerSegment": 2, "points": 8 }
+      ]
+    }
+  ]
+}

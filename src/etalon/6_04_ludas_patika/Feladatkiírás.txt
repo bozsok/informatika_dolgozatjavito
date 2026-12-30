@@ -1,0 +1,14 @@
+1. Készítsük el azalábbi dokumentumot a leírás alapján (Megoldás.jpg, megoldás.docx)!
+2. Indítsd el a DOKUMENTUMOK ikont és kattints a TANULÓ meghajtóra! Keresd meg a #6. osztály - Word nevű mappában a Turmix nevű állományt, nyisd meg és a tartalmát másold ki vágólapra!
+3. Készíts egy új üres Microsoft Word-dokumentumot a Tanuló meghajtón lévő OSZTÁLYOD/SAJÁTMAPPÁDBA, neve legyen Lúdas Patika!
+4. Minden elvégzett feladat után nyomd meg a Ctrl+S billntyűkombinációt, hogy elmentsd az addigi változásokat!
+5. A dokumentumban három betűtípust alkalmaztunk: Forte, Arial, Garamond. A betűméretek: 26pt, 20pt 16pt és 12pt.
+6. A telefonszámot tartalmazó bekezdés után 30pt térköz van.
+7. A három köztes cím előtt 24pt, utána 6pt térköz, míg a Döbrögi ajánlás előtt 48pt térköz van. A többi helyen a térköz 0pt, a sorköz szimpla.
+8. A "Javallatok" cím alatti bekezdés jobb behúzása, valamint az "Adagolás" cím és az alatta lévő bekezdés bal behúzása egyaránt 3,5cm.
+9. Az e két köztes címet követő bekezdések első sorának behúzása 1cm.
+10. Másold ki a ludas_01 nevű képet a #6. osztály - Word mappából és az első bekezdésünk (cím) elé szúrd be!
+11. A szöveg körbefuttatása legyen négyzetes, kicsinyítsd le a képet úgy, hogy magassága 2,5cm legyen! 12. Igazítsad a képet a felső és jobb oldali margókhoz!
+13. A dokumentum második ludas_02 nevű képének beillesztéséhez készíts egy új üres sort az "Adagolás" fölé, az üres sor megörökölt behúzását állítsd vissza 0 értékre.
+14. Illesszed be a képet, csökkentsd a kép szélességét 10 cm-re, tükrözzed függőlegesen és igazítsad középre!
+15. A szövegben alkalmazott igazítást, betűstílusokat és betűszíneket olvassuk le a mintáról! Ügyeljünk a felsorolás mintának megfelelő kialakítására! 

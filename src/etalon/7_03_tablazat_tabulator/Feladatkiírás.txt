@@ -1,0 +1,7 @@
+1. Hozzuk létre az ábrán látható Minőségi bizonyítványt egy kétoszlopos és nyolcsoros táblázat beszúrásával (Megoldás.jpg)! A táblázat szélessége a szövegtükör szélessége, tehát margótól margóig tart, a két oszlop szélessége pedig kb. 8-8 cm legyen!
+2. A táblázatban egységesen Times New Roman betűtípust alkalmazzunk, a cím esetén 18 pontos, a többi esetben 11 pontos méretben!
+3. A cím félkövér formázású, térközei 12pt legyenek!
+4. A bekezdések térközei a cellákban előtte 6pt, utána 18pt, kivéve az utolsó pontsor kivételével (aláírás), ott legyen a térköz utána 0pt!
+5. A táblázatban a pontsorokat tabulátorokkal alakítsuk ki! Nagyon fontos, hogy a táblázatban nem tudjuk a billentyűzet TAB gombját használni ahhoz, hogy kitöltsük pontvonallal a tabulátorok közti részt, mert helyette átugrunk a táblázat egy másik cellájába. Segítségül kell hívnunk a Ctrl gombot a kitöltéshez, tehát ctrl + TAB gomb lesz a megoldás a kitöltésre.
+
+Segítség: a táblázat negyedik sora és első oszlopa keresztmetszetében lévő cellát két sorra kell felbontani, majd annak első sorát további két oszlopra (Mennyiség, Tömeg)!

@@ -1,0 +1,399 @@
+{
+  "id": "04_temazaro",
+  "title": "Témazáró dolgozat – Excel",
+  "shortTitle": "Témazáró dolgozat",
+  "description": "Értékesített termékek és raktározás (teljes 8. osztályos Excel témazáró dolgozat).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (2026-27 témazáró [teljesneved] Excel.xlsx)",
+      "checks": [
+        { "type": "filename_temazaro", "label": "Fájlnév 4 eleme (tanév, témazáró, név, Excel)", "points": 4 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Munkalap neve (Témazáró dolgozat)",
+      "checks": [
+        { "type": "sheet_name", "label": "Munkalap neve: Témazáró dolgozat", "expected": "Témazáró dolgozat", "points": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "A1:I1 főcím (egyesítés, 18 pt, félkövér)",
+      "checks": [
+        { "type": "merge", "label": "A1:I1 cellaegyesítés", "range": "A1:I1" },
+        { "type": "font_bold", "label": "A1 félkövér", "range": "A1", "points": 1 },
+        { "type": "font_size", "label": "A1 betűméret 18 pt", "range": "A1", "size": 18, "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "B2 cella (félkövér, piros betűszín)",
+      "checks": [
+        { "type": "font_bold", "label": "B2 félkövér", "range": "B2", "points": 1 },
+        { "type": "font_color", "label": "B2 piros betűszín", "range": "B2", "color": "red", "colorName": "piros", "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "A4:I4 fejléc (félkövér, narancs 2 háttér)",
+      "checks": [
+        { "type": "font_bold", "label": "A4:I4 félkövér", "range": "A4:I4", "points": 1 },
+        { "type": "fill_color", "label": "A4:I4 narancs 2 kitöltőszín", "range": "A4:I4", "color": "orange", "colorName": "narancs", "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "D5:D11 egyéni formátumkód (liter)",
+      "checks": [
+        {
+          "type": "custom_format_cells",
+          "label": "D5:D11 „liter” formátumkód (7 sor)",
+          "webExcelCommentCell": "D4",
+          "cells": [
+            { "cell": "D5", "units": ["liter", "l"] },
+            { "cell": "D6", "units": ["liter", "l"] },
+            { "cell": "D7", "units": ["liter", "l"] },
+            { "cell": "D8", "units": ["liter", "l"] },
+            { "cell": "D9", "units": ["liter", "l"] },
+            { "cell": "D10", "units": ["liter", "l"] },
+            { "cell": "D11", "units": ["liter", "l"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "E5:E11 pénznem formátum (Ft, 0 tizedesjegy)",
+      "checks": [
+        {
+          "type": "custom_format_cells",
+          "label": "E5:E11 Ft pénznem (7 sor)",
+          "cells": [
+            { "cell": "E5", "kind": "ft", "noDecimals": true },
+            { "cell": "E6", "kind": "ft", "noDecimals": true },
+            { "cell": "E7", "kind": "ft", "noDecimals": true },
+            { "cell": "E8", "kind": "ft", "noDecimals": true },
+            { "cell": "E9", "kind": "ft", "noDecimals": true },
+            { "cell": "E10", "kind": "ft", "noDecimals": true },
+            { "cell": "E11", "kind": "ft", "noDecimals": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "F5:F11 egyéni formátumkód (db)",
+      "checks": [
+        {
+          "type": "custom_format_cells",
+          "label": "F5:F11 „db” formátumkód (7 sor)",
+          "webExcelCommentCell": "F4",
+          "cells": [
+            { "cell": "F5", "units": ["db"] },
+            { "cell": "F6", "units": ["db"] },
+            { "cell": "F7", "units": ["db"] },
+            { "cell": "F8", "units": ["db"] },
+            { "cell": "F9", "units": ["db"] },
+            { "cell": "F10", "units": ["db"] },
+            { "cell": "F11", "units": ["db"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "G5:G11 ÁFA (szorzás + abszolút $B$2)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "G5:G11 =E5*$B$2 (7 sor)", "col": "G", "rowStart": 5, "rowEnd": 11, "op": "*", "colA": "E", "absB": { "col": "B", "row": 2 }, "requireAbs": { "col": "B", "row": 2 } }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "H5:H11 Ár (összeadás)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "H5:H11 =E5+G5 (7 sor)", "col": "H", "rowStart": 5, "rowEnd": 11, "op": "+", "colA": "E", "colB": "G" }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "I5:I11 Bevétel (szorzás + Ft, 0 tizedesjegy)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "I5:I11 =H5*F5 + Ft (7 sor)", "col": "I", "rowStart": 5, "rowEnd": 11, "op": "*", "colA": "H", "colB": "F", "format": "ft_0dec" }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "A12:C12 (Összesen: – egyesítés, félkövér, jobbra)",
+      "checks": [
+        { "type": "merge", "label": "A12:C12 cellaegyesítés", "range": "A12:C12" },
+        { "type": "font_bold", "label": "A12 félkövér", "range": "A12", "points": 1 },
+        { "type": "alignment", "label": "A12 jobbra igazított", "range": "A12", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "D12:I12 SZUM függvény, félkövér, középre",
+      "checks": [
+        {
+          "type": "func_range_rows",
+          "label": "D12:I12 SZUM képletek (6 cella)",
+          "pointsPerItem": 1,
+          "items": [
+            { "cell": "D12", "func": "SUM", "expectedRange": "D5:D11" },
+            { "cell": "E12", "func": "SUM", "expectedRange": "E5:E11" },
+            { "cell": "F12", "func": "SUM", "expectedRange": "F5:F11" },
+            { "cell": "G12", "func": "SUM", "expectedRange": "G5:G11" },
+            { "cell": "H12", "func": "SUM", "expectedRange": "H5:H11" },
+            { "cell": "I12", "func": "SUM", "expectedRange": "I5:I11" }
+          ]
+        },
+        { "type": "font_bold", "label": "D12:I12 félkövér", "range": "D12:I12", "points": 1 },
+        { "type": "alignment", "label": "D12:I12 középre igazított", "range": "D12:I12", "horizontal": "center", "points": 1 }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "1. táblázat szegély (A4:I12 vastag keret, termékek között pontvonal)",
+      "checks": [
+        { "type": "outer_thick_border", "label": "A4:I12 külső vastag keret", "range": "A4:I12", "points": 1 },
+        { "type": "horizontal_border", "label": "Termékek között pontvonal (5–6. sor)", "colsRange": "A5:I5", "row": 5, "side": "bottom", "style": "dotted", "points": 1 }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "A14:C14 egyesített, jobbra igazított",
+      "checks": [
+        { "type": "merge", "label": "A14:C14 cellaegyesítés", "range": "A14:C14" },
+        { "type": "alignment", "label": "A14 jobbra igazított", "range": "A14", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "A15:C15 egyesített, jobbra igazított",
+      "checks": [
+        { "type": "merge", "label": "A15:C15 cellaegyesítés", "range": "A15:C15" },
+        { "type": "alignment", "label": "A15 jobbra igazított", "range": "A15", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "A16:C16 egyesített, jobbra igazított",
+      "checks": [
+        { "type": "merge", "label": "A16:C16 cellaegyesítés", "range": "A16:C16" },
+        { "type": "alignment", "label": "A16 jobbra igazított", "range": "A16", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "A17:C17 egyesített, jobbra igazított",
+      "checks": [
+        { "type": "merge", "label": "A17:C17 cellaegyesítés", "range": "A17:C17" },
+        { "type": "alignment", "label": "A17 jobbra igazított", "range": "A17", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "A18:C18 egyesített, jobbra igazított",
+      "checks": [
+        { "type": "merge", "label": "A18:C18 cellaegyesítés", "range": "A18:C18" },
+        { "type": "alignment", "label": "A18 jobbra igazított", "range": "A18", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "A19:C19 egyesített, jobbra igazított",
+      "checks": [
+        { "type": "merge", "label": "A19:C19 cellaegyesítés", "range": "A19:C19" },
+        { "type": "alignment", "label": "A19 jobbra igazított", "range": "A19", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "D14 ÁTLAG(E5:E11), középre igazított",
+      "checks": [
+        { "type": "func_range_rows", "label": "D14 ÁTLAG(E5:E11) + középre", "items": [{ "cell": "D14", "func": "AVERAGE", "expectedRange": "E5:E11", "checkCenter": true }] }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "D15 ÁTLAG(H5:H11), középre igazított",
+      "checks": [
+        { "type": "func_range_rows", "label": "D15 ÁTLAG(H5:H11) + középre", "items": [{ "cell": "D15", "func": "AVERAGE", "expectedRange": "H5:H11", "checkCenter": true }] }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "D16 MIN(H5:H11), középre igazított",
+      "checks": [
+        { "type": "func_range_rows", "label": "D16 MIN(H5:H11) + középre", "items": [{ "cell": "D16", "func": "MIN", "expectedRange": "H5:H11", "checkCenter": true }] }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "D17 MAX(H5:H11), középre igazított",
+      "checks": [
+        { "type": "func_range_rows", "label": "D17 MAX(H5:H11) + középre", "items": [{ "cell": "D17", "func": "MAX", "expectedRange": "H5:H11", "checkCenter": true }] }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "D18 MAX(I5:I11), középre igazított",
+      "checks": [
+        { "type": "func_range_rows", "label": "D18 MAX(I5:I11) + középre", "items": [{ "cell": "D18", "func": "MAX", "expectedRange": "I5:I11", "checkCenter": true }] }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "D19 DARABTELI(E5:E11;309), középre igazított",
+      "checks": [
+        { "type": "countif_cell", "label": "D19 DARABTELI(E5:E11;309) + középre", "cell": "D19", "expectedRange": "E5:E11", "criterion": "309", "splitFuncAndRange": true, "points": 4 }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "F15:I15 HA függvény (összbevétel > 280 000 Ft)",
+      "checks": [
+        {
+          "type": "if_formula_rows",
+          "label": "F15 HA függvény",
+          "items": [
+            { "cell": "F15", "refCell": "I12", "threshold": 280000, "trueText": "Igen, meghaladja.", "falseText": "Nem, nem haladja meg.", "points": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "A21:J21 2. cím (egyesítés, 18 pt, félkövér)",
+      "checks": [
+        { "type": "merge", "label": "A21:J21 cellaegyesítés", "range": "A21:J21" },
+        { "type": "font_bold", "label": "A21 félkövér", "range": "A21", "points": 1 },
+        { "type": "font_size", "label": "A21 betűméret 18 pt", "range": "A21", "size": 18, "points": 1 }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "A22:B22 (Napi díj: – egyesítés, jobbra)",
+      "checks": [
+        { "type": "merge", "label": "A22:B22 cellaegyesítés", "range": "A22:B22" },
+        { "type": "alignment", "label": "A22 jobbra igazított", "range": "A22", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "C22 (félkövér, balra igazított)",
+      "checks": [
+        { "type": "font_bold", "label": "C22 félkövér", "range": "C22", "points": 1 },
+        { "type": "alignment", "label": "C22 balra igazított", "range": "C22", "horizontal": "left", "points": 1 }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "H22:I22 (USD árfolyam: – egyesítés, jobbra)",
+      "checks": [
+        { "type": "merge", "label": "H22:I22 cellaegyesítés", "range": "H22:I22" },
+        { "type": "alignment", "label": "H22 jobbra igazított", "range": "H22", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 32,
+      "title": "J22 (félkövér, piros, balra igazított)",
+      "checks": [
+        { "type": "font_bold", "label": "J22 félkövér", "range": "J22", "points": 1 },
+        { "type": "font_color", "label": "J22 piros betűszín", "range": "J22", "color": "red", "colorName": "piros", "points": 1 },
+        { "type": "alignment", "label": "J22 balra igazított", "range": "J22", "horizontal": "left", "points": 1 }
+      ]
+    },
+    {
+      "id": 33,
+      "title": "A24:J24 2. fejléc (félkövér, zöld 6 háttér)",
+      "checks": [
+        { "type": "font_bold", "label": "A24:J24 félkövér", "range": "A24:J24", "points": 1 },
+        { "type": "fill_color", "label": "A24:J24 zöld 6 kitöltőszín", "range": "A24:J24", "color": "green", "colorName": "zöld", "points": 1 }
+      ]
+    },
+    {
+      "id": 34,
+      "title": "F25:F31 Napok (kivonás + „nap” formátumkód)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "F25:F31 =E25-D25 + „nap” (7 sor)", "col": "F", "rowStart": 25, "rowEnd": 31, "op": "-", "colA": "E", "colB": "D", "format": "nap", "webExcelCommentCell": "F24" }
+      ]
+    },
+    {
+      "id": 35,
+      "title": "G25:G31 Alapár (szorzás + abszolút $C$22 + Ft, 0 tizedes)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "G25:G31 =F25*$C$22 + Ft (7 sor)", "col": "G", "rowStart": 25, "rowEnd": 31, "op": "*", "colA": "F", "absB": { "col": "C", "row": 22 }, "requireAbs": { "col": "C", "row": 22 }, "format": "ft_0dec" }
+      ]
+    },
+    {
+      "id": 36,
+      "title": "H25:H31 Kedvezmény mértéke (százalék + helyes érték)",
+      "checks": [
+        {
+          "type": "discount_rows_warehouse",
+          "label": "H25:H31 százalékformátum és érték (7 sor)",
+          "rowStart": 25,
+          "rowEnd": 31,
+          "expectedByRow": { "25": 0.05, "26": 0.05, "27": 0.1, "28": 0.05, "29": 0, "30": 0.05, "31": 0.05 }
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "title": "I25:I31 Raktári díj (kivonás és szorzás)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "I25:I31 =G25-G25*H25 (7 sor)", "col": "I", "rowStart": 25, "rowEnd": 31, "op": "sub_and_mul", "colA": "G", "colB": "H" }
+      ]
+    },
+    {
+      "id": 38,
+      "title": "J25:J31 Storage fees (osztás + abszolút $J$22 + $ + 2 tizedes)",
+      "checks": [
+        { "type": "arithmetic_rows", "label": "J25:J31 =I25/$J$22 + $, 2 tizedes (7 sor)", "col": "J", "rowStart": 25, "rowEnd": 31, "op": "/", "colA": "I", "absB": { "col": "J", "row": 22 }, "requireAbs": { "col": "J", "row": 22 }, "format": "usd_2dec" }
+      ]
+    },
+    {
+      "id": 39,
+      "title": "A32:C32 (Összesen: – egyesítés, félkövér, jobbra)",
+      "checks": [
+        { "type": "merge", "label": "A32:C32 cellaegyesítés", "range": "A32:C32" },
+        { "type": "font_bold", "label": "A32 félkövér", "range": "A32", "points": 1 },
+        { "type": "alignment", "label": "A32 jobbra igazított", "range": "A32", "horizontal": "right", "points": 1 }
+      ]
+    },
+    {
+      "id": 40,
+      "title": "D32:E32 és H32 keresztben áthúzott szegély",
+      "checks": [
+        { "type": "diagonal_border_cells", "label": "D32, E32, H32 átlós szegély", "cells": ["D32", "E32", "H32"] }
+      ]
+    },
+    {
+      "id": 41,
+      "title": "F32:G32 és I32:J32 SZUM függvények, félkövér, középre",
+      "checks": [
+        {
+          "type": "func_range_rows",
+          "label": "F32, G32, I32, J32 SZUM + félkövér + középre",
+          "items": [
+            { "cell": "F32", "func": "SUM", "expectedRange": "F25:F31", "checkBoldCenter": true },
+            { "cell": "G32", "func": "SUM", "expectedRange": "G25:G31", "checkBoldCenter": true },
+            { "cell": "I32", "func": "SUM", "expectedRange": "I25:I31", "checkBoldCenter": true },
+            { "cell": "J32", "func": "SUM", "expectedRange": "J25:J31", "checkBoldCenter": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "title": "2. táblázat szegély (A24:J32 vastag keret, termékek között pontvonal)",
+      "checks": [
+        { "type": "outer_thick_border", "label": "A24:J32 külső vastag keret", "range": "A24:J32", "points": 1 },
+        { "type": "horizontal_border", "label": "Termékek között pontvonal (25–26. sor)", "colsRange": "A25:J25", "row": 25, "side": "bottom", "style": "dotted", "points": 1 }
+      ]
+    }
+  ]
+}

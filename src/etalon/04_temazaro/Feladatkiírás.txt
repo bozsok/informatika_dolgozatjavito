@@ -1,0 +1,42 @@
+1. Töltsd le az alábbi munkafüzetet (Témazáró dolgozathoz.xlsx) és mentsd el a mappádba '2026-27 témazáró [teljesneved] Excel' néven!
+2. Változtasd meg a munkalap nevét Témazáró dolgozatra!
+3. Egyesítsd az A1:I1 tartományt, adj meg neki 18-as betűméretet és félkövér formázást! Növeld meg a sor magasságát akkorára, hogy a szöveg kényelmesen elférjen benne!
+4. A B2 cella félkövér formázású és piros betűszínű legyen!
+5. Az A4:I4 tartomány félkövér formázásúak és kitöltőszínük narancs 2 jelölőszín legyen!
+6. A D5:D11 tartományt lásd el egyéni formátumkóddal, amely liter legyen! Ha webes Excelt használsz, ott ez a funkció nem támogatott. Ezért írd be az adott oszlop fejlécébe (Mennyiség) megjegyzésként, hogy "Nem támogatott funkció."!
+7. Az E5:E11 tartományt lásd el pénznem formátumkóddal, amely Ft legyen! Ne legyenek tizedesjegyek!
+8. Az F5:F11 tartományt lásd el egyéni formátumkóddal, amely db legyen! Ha webes Excelt használsz, ott ez a funkció nem támogatott. Ezért írd be az adott oszlop fejlécébe (Eladva) megjegyzésként, hogy "Nem támogatott funkció."!
+9. Számold ki a G5:G11 tartományban az ÁFA-t a B2 cella figyelembevételével (Egységár szorozva 27% ÁFA-val)! Használd a cellakitöltés/cellamásolás módszerét az abszolút cellahivatkozással!
+10. Számold ki a H5:H11 tartományban az Árat az egységár és ÁFA értékek figyelembevételével (Egységár összeadva forintosított ÁFA-val)!
+11. Számold ki az I5:I11 tartományban a Bevételt az ár és az eladott mennyiség figyelembevételével (Ár megszorozva Eladva-val)! Lásd el pénznem formátumkóddal, amely Ft legyen! Ne legyenek tizedesjegyek!
+12. Egyesítsd az A12:C12 tartományt, tartalma félkövér formázású és jobbra igazított legyen!
+13. A D12:I12 tartományt számoltasd ki a megfelelő függvénnyel (SZUM), tartalma legyen félkövér formázású és középre igazított!
+14. A teljes táblázat szegélye legyen körbe vastag fekete folytonos vonal, a termékek között (vízszintes) pedig legyen pontvonal!
+15. Egyesítsd az A14:C14 tartományt, tartalma jobbra igazított legyen!
+16. Egyesítsd az A15:C15 tartományt, tartalma jobbra igazított legyen!
+17. Egyesítsd az A16:C16 tartományt, tartalma jobbra igazított legyen!
+18. Egyesítsd az A17:C17 tartományt, tartalma jobbra igazított legyen!
+19. Egyesítsd az A18:C18 tartományt, tartalma jobbra igazított legyen!
+20. Egyesítsd az A19:C19 tartományt, tartalma jobbra igazított legyen!
+21. A D14 cellát számoltasd ki a megfelelő függvénnyel (ÁTLAG), tartalma legyen középre igazított!
+22. A D15 cellát számoltasd ki a megfelelő függvénnyel (ÁTLAG), tartalma legyen középre igazított!
+23. A D16 cellát számoltasd ki a megfelelő függvénnyel (MIN), tartalma legyen középre igazított!
+24. A D17 cellát számoltasd ki a megfelelő függvénnyel (MAX), tartalma legyen középre igazított!
+25. A D18 cellát számoltasd ki a megfelelő függvénnyel (MAX), tartalma legyen középre igazított!
+26. A D19 cellát számoltasd ki a megfelelő függvénnyel (DARABTELI), tartalma legyen középre igazított! Csak az Egységár celláit vedd figyelembe! Segítség: Hány DARAB cella van TELI 309-es számmal?
+27. Az F14:I14 tartományban feltett kérdésre válaszolj az F15:I15 tartományban a megfelelő függvény meghívásával (HA)! Ha az összbevétel meghaladja a 280 000 Ft-ot, akkor írja ki, hogy: "Igen, meghaladja."! Ellenkező esetben írja ki, hogy: "Nem, nem haladja meg."!
+28. Egyesítsd az A21:J21 tartományt, adj meg neki 18-as betűméretet és félkövér formázást! Növeld meg a sor magasságát akkorára, hogy a szöveg kényelmesen elférjen benne!
+29. Egyesítsd az A22:B22 tartományt, tartalma legyen jobbra igazított!
+30. A C22 cella félkövér formázású és balra igazított legyen!
+31. Egyesítsd a H22:I22 tartományt, tartalma legyen jobbra igazított!
+32. A J22 cella félkövér formázású, piros betűszínű és balra igazított legyen!
+33. Az A24:J24 tartomány félkövér formázásúak és kitöltőszínük zöld 6 jelölőszín legyen!
+34. Számoltasd ki az F25:F31 tartományt az Érkezett és Elfogyott dátumok figyelembevételével (Elfogyottból kivonni az Érkezettet)! Az eredményt lásd el egyéni formátumkóddal, amely nap legyen! Ha webes Excelt használsz, ott ez a funkció nem támogatott. Ezért írd be az adott oszlop fejlécébe (Nap) megjegyzésként, hogy "Nem támogatott funkció."!
+35. Számoltasd ki a G25:G31 tartományt a Nap és a Napi díj figyelembevételével (Nap szorozva Napi díjjal)! Használd a cellakitöltés/cellamásolás módszerét az abszolút cellahivatkozással! Lásd el pénznem formátumkóddal, amely Ft legyen! Ne legyenek tizedesjegyek!
+36. Számoltasd ki a H25:H31 tartományban a kedvezmény mértékét! Minél kevesebb napot volt a termék a raktárban, annál több kedvezményt kapott: 50 nap felett 0%, 40-49 nap között 5%, 30-39 nap között 10% stb. Először formázd meg a tartományt százalékértékként, majd utána írd be a kedvezmény mértékét!
+37. Számold ki az I25:I31 tartományt az Alapár és Kedvezmény mértéke figyelembevételével (Kedv. mértéke szorozva Alapárral, majd ezt levonni az Alapárból)! Figyelj arra, hogy a kedvezményt is ki kell számolni, majd azt le kell vonni az alapárból!
+38. Számold ki a J25:J31 tartományt a Raktári díj és USD árfolyam figyelembevételével (Raktári díj osztva USD árfolyammal)! Használd a cellakitöltés/cellamásolás módszerét az abszolút cellahivatkozással! Lásd el pénznem formátumkóddal, amely Egyesült Államokbeli dollár legyen, tizedesjegyek pedig kettő legyen!
+39. Egyesítsd az A32:C32 tartományt, tartalma félkövér formázású és jobbra igazított legyen!
+40. A D32:E32 tartomány és H32 cella legyen keresztben áthúzott szegélyű!
+41. Az F32:G32 és I32:J32 tartományokat számoltasd ki a megfelelő függvénnyel (SZUM), tartalma legyen félkövér formázású és középre igazított!
+42. A teljes táblázat szegélye legyen körbe vastag fekete folytonos vonal, a termékek között (vízszintes) pedig legyen pontvonal!

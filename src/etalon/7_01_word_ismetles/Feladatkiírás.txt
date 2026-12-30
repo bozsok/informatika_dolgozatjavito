@@ -1,0 +1,18 @@
+1. Készítsél egy névjegykártyát az Erdélyi Fejedelemségről az alábbi szempontoknak megfelelően!
+A névjegykártya a következőképpen néz ki: 2 oldalú névjegykártya (Ismétlés - megoldás.png)
+2. Használjuk a szöveghez a teszt.txt (Ismétlés -nyers_szoveg.txt), a erdelyi1.png állományokat, amelyeket elérünk a TANULÓ meghajtón a #7. osztály - Word mappában.
+3. Minden feladat elvégzése után mentsél!
+4. Készíts a TANULÓ meghajtóra az osztályod mappájába egy Új mappát, neve legyen saját neved! Ebbe a most készült mappába készíts egy új Microsoft Word-dokumentumot, neve legyen Word ismétlés dolgozat!
+5. Nyisd meg a most készült dokumentumot és illeszd bele a teszt.txt állományból a nyers szöveget! A teljes szöveg félkövér formázású legyen és a térköz mindkét értéke legyen 0pt!
+6. Az első bekezdés betűtípusa Old English Text MT, betűmérete 20pt, kezdőbetűi sötétvörös betűszínűek legyenek!
+7. A második bekezdés betűtípusa Lucida Calligraphy, betűmérete 24pt, kezdőbetűi sötétvörös betűszínűek és középre zárt, térköz előtte 24pt, utána 0pt!
+8. A harmadik bekezdéstől a betűtípus legyen Georgia, betűméret 16pt!
+9. A harmadik bekezdés betűszíne sötétkék, középre zárt és térköz utána 24pt legyen!
+10. A negyedik bekezdés betűmérete 18pt, betűszíne sötétkék, formázása dőlt!
+11. A negyedik és ötödik bekezdések jobbra zártak legyenek!
+12. Az 1-5. bekezdések körül a mintán látható szegélyt állíts be, valamint a szegély távolsága a szövegtől 12pt legyen fent, lent, balra és jobbra! Háttérszíne (árnyékolás) halvány szürke legyen! Ezzel kész a névjegykártya első oldala!
+13. Az üres bekezdés térköze: előtte és utána 24pt!
+14. A névjegykártya második oldala következik: az első bekezdésének térköze legyen utána 12pt
+15. A második bekezdés elé szúrd be a képet, magassága legyen 4,6 cm, szöveg körbefuttatása szöveg elé és igazítsd a képet a jobb margóhoz!
+16. Állítsd be a mintán látható szegélyt, valamint a szegély távolsága a szövegtől 12pt legyen fent, lent, balra és jobbra! Háttérszíne (árnyékolás) halvány szürke legyen!
+17. A területekről vedd le a félkövér formázást és vesszőkkel, enter gombokkal tagoljad azokat a mintának megfelelően! Ezzel kész a névjegykártya második oldala.

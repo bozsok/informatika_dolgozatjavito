@@ -1,0 +1,143 @@
+{
+  "id": "6_03_csillagasz",
+  "gradeLevel": 6,
+  "subject": "Word",
+  "fileType": "docx",
+  "exportShortName": "6.o Gyakorlati jegy 03",
+  "title": "6. osztály 03 Gyakorlati jegy – Csillagászszakkör meghívó",
+  "shortTitle": "03 – Csillagászszakkör",
+  "description": "Fekvő meghívó készítése (tájolás, Segoe UI Black, betűszínek, behúzás, kép körbefuttatása, levágása és igazítása).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Csillagászszakkör.docx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Csillagászszakkör.docx", "expected": "Csillagászszakkör", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "A 3 mondat pontos begépelése",
+      "checks": [
+        { "type": "word_paragraph_exists", "label": "1. mondat: Csillagászszakkör", "expectedText": "Csillagászszakkör", "strictExact": true, "points": 1 },
+        {
+          "type": "word_paragraph_exists",
+          "label": "2. mondat: Minden pénteken ½ 3-kor a fizika-előadóban.",
+          "strictExact": true,
+          "acceptedTexts": [
+            "Minden pénteken ½ 3-kor a fizika-előadóban.",
+            "Minden pénteken 1/2 3-kor a fizika-előadóban.",
+            "Minden pénteken ½ 3-kor a fizika előadóban.",
+            "Minden pénteken 1/2 3-kor a fizika előadóban."
+          ],
+          "points": 1
+        },
+        {
+          "type": "word_paragraph_exists",
+          "label": "3. mondat: Ha érdekel a bolygók (és a csillagok) világa, akkor itt a helyed!",
+          "strictExact": true,
+          "acceptedTexts": [
+            "Ha érdekel a bolygók és a csillagok világa, akkor itt a helyed!",
+            "Ha érdekel a bolygók világa, akkor itt a helyed!"
+          ],
+          "points": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Fekvő tájolás beállítása",
+      "checks": [
+        { "type": "word_orientation", "label": "Fekvő tájolás", "expected": "landscape", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Egységes formázás (Segoe UI Black, 20 pt, sötétkék)",
+      "checks": [
+        { "type": "word_font_family", "label": "Segoe UI Black betűtípus (100%)", "allNonEmpty": true, "font": "Segoe UI Black", "minRatio": 1, "points": 1 },
+        { "type": "word_font_size", "label": "2–3. bekezdés 20 pt betűméret (100%)", "paragraphsContains": ["Minden pénteken", "Ha érdekel"], "sizePt": 20, "minRatio": 1, "points": 1 },
+        {
+          "type": "word_substrings_style",
+          "label": "Sötétkék betűszín (mind a 3 bekezdés alapszövege)",
+          "props": ["color:darkblue"],
+          "allMustMatch": true,
+          "points": 1,
+          "items": [
+            { "selector": { "contains": "Csillagászszakkör" }, "substring": "Csillagászszakkör" },
+            { "selector": { "contains": "Minden pénteken" }, "substring": "Minden" },
+            { "selector": { "contains": "Minden pénteken" }, "substring": "fizika" },
+            { "selector": { "contains": "Ha érdekel" }, "substring": "Ha érdekel a bolygók" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "1. bekezdés (cím): 40 pt (1 p), térköz utána 42 pt (1 + 1 p)",
+      "checks": [
+        { "type": "word_font_size", "label": "Cím 40 pt", "selector": { "contains": "Csillagászszakkör" }, "sizePt": 40, "minRatio": 1, "points": 1 },
+        { "type": "word_spacing", "label": "Cím térköz utána 42 pt (1 + 1 p)", "selector": { "contains": "Csillagászszakkör" }, "afterPt": 42, "tolerancePt": 0, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Kiemelt szavak lila betűszínnel (pénteken ½ 3-kor; itt a helyed)",
+      "checks": [
+        {
+          "type": "word_substrings_style",
+          "label": "Lila szavak a 2. és 3. bekezdésben",
+          "props": ["color:purple"],
+          "items": [
+            { "selector": { "contains": "Minden pénteken" }, "acceptedSubstrings": ["pénteken ½ 3-kor", "pénteken 1/2 3-kor"], "mustNotMatch": "Minden" },
+            { "selector": { "contains": "Ha érdekel" }, "substring": "itt a helyed", "mustNotMatch": "Ha érdekel a bolygók" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "3. bekezdés középre igazítva",
+      "checks": [
+        { "type": "word_alignment", "label": "3. bekezdés középre zárt", "selector": { "contains": "Ha érdekel" }, "jc": "center", "points": 1 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Csillagász kép (Enter 1p + beszúrás 1p + helyes kép 1p + körbefuttatás 1+1p + felső/alsó levágás 1+1p + felső/jobb margó 1+1p)",
+      "checks": [
+        {
+          "type": "word_image",
+          "label": "Csillagász kép atomi ellenőrzése (9 p)",
+          "imageIndex": 0,
+          "points": 9,
+          "parts": [
+            { "kind": "emptyParagraphExists", "betweenContains": ["Minden pénteken", "Ha érdekel"], "points": 1 },
+            { "kind": "exists", "points": 1 },
+            { "kind": "correctMedia", "sha1": "4b7cf5e955c1", "points": 1 },
+            { "kind": "wrapAny", "points": 1 },
+            { "kind": "wrap", "value": ["tight"], "points": 1 },
+            { "kind": "cropTop", "minHeightCm": 12.4, "maxHeightCm": 12.6, "points": 1 },
+            { "kind": "cropBottom", "minHeightCm": 12.4, "maxHeightCm": 12.6, "points": 1 },
+            { "kind": "alignTopMargin", "points": 1 },
+            { "kind": "alignRightMargin", "points": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "2. bekezdés jobb behúzása (behúzás jobbra 1 p + pontos 15,5 cm 1 p)",
+      "checks": [
+        { "type": "word_indent", "label": "2. bekezdés jobb behúzás (1 + 1 p)", "selector": { "contains": "Minden pénteken" }, "rightCm": 15.5, "toleranceCm": 0.4, "twoStep": true, "points": 2 }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "3. bekezdés előtti térköz (előtte térköz 1 p + pontos 210 pt 1 p)",
+      "checks": [
+        { "type": "word_spacing", "label": "Előtte térköz 210 pt (1 + 1 p)", "afterParagraphContains": "Minden pénteken", "beforePt": 210, "tolerancePt": 0, "twoStep": true, "points": 2 }
+      ]
+    }
+  ]
+}
