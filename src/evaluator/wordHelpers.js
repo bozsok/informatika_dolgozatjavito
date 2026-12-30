@@ -109,18 +109,45 @@ function matchHexColor(hex, category) {
       return l <= 15;
     case 'gray':
       return s <= 18 && l >= 60 && l <= 96;
+    case 'lightgray': {
+      const clean = hex.replace(/^#/, '').trim().toUpperCase();
+      const allowed = new Set(['F2F2F2', 'D9D9D9', 'BFBFBF', 'E7E6E6', 'D0CECE', 'EEECE1', 'DDD9C3']);
+      return allowed.has(clean) || (s <= 10 && l >= 73 && l <= 96);
+    }
     case 'red':
-    case 'darkred':
       return s >= 30 && l >= 10 && l <= 65 && (h <= 18 || h >= 340);
+    case 'darkred':
+      // Pontos Word Alapszínek -> Sötétvörös (#C00000)
+      return hex.replace(/^#/, '').trim().toUpperCase() === 'C00000';
     case 'orange':
       return s >= 25 && l >= 20 && l <= 92 && h >= 10 && h <= 48;
     case 'green':
       return s >= 15 && l >= 15 && l <= 92 && h >= 65 && h <= 165;
     case 'blue':
-    case 'darkblue':
       return s >= 18 && l >= 10 && l <= 92 && h >= 185 && h <= 255;
+    case 'darkblue':
+      // Pontos Word Alapszínek -> Sötétkék (#002060)
+      return hex.replace(/^#/, '').trim().toUpperCase() === '002060';
     case 'purple':
       return s >= 20 && l >= 15 && l <= 80 && h >= 255 && h <= 325;
+    case 'accent2_orange':
+      // Pontos Word Narancs, 2. jelölőszín (#ED7D31)
+      return hex.replace(/^#/, '').trim().toUpperCase() === 'ED7D31';
+    case 'table_green': {
+      // Zöld 6. jelölőszín oszlop + Alapszínek (Világoszöld, Zöld)
+      const clean = hex.replace(/^#/, '').trim().toUpperCase();
+      return new Set(['70AD47', 'E2EFDA', 'E2EFD9', 'C6E0B4', 'C5E0B4', 'C5E0B3', 'A9D08E', 'A8D08D', '548235', '538135', '375623', '385623', '92D050', '00B050']).has(clean);
+    }
+    case 'table_orange': {
+      // Narancs 2. jelölőszín oszlop + Alapszínek (Narancs)
+      const clean = hex.replace(/^#/, '').trim().toUpperCase();
+      return new Set(['ED7D31', 'FCE4D6', 'FBE5D6', 'FBE4D5', 'F8CBAD', 'F7CAAC', 'F4B084', 'F4B083', 'C65911', 'C55A11', '833C0C', '833C0B', 'FFC000']).has(clean);
+    }
+    case 'table_blue': {
+      // Kék 1. jelölőszín oszlop + Alapszínek (Világoskék, Kék, Sötétkék)
+      const clean = hex.replace(/^#/, '').trim().toUpperCase();
+      return new Set(['4472C4', 'D9E1F2', 'D9E2F3', 'B4C6E7', 'B4C6E6', '8EA9DB', '8EAADB', '305496', '2F5496', '203764', '1F3864', '00B0F0', '0070C0', '002060']).has(clean);
+    }
     default:
       return false;
   }
@@ -183,11 +210,11 @@ function extractDrawingInfo(drawing) {
 
   let wrap = inline ? 'inline' : 'other';
   if (anchor) {
-    if (anchor['wp:wrapSquare']) wrap = 'square';
-    else if (anchor['wp:wrapTight']) wrap = 'tight';
-    else if (anchor['wp:wrapThrough']) wrap = 'through';
-    else if (anchor['wp:wrapTopAndBottom']) wrap = 'topAndBottom';
-    else if (anchor['wp:wrapNone']) {
+    if (anchor['wp:wrapSquare'] !== undefined) wrap = 'square';
+    else if (anchor['wp:wrapTight'] !== undefined) wrap = 'tight';
+    else if (anchor['wp:wrapThrough'] !== undefined) wrap = 'through';
+    else if (anchor['wp:wrapTopAndBottom'] !== undefined) wrap = 'topAndBottom';
+    else if (anchor['wp:wrapNone'] !== undefined) {
       wrap = anchor['@_behindDoc'] === '1' ? 'behind' : 'inFront';
     }
   }
@@ -235,6 +262,7 @@ function parseParagraph(pNode, defaults) {
   const symbols = [];
   const drawings = [];
   let hasTabChar = false;
+  let tabCharCount = 0;
 
   for (const r of pNode['w:r'] || []) {
     const rPr = r['w:rPr'] || {};
@@ -249,7 +277,10 @@ function parseParagraph(pNode, defaults) {
     const smallCaps = isBoolOn(rPr['w:smallCaps']);
     const color = rPr['w:color']?.['@_w:val'] || pRPr['w:color']?.['@_w:val'] || null;
 
-    if (r['w:tab'] !== undefined) hasTabChar = true;
+    if (r['w:tab'] !== undefined) {
+      hasTabChar = true;
+      tabCharCount += Array.isArray(r['w:tab']) ? r['w:tab'].length : 1;
+    }
 
     if (text) {
       runs.push({ text, font, sizePt, bold, italic, underline, smallCaps, color });
@@ -319,6 +350,7 @@ function parseParagraph(pNode, defaults) {
     drawings,
     tabs,
     hasTabChar,
+    tabCharCount,
     borderInfo,
     jc,
     spaceBeforePt,
@@ -519,6 +551,45 @@ async function parseDocx(buffer) {
     }
   }
 
+  // Szövegdobozok (pl. képaláírások <w:txbxContent>) kinyerése
+  const textboxes = [];
+  for (const m of docXml.matchAll(/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/g)) {
+    const inner = m[1];
+    const jcMatch = inner.match(/<w:jc[^>]*w:val="([^"]+)"/);
+    const jc = jcMatch ? jcMatch[1] : 'left';
+    const text = [...inner.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map((t) => t[1]).join('').trim();
+    if (text) textboxes.push({ text, jc });
+  }
+
+  // Lábléc típusok (even / default) és igazításuk a sectPr + rels alapján
+  const footerMeta = {};
+  const relsFile = zip.file('word/_rels/document.xml.rels');
+  if (relsFile) {
+    try {
+      const relsXml = await relsFile.async('string');
+      const relMap = {};
+      for (const m of relsXml.matchAll(/Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
+        relMap[m[1]] = m[2];
+      }
+      for (const m of docXml.matchAll(/<w:footerReference[^>]*w:type="([^"]+)"[^>]*r:id="([^"]+)"/g)) {
+        const type = m[1]; // even, default, first
+        const target = relMap[m[2]];
+        if (target) {
+          const fObj = footers.find((f) => f.file.endsWith(target));
+          if (fObj) {
+            const jcs = [...fObj.rawXml.matchAll(/<w:jc[^>]*w:val="([^"]+)"/g)].map((x) => x[1]);
+            footerMeta[type] = {
+              hasPage: /\bPAGE\b/i.test(fObj.rawXml),
+              jc: jcs[0] || 'left',
+            };
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   // Automatikus tartalomjegyzék (TOC) és Nap alakzat (sun) nyers XML-ből
   const hasToc = /\bTOC\b/i.test(docXml) || /docPartGallery[^>]*Table of Contents/i.test(docXml);
   const hasSunShape = /prst="sun"/i.test(docXml) || /wps:wsp/i.test(docXml);
@@ -532,7 +603,9 @@ async function parseDocx(buffer) {
     evenAndOddHeaders,
     headers,
     footers,
+    footerMeta,
     paragraphs,
+    textboxes,
     tables,
     allDrawings,
     mediaHashes,

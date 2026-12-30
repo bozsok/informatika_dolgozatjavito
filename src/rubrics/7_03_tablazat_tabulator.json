@@ -24,24 +24,29 @@
     },
     {
       "id": 3,
-      "title": "Times New Roman betűtípus",
+      "title": "Times New Roman betűtípus (100%)",
       "checks": [
-        { "type": "word_table_font_and_spacing", "label": "Times New Roman a táblázatban", "mode": "font", "font": "Times New Roman", "points": 1 }
+        { "type": "word_table_font_and_spacing", "label": "Times New Roman a teljes táblázatban (100%)", "mode": "font", "font": "Times New Roman", "minRatio": 1, "points": 1 }
       ]
     },
     {
       "id": 4,
-      "title": "Cím 18 pt, táblázat többi szövege 11 pt",
+      "title": "Cím (18 pt, félkövér, 12/12 pt térköz) és táblázat többi szövege (11 pt)",
       "checks": [
-        { "type": "word_font_size", "label": "Cím (Minőségi bizonyítvány) 18 pt", "selector": { "contains": "Minőségi bizonyítvány", "includeTables": true }, "sizePt": 18, "points": 1 },
-        { "type": "word_table_font_and_spacing", "label": "Táblázat szövege 11 pt", "mode": "size", "sizePt": 11, "points": 1 }
+        { "type": "word_font_size", "label": "Cím (Minőségi bizonyítvány) 18 pt", "selector": { "contains": "Minőségi bizonyítvány", "includeTables": true }, "sizePt": 18, "minRatio": 1, "points": 1 },
+        { "type": "word_run_style", "label": "Cím félkövér", "selector": { "contains": "Minőségi bizonyítvány", "includeTables": true }, "bold": true, "points": 1 },
+        { "type": "word_spacing", "label": "Cím térköz előtte 12 pt (1 + 1 p)", "selector": { "contains": "Minőségi bizonyítvány", "includeTables": true }, "beforePt": 12, "tolerancePt": 0, "twoStep": true, "points": 2 },
+        { "type": "word_spacing", "label": "Cím térköz utána 12 pt (1 + 1 p)", "selector": { "contains": "Minőségi bizonyítvány", "includeTables": true }, "afterPt": 12, "tolerancePt": 0, "twoStep": true, "points": 2 },
+        { "type": "word_table_font_and_spacing", "label": "Táblázat többi szövege pontos 11 pt (100%)", "mode": "size", "excludeContains": "Minőségi bizonyítvány", "sizePt": 11, "tolerancePt": 0, "minRatio": 1, "points": 1 }
       ]
     },
     {
       "id": 5,
-      "title": "Cellák térköze előtte 6 pt és utána 18 pt",
+      "title": "Cellák térköze: előtte 6 pt (1+1p), utána 18 pt (1+1p), utolsó pontsor utána 0 pt (1p)",
       "checks": [
-        { "type": "word_table_font_and_spacing", "label": "Térköz előtte 6 pt, utána 18 pt", "mode": "spacing", "beforePt": 6, "afterPt": 18, "points": 2 }
+        { "type": "word_table_font_and_spacing", "label": "Törzscellák térköz előtte 6 pt (1 + 1 p)", "mode": "spacing", "excludeContains": "Minőségi bizonyítvány", "beforePt": 6, "tolerancePt": 0, "twoStep": true, "points": 2 },
+        { "type": "word_table_font_and_spacing", "label": "Törzscellák térköz utána 18 pt (1 + 1 p)", "mode": "spacing", "excludeContains": "Minőségi bizonyítvány", "afterPt": 18, "tolerancePt": 0, "twoStep": true, "points": 2 },
+        { "type": "word_table_font_and_spacing", "label": "Utolsó pontsor (aláírás fölött) térköz utána 0 pt", "mode": "lastDotLineAfterZero", "points": 1 }
       ]
     },
     {

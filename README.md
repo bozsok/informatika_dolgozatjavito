@@ -11,10 +11,10 @@ Helyi, internetkapcsolat nélkül működő böngészős alkalmazás általános
     * **03 – Csillagászszakkör (`.docx`)** – 28 pont
     * **Témazáró – Lúdas Patika (`.docx`)** – 72 pont
   * **7. évfolyam (Word)**:
-    * **01 – Word ismétlés (`.docx`)** – 39 pont
-    * **02 – Táblázatok (`.docx`)** – 44 pont
-    * **03 – Táblázatok, tabulátorok (`.docx`)** – 44 pont
-    * **Témazáró – Naprendszer (`.docx`)** – 83 pont
+    * **01 – Word ismétlés (`.docx`)** – 46 pont
+    * **02 – Táblázatok (`.docx`)** – 46 pont
+    * **03 – Táblázatok, tabulátorok (`.docx`)** – 52 pont
+    * **Témazáró – Naprendszer (`.docx`)** – 107 pont
   * **8. évfolyam (Excel)**:
     * **01 – Árösszehasonlítás (`.xlsx`)** – 122 pont
     * **02 – Ki mit tud (`.xlsx`)** – 164 pont

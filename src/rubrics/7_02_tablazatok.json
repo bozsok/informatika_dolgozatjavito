@@ -24,16 +24,16 @@
     },
     {
       "id": 3,
-      "title": "1. sor (cím): egyesített, középre, félkövér, 20 pt, utána 24 pt térköz",
+      "title": "1. sor (cím): egyesített, középre, félkövér, 20 pt, utána 24 pt térköz (1 + 1 p)",
       "checks": [
-        { "type": "word_table_row_check", "label": "1. sor formázása", "rowIndex": 0, "expectGridSpan": 7, "expectCenter": true, "expectBold": true, "expectSizePt": 20, "expectAfterPt": 24, "points": 5 }
+        { "type": "word_table_row_check", "label": "1. sor formázása", "rowIndex": 0, "expectGridSpan": 7, "expectCenter": true, "expectBold": true, "expectSizePt": 20, "expectAfterPt": 24, "twoStepAfterPt": true, "spacingTolerancePt": 0, "points": 6 }
       ]
     },
     {
       "id": 4,
       "title": "1. sor körül szegély elrejtése",
       "checks": [
-        { "type": "word_table_row_check", "label": "1. sor szegély nélkül", "rowIndex": 0, "expectNoOuterBorder": true, "points": 2 }
+        { "type": "word_table_row_check", "label": "1. sor szegély nélkül", "rowIndex": 0, "cellIndices": [0], "expectNoOuterBorder": true, "strictNoBorder": true, "points": 2 }
       ]
     },
     {
@@ -47,31 +47,32 @@
       "id": 6,
       "title": "2. sor üres cellái körül szegély elrejtése",
       "checks": [
-        { "type": "word_table_row_check", "label": "2. sor szegély elrejtése", "rowIndex": 1, "expectNoOuterBorder": true, "points": 2 }
+        { "type": "word_table_row_check", "label": "2. sor üres cellái szegély nélkül (4 cella)", "rowIndex": 1, "cellIndices": [0, 1, 3, 4], "expectNoOuterBorder": true, "strictNoBorder": true, "points": 2 }
       ]
     },
     {
       "id": 7,
-      "title": "3. sor (1950, 1980, 2011): félkövér, középre zárt, 12 pt",
+      "title": "3. sor (1950, 1980, 2011): félkövér, középre zárt és 12 pt",
       "checks": [
         { "type": "word_table_row_check", "label": "1950 (félkövér, középre)", "rowIndex": 2, "cellIndices": [2], "expectBold": true, "expectCenter": true, "points": 2 },
         { "type": "word_table_row_check", "label": "1980 (félkövér, középre)", "rowIndex": 2, "cellIndices": [3], "expectBold": true, "expectCenter": true, "points": 2 },
-        { "type": "word_table_row_check", "label": "2011 (félkövér, középre)", "rowIndex": 2, "cellIndices": [4], "expectBold": true, "expectCenter": true, "points": 2 }
+        { "type": "word_table_row_check", "label": "2011 (félkövér, középre)", "rowIndex": 2, "cellIndices": [4], "expectBold": true, "expectCenter": true, "points": 2 },
+        { "type": "word_table_row_check", "label": "3. sor pontos 12 pt betűméret", "rowIndex": 2, "cellIndices": [2, 3, 4], "expectSizePt": 12, "points": 1 }
       ]
     },
     {
       "id": 8,
       "title": "3. sor üres cellái körül szegély elrejtése",
       "checks": [
-        { "type": "word_table_row_check", "label": "3. sor szegély elrejtése", "rowIndex": 2, "expectNoOuterBorder": true, "points": 2 }
+        { "type": "word_table_row_check", "label": "3. sor üres cellái szegély nélkül (4 cella)", "rowIndex": 2, "cellIndices": [0, 1, 5, 6], "expectNoOuterBorder": true, "strictNoBorder": true, "points": 2 }
       ]
     },
     {
       "id": 9,
-      "title": "1. és 7. oszlop egyesített, függőleges szövegirány, félkövér és dőlt",
+      "title": "1. és 7. oszlop egyesített (4–9. sor), függőleges szövegirány, félkövér és dőlt",
       "checks": [
-        { "type": "word_table_col_check", "label": "1. oszlop (Földrészek)", "colIndex": 0, "rowStart": 3, "rowEnd": 8, "expectVMerge": true, "expectVerticalText": true, "expectBold": true, "expectItalic": true, "points": 4 },
-        { "type": "word_table_col_check", "label": "7. oszlop (Népesség száma)", "colIndex": 6, "rowStart": 3, "rowEnd": 8, "expectVMerge": true, "expectVerticalText": true, "expectBold": true, "expectItalic": true, "points": 4 }
+        { "type": "word_table_col_check", "label": "1. oszlop (Földrészek)", "colIndex": 0, "rowStart": 3, "rowEnd": 8, "expectVMerge": true, "strictVMerge": true, "expectVerticalText": true, "expectBold": true, "expectItalic": true, "points": 4 },
+        { "type": "word_table_col_check", "label": "7. oszlop (Népesség száma)", "colIndex": 6, "rowStart": 3, "rowEnd": 8, "expectVMerge": true, "strictVMerge": true, "expectVerticalText": true, "expectBold": true, "expectItalic": true, "points": 4 }
       ]
     },
     {
@@ -84,11 +85,11 @@
     },
     {
       "id": 11,
-      "title": "3., 4. és 5. oszlop középre zárt",
+      "title": "3., 4. és 5. oszlop középre zárt (4–10. sor)",
       "checks": [
-        { "type": "word_table_col_check", "label": "3. oszlop középre", "colIndex": 2, "rowStart": 3, "rowEnd": 8, "expectCenter": true, "points": 1 },
-        { "type": "word_table_col_check", "label": "4. oszlop középre", "colIndex": 3, "rowStart": 3, "rowEnd": 8, "expectCenter": true, "points": 1 },
-        { "type": "word_table_col_check", "label": "5. oszlop középre", "colIndex": 4, "rowStart": 3, "rowEnd": 8, "expectCenter": true, "points": 1 }
+        { "type": "word_table_col_check", "label": "3. oszlop középre", "colIndex": 2, "rowStart": 3, "rowEnd": 9, "expectCenter": true, "points": 1 },
+        { "type": "word_table_col_check", "label": "4. oszlop középre", "colIndex": 3, "rowStart": 3, "rowEnd": 9, "expectCenter": true, "points": 1 },
+        { "type": "word_table_col_check", "label": "5. oszlop középre", "colIndex": 4, "rowStart": 3, "rowEnd": 9, "expectCenter": true, "points": 1 }
       ]
     },
     {
@@ -101,16 +102,60 @@
     },
     {
       "id": 13,
-      "title": "Utolsó sor körül szegély elrejtése",
+      "title": "Utolsó sor szélső üres cellái körül szegély elrejtése",
       "checks": [
-        { "type": "word_table_row_check", "label": "Utolsó sor szegély elrejtése", "rowIndex": 9, "expectNoOuterBorder": true, "points": 2 }
+        { "type": "word_table_row_check", "label": "Utolsó sor szélső cellái szegély nélkül (2 cella)", "rowIndex": 9, "cellIndices": [0, 6], "expectNoOuterBorder": true, "strictNoBorder": true, "points": 2 }
       ]
     },
     {
       "id": 14,
-      "title": "Táblázat háttérszínei (zöld, narancs, kék)",
+      "title": "Táblázat háttérszínei (zöld, narancs, kék blokkok)",
       "checks": [
-        { "type": "word_table_colors", "label": "Zöld, narancs és kék háttérszínek", "colors": ["green", "orange", "blue"], "points": 3 }
+        {
+          "type": "word_table_colors",
+          "label": "Zöld (1–2. oszlop), narancs (3–5. oszlop) és kék (6–7. oszlop)",
+          "points": 3,
+          "blocks": [
+            {
+              "name": "zöld (1–2. oszlop)",
+              "color": "table_green",
+              "cells": [
+                { "r": 3, "c": 0 }, { "r": 3, "c": 1 },
+                { "r": 4, "c": 0 }, { "r": 4, "c": 1 },
+                { "r": 5, "c": 0 }, { "r": 5, "c": 1 },
+                { "r": 6, "c": 0 }, { "r": 6, "c": 1 },
+                { "r": 7, "c": 0 }, { "r": 7, "c": 1 },
+                { "r": 8, "c": 0 }, { "r": 8, "c": 1 }
+              ]
+            },
+            {
+              "name": "narancs (3–5. oszlop)",
+              "color": "table_orange",
+              "cells": [
+                { "r": 1, "c": 2 },
+                { "r": 2, "c": 2 }, { "r": 2, "c": 3 }, { "r": 2, "c": 4 },
+                { "r": 3, "c": 2 }, { "r": 3, "c": 3 }, { "r": 3, "c": 4 },
+                { "r": 4, "c": 2 }, { "r": 4, "c": 3 }, { "r": 4, "c": 4 },
+                { "r": 5, "c": 2 }, { "r": 5, "c": 3 }, { "r": 5, "c": 4 },
+                { "r": 6, "c": 2 }, { "r": 6, "c": 3 }, { "r": 6, "c": 4 },
+                { "r": 7, "c": 2 }, { "r": 7, "c": 3 }, { "r": 7, "c": 4 },
+                { "r": 8, "c": 2 }, { "r": 8, "c": 3 }, { "r": 8, "c": 4 }
+              ]
+            },
+            {
+              "name": "kék (6–7. oszlop)",
+              "color": "table_blue",
+              "cells": [
+                { "r": 3, "c": 5 }, { "r": 3, "c": 6 },
+                { "r": 4, "c": 5 }, { "r": 4, "c": 6 },
+                { "r": 5, "c": 5 }, { "r": 5, "c": 6 },
+                { "r": 6, "c": 5 }, { "r": 6, "c": 6 },
+                { "r": 7, "c": 5 }, { "r": 7, "c": 6 },
+                { "r": 8, "c": 5 }, { "r": 8, "c": 6 }
+              ]
+            }
+          ]
+        }
       ]
     }
   ]

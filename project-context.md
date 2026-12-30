@@ -4,7 +4,7 @@
 Helyben futó, magyar nyelvű webalkalmazás általános iskolai (6., 7. és 8. osztályos) informatika Jegyzettömb (`.txt`), Word (`.docx`) és Excel (`.xlsx`) dolgozatok automatikus kiértékelésére, tanári felülbírálására, etalon anyagok tárolására és magyarázó `.html` riportok készítésére.
 
 ## Technológiai háttér
-* **Verzió**: `2.1.0`
+* **Verzió**: `2.2.0`
 * **Futtatókörnyezet**: Node.js v24.14.0 (hordozható példány: `runtime/node.exe`, így telepítés nélkül is fut).
 * **Backend**: Express (`server.js`, port: **`3500`**), `multer` (memóriás fájlfeltöltés), `exceljs` (`.xlsx` olvasás), `jszip` + `fast-xml-parser` (`.docx` XML elemzés és `.zip` csomagolás).
 * **Frontend**: Tiszta HTML + CSS + vanilla JS (`public/index.html`, `public/styles.css`, `public/app.js`), `!important` nélkül, natív `alert`/`confirm` nélkül (egyedi `#dialog-modal`, `#etalon-modal`, `#help-modal`), `html { scrollbar-gutter: stable; }` ugrálásmentes modal megjelenítéssel.
@@ -15,7 +15,7 @@ Helyben futó, magyar nyelvű webalkalmazás általános iskolai (6., 7. és 8. 
 
 ## Beépített dolgozatok (12 db)
 * **6. évfolyam** *(véglegesítve és egységtesztelve)*: `6_01_jegyzettomb` (.txt, **17 p**), `6_02_betu_bekezdes` (.docx, **64 p**), `6_03_csillagasz` (.docx, **28 p**), `6_04_ludas_patika` (.docx, **72 p**).
-* **7. évfolyam**: `7_01_word_ismetles` (.docx, 39 p), `7_02_tablazatok` (.docx, 44 p), `7_03_tablazat_tabulator` (.docx, **44 p**), `7_04_naprendszer_tz` (.docx, 83 p).
+* **7. évfolyam** *(véglegesítve és egységtesztelve)*: `7_01_word_ismetles` (.docx, **46 p**), `7_02_tablazatok` (.docx, **46 p**), `7_03_tablazat_tabulator` (.docx, **52 p**), `7_04_naprendszer_tz` (.docx, **107 p**).
 * **8. évfolyam** *(véglegesítve és tesztelve)*: `01_arosszehasonlitas` (.xlsx, **122 p**), `02_ki_mit_tud` (.xlsx, **164 p**), `03_szallodai_nyilvantartas` (.xlsx, **143 p**), `04_temazaro` (.xlsx, **254 p**).
 
 ## Mappaszerkezet

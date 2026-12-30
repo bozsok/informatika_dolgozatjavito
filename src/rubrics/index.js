@@ -89,6 +89,7 @@ function computeCheckMax(check) {
       }
       return typeof check.points === 'number' ? check.points : 0;
     case 'word_substrings_style':
+      if (check.allMustMatch && typeof check.points === 'number') return check.points;
       return (check.items || []).reduce((sum, it) => sum + ((check.props || []).length * (it.pointsPerProp || 1)), 0);
     case 'word_symbols_row':
       return (check.expectedCount || 4) * 2 + 1;
@@ -99,7 +100,12 @@ function computeCheckMax(check) {
     case 'word_heading_applied':
       return (check.expectedHeadings || []).length;
     case 'word_table_colors':
-      return (check.colors || []).length;
+      if (check.alternatingOrange) return check.points || 2;
+      return Array.isArray(check.blocks) ? check.blocks.length : (check.colors || []).length;
+    case 'word_caption':
+      return 2;
+    case 'word_toc_title_color':
+      return check.points || 1;
     default:
       return typeof check.points === 'number' ? check.points : 0;
   }

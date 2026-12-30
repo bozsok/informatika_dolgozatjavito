@@ -1,5 +1,28 @@
 # Változásnapló (CHANGELOG)
 
+## [2.2.0] – 2026-12-30
+
+### 7. évfolyam – Teljes körű szigorítás és véglegesítés (100%-osan tesztelve)
+* **7/01 – Word ismétlés (`.docx`, 46 p)**:
+  * Javítva a `<wp:wrapNone/>` XML-tag olvasása (pontos *Szöveg elé* körbefuttatás), a `fejedelem` vs. `Erdélyi Fejedelemség` szelektor-ütközés (`exactText`), és a `Gyulafehérvár` vs. területek ütközése.
+  * Pontos Word alapszínek: `darkred` = kizárólag `#C00000` (sima piros `#FF0000` kizárva), `darkblue` = kizárólag `#002060`.
+  * Halványszürke árnyékolás (`lightgray`): pontosan az 5 elfogadott Office árnyalat (*Fehér 1. háttér 5/15/25% sötétebb*, *Világosszürke 2. háttér / 10% sötétebb*); mindkét kereten az összes bekezdésre pontos `12 pt` távolság mind a 4 oldalon (`0` tűrés).
+  * Atomi `1 + 1 p` térközök (`24 pt`, `12 pt`, `0` tűrés) és atomi kép (`6 p`: beszúrás + eredeti `erdelyi1.png` SHA-1 + pontos `4,6 cm` + körbefuttatás `1 + 1 p` + jobb margó); kezdőbetűknél túlformázás-védelem.
+* **7/02 – Táblázatok (`.docx`, 46 p)**:
+  * 1. sor `24 pt` utána térköz atomi `1 + 1 p` (`0` tűrés); 3. sor (`1950`, `1980`, `2011`) pontos `12 pt` közös pontja pótolva; 10. sor középre igazítása bevonva.
+  * Szigorú üres-cella szegély elrejtés (minden érintett üres cellán), teljes 6 soros függőleges cellaegyesítés (`strictVMerge`), valamint pontos Office oszloppaletták (`table_green`, `table_orange`, `table_blue`) teljes oszlopblokkokra ellenőrizve.
+* **7/03 – Táblázatok, tabulátorok (`.docx`, 52 p)**:
+  * Beemelve a cím félkövér (`1 p`), cím előtte/utána `12 pt` (`1 + 1 p`), törzscellák előtte `6 pt` / utána `18 pt` (`1 + 1 p`, minden törzscellán, `0` tűrés), és az utolsó pontsor (aláírás fölött) utána `0 pt` (`1 p`).
+  * `Times New Roman` és `11 pt` 100%-os ellenőrzése (`0` tűrés); tényleges `<w:tab/>` karakterek számlálása (`tabCharCount`) a pontvonalas tabulátorszakaszoknál.
+* **7/04 – Naprendszer témazáró (`.docx`, 107 p)**:
+  * Magyar (`Cmsor1`/`Cmsor2`) és angol (`Heading1`/`Heading2`) címsorstílusok egységes felismerése; `Címsor 1`-ből pedagógiai okból törölve az *„Új lapon kezdődik”* követelmény (Word `TOC Heading` öröklés miatt).
+  * Képaláírások (`<w:txbxContent>`) kiolvasása és középre igazítás ellenőrzése (`word_caption`: `1 p` szöveg + `1 p` középre), lábléc páratlan bal / páros jobb oldalszám-igazítás ellenőrzése (`footerMeta`).
+  * 5 kép atomi pontozása (`01–05.jpg` SHA-1, pontos `8 cm`, négyzetes `1 + 1 p`, jobb margó), váltakozó narancs táblázat + `6/6 pt` (`1 + 1 p`), mind a **8 bolygó** félkövér túlformázás-védelemmel (`8 p`) + *„Tartalom”* szó narancs (`1 p`), Nap alakzat pontos narancs kitöltéssel (*Narancs 2. jelölőszín* oszlop / alapszín).
+
+### Egyéb javítások és karbantartás
+* **Kártya-pontszámok (`src/rubrics/index.js`)**: `computeCheckMax()` kiegészítve a `blocks`, `alternatingOrange`, `allMustMatch`, `word_caption` és `word_toc_title_color` típusokkal — mind a 12 kártya pontszáma 100%-ban egyezik a kiértékelő motorral.
+* **Adatvédelmi `.gitignore`**: létrehozva a projekt gyökerében (`node_modules/`, `runtime/`, `data/`, `Source/` és ideiglenes fájlok kizárása).
+
 ## [2.1.0] – 2026-12-30
 
 ### Újdonságok

@@ -900,19 +900,31 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
   ],
   '7_01_word_ismetles': [
     {
-      title: 'Fájlnév (2 p)',
-      items: ['Pontos fájlnév („Word ismétlés dolgozat.docx”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.'],
-    },
-    {
-      title: 'Elemi tulajdonságok (1 p / beállítás)',
+      title: 'Fájlnév és szövegformázások',
       items: [
-        'Betűtípusok, méretek, kezdőbetűk sötétvörös színe, igazítások és térközök tulajdonságonként 1 p; hiányzó vagy hibás beállítás = 0 p.',
-        'Mindkét keretnél külön 1–1 p a szegély, a 12 pt szövegtávolság és a halvány szürke árnyékolás (3 + 3 p); hiányzó elem = 0 p.',
+        'Fájlnév („Word ismétlés dolgozat.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        'Betűtípusok (Old English Text MT, Lucida Calligraphy, Georgia – 100%), betűméretek (20 / 24 / 16 / 18 pt – 100%), színek és igazítások tulajdonságonként 1 p; hiányzó vagy hibás beállítás = 0 p.',
+        'Kezdőbetűk sötétvörös színe (E, F és B, G): bekezdésenként 1 p; hiányzó színezés vagy az egész sor túlformázása = 0 p.',
+        'Területek a 2. oldalon (2 p): félkövér levétele (1 p) + vesszőkkel tagolás (1 p); hiányzó elem = 0 p.',
       ],
     },
     {
-      title: 'Kép (4 p)',
-      items: ['Beszúrás (1 p), 4,6 cm magasság (1 p), szöveg elé körbefuttatás (1 p), jobb margó (1 p); hiányzó kép vagy hibás beállítás = 0 p az adott elemre.'],
+      title: '1 + 1 pontos atomi elv (pontos térközök, 0 tűrés)',
+      items: [
+        '2. bekezdés előtte 24 pt (2 p), 3. bekezdés utána 24 pt (2 p), üres elválasztó bekezdés előtte 24 pt (2 p) és utána 24 pt (2 p), 2. oldal 1. bekezdés utána 12 pt (2 p): van térköz (> 0 pt) = 1 p, pontos érték = +1 p; nincs térköz = 0 p.',
+      ],
+    },
+    {
+      title: 'Keretek (3 + 3 p)',
+      items: [
+        'Mindkét oldalon az összes érintett bekezdésre: 4 oldali szegély (1 p), pontosan 12 pt szövegtávolság mind a 4 oldalon (1 p), halványszürke árnyékolás (Fehér 1. háttér 5/15/25% sötétebb vagy Világosszürke 2. háttér / 10% sötétebb) (1 p); hiányzó vagy eltérő elem = 0 p.',
+      ],
+    },
+    {
+      title: 'Térkép kép atomi pontozása (6 p)',
+      items: [
+        'Beszúrás (1 p), eredeti erdelyi1.png kép (1 p), pontosan 4,6 cm magasság (1 p), bármilyen körbefuttatás (1 p) + pontosan „Szöveg elé” (+1 p), jobb margóhoz igazítás (1 p); hiányzó kép vagy hibás beállítás = 0 p az adott elemre.',
+      ],
     },
   ],
   '7_02_tablazatok': [
@@ -924,10 +936,18 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
       ],
     },
     {
-      title: 'Cellaformázások és szegélyek',
+      title: 'Cellaformázások, egyesítések és pontos 24 pt térköz',
       items: [
-        'Minden kért tulajdonság (egyesítés, igazítás, félkövér, dőlt, méret, térköz, függőleges szövegirány, háttérszín) elemenként 1 p; hiányzó vagy hibás beállítás = 0 p.',
-        'Szegély elrejtése soronként 2 p; ha a szegély látható maradt = 0 p.',
+        '1. sor utána 24 pt térköze (1 + 1 p, 0 tűrés): van utána térköz (> 0 pt) = 1 p, pontosan 24 pt = +1 p; nincs térköz = 0 p.',
+        'Minden kért tulajdonság (egyesítés, igazítás, félkövér, dőlt, pontos 20 / 14 / 12 pt méret, 4–9. sor teljes függőleges egyesítése, függőleges szövegirány) elemenként 1 p; hiányzó vagy hibás beállítás = 0 p.',
+        '3. sor (1950, 1980, 2011): cellánként félkövér (1 p) + középre (1 p), plusz 1 közös pont a sor pontos 12 pt méretére (ha akár 1 cella eltér = 0 p).',
+      ],
+    },
+    {
+      title: 'Szegélyek elrejtése és háttérszín-blokkok (8 + 3 p)',
+      items: [
+        'Szegély elrejtése az 1., 2., 3. és 10. sor összes érintett üres cellájánál: soronként 2 p; ha akár 1 üres cella szegélye látható maradt = 0 p.',
+        'Háttérszínek (1–1 p a 3 teljes oszlopblokkra): Zöld = Zöld 6. jelölőszín oszlopa vagy Világoszöld/Zöld alapszín; Narancs = Narancs 2. jelölőszín oszlopa vagy Narancs alapszín; Kék = Kék 1. jelölőszín oszlopa vagy Világoskék/Kék/Sötétkék alapszín. Más szín vagy hiányos színezés = 0 p.',
       ],
     },
   ],
@@ -940,9 +960,17 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
       ],
     },
     {
+      title: 'Betűtípus, cím és atomi 1 + 1 p térközök (0 tűrés)',
+      items: [
+        'Times New Roman (100%) = 1 p; cím 18 pt (1 p), félkövér (1 p); táblázat többi szövege pontos 11 pt (100%) = 1 p; hiányzó vagy részleges beállítás = 0 p.',
+        'Cím előtte 12 pt (1 + 1 p), utána 12 pt (1 + 1 p), törzscellák előtte 6 pt (1 + 1 p), utána 18 pt (1 + 1 p): van térköz (> 0 pt) = 1 p, minden érintett soron pontos érték = +1 p; nincs térköz = 0 p.',
+        'Utolsó pontsor (aláírás fölött) térköz utána 0 pt = 1 p; más érték = 0 p.',
+      ],
+    },
+    {
       title: 'Pontvonalas tabulátorok (egységesen 2 p / szakasz)',
       items: [
-        'Kizárólag a tanult Ctrl + Tab + pontvonalas kitöltés (leader="dot") ér 2 p / szakaszt; kézzel bepötyögött pontokra vagy tabulátor nélküli megoldásra = 0 p.',
+        'Kizárólag a tanult Ctrl + Tab (tényleges tabulátor-karakterek számával egyező) + pontvonalas kitöltés (leader="dot") ér 2 p / szakaszt; kézzel bepötyögött pontokra vagy tabulátor nélküli megoldásra = 0 p.',
         'Mind az egy- (Megoldás2.docx), mind a kéttabulátoros (Megoldás.docx) elrendezés 100%-ban elfogadott.',
         'Azonosító anyagok: 3 × 2 p = 6 p; Gyártás időpontja + Forgalmazható: 6 × 2 p = 12 p; Kiállító aláírása: 4 × 2 p = 8 p (minden hiányzó szakasz = 0 p).',
       ],
@@ -950,15 +978,26 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
   ],
   '7_04_naprendszer_tz': [
     {
-      title: 'Fájlnév (2 p)',
-      items: ['Pontos fájlnév („Naprendszer és a nap.docx”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.'],
+      title: 'Fájlnév, alapszöveg és stílusok (2 + 9 + 26 p)',
+      items: [
+        'Fájlnév („Naprendszer és a nap.docx”): pontos = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        'Alapszöveg (100%): Georgia (1 p), 12 pt (1 p), sorkizárt (1 p), 1,15 sorköz (1 p), előtte 0 pt (1 p), utána 6 pt (1 + 1 p, 0 tűrés), automatikus elválasztás (1 p); hiányzó elem = 0 p.',
+        'Címsor 1 (7 p) és Címsor 2 (9 p): minden kért stílustulajdonság 1 p (narancs = Narancs 2. jelölőszín teljes oszlopa vagy Narancs alapszín), a nem-nulla térközök (24 / 12 / 6 pt) atomi 1 + 1 p (0 tűrés); alkalmazott címsorok 3 + 7 = 10 p; hiányzó vagy hibás beállítás = 0 p.',
+      ],
     },
     {
-      title: 'Stílusok, fejléc/lábléc, képek és objektumok',
+      title: 'Fejléc, lábléc és 5 kép atomi pontozása (6 + 40 p)',
       items: [
-        'Címsor 1 és Címsor 2 stílus minden beállítása 1 p (7 + 7 p), alkalmazott címsorok 1 p / cím (3 + 7 p); hiányzó vagy hibás beállítás = 0 p.',
-        'Mind az 5 képnél: beszúrás (1 p), 8 cm szélesség (1 p), négyzetes körbefuttatás (1 p), jobb margó (1 p), felirat (2 p); hiányzó elem = 0 p.',
-        'Automatikus tartalomjegyzék (3 p) és Nap alakzat (4 × 1 p); kézzel írt tartalomjegyzék vagy hiányzó alakzat/tulajdonság = 0 p.',
+        'Fejléc (Candara, 12 pt, „Naprendszerről” = 3 p) és lábléc (oldalszám, eltérő első oldal, páratlan bal / páros jobb igazítás = 3 p); hiányzó vagy hibás beállítás = 0 p.',
+        'Mind az 5 képnél (6 p / kép): beszúrás (1 p), eredeti 01–05.jpg kép (1 p), pontosan 8 cm szélesség (1 p), bármilyen körbefuttatás (1 p) + pontosan négyzetes (+1 p), jobb margó (1 p).',
+        'Mind az 5 képfeliratnál (2 p / felirat): pontos szöveg (1 p) + középre igazítás (1 p); hiányzó vagy nem középre zárt felirat = 0 p.',
+      ],
+    },
+    {
+      title: 'Táblázat, tartalomjegyzék, 8 bolygó és Nap alakzat (8 + 3 + 9 + 4 p)',
+      items: [
+        'Táblázat (8 p): 6×2 méret (2 p), váltakozó Narancs 2. jelölőszín sorok (1 + 1 p), előtte 6 pt (1 + 1 p, 0 tűrés), utána 6 pt (1 + 1 p, 0 tűrés).',
+        'Automatikus tartalomjegyzék (3 p), 8 bolygó félkövér neve túlformázás-védelemmel (8 × 1 p), „Tartalom” szó Narancs 2. jelölőszín (1 p), Nap alakzat (alakzat + pontos Narancs 2. jelölőszín kitöltés + körvonal nélkül + effektus = 4 p); hiányzó vagy hibás elem = 0 p.',
       ],
     },
   ],

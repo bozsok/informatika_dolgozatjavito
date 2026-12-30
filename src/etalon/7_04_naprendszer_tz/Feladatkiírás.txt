@@ -5,7 +5,7 @@
 3. Készítsük el a címsorstílusokat a tartalomjegyzékhez!
 Ehhez a követkkező táblázat ad kellő információt:
 Stílus 	Betűformátum 	Bekezdésformátum
-Címsor 1 	Candara, 20pt, félkövér, Narancs, 2. jelölőszínű 	Új lapon kezdődik, térköz előtte 0pt, utána 24pt
+Címsor 1 	Candara, 20pt, félkövér, Narancs, 2. jelölőszínű 	Térköz előtte 0pt, utána 24pt
 Címsor 2 	Candara, 14pt, félkövér, kiskapitális, Narancs, 2. jelölőszínű 	Térköz előtte 12pt, utána 6pt
 
 4. Készítsük el a fejlécet és láblécet!
