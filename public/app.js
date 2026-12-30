@@ -1,5 +1,5 @@
 const state = {
-  selectedGradeLevel: 8,
+  selectedGradeLevel: 6,
   rubrics: [],
   selectedRubricId: null,
   classes: [],

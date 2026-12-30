@@ -1,5 +1,15 @@
 # Változásnapló (CHANGELOG)
 
+## [2.2.1] – 2026-12-30
+
+### 8. évfolyam – Excel motor szigorítása
+* **100%-os szegélyellenőrzés (`engine.js`)**: a `horizontal_border` és `vertical_border` ellenőrzéseknél megszűnt a 80%-os tűrés, minden érintett cellánál kötelező a szegély.
+* **8/04 Témazáró (`04_temazaro.json`)**: a 14. és 42. tételnél mind a 6–6 terméksor közötti pontvonal ellenőrzésre kerül (`5–11. sor` és `25–31. sor`), nem csak az első sor alatt.
+* **Szigorú `HA` függvény ellenőrzés (`if_formula_rows`)**: a relációs operátor (`>=`, `>`, `<=`, `<`) és az igaz/hamis ágak sorrendjének logikai összhangja is ellenőrzésre kerül.
+
+### Felület (UI)
+* **Alapértelmezett évfolyam**: az alkalmazás megnyitásakor alapértelmezetten a **6. évfolyam** fül aktív.
+
 ## [2.2.0] – 2026-12-30
 
 ### 7. évfolyam – Teljes körű szigorítás és véglegesítés (100%-osan tesztelve)

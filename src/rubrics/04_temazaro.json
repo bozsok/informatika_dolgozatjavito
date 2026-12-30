@@ -158,7 +158,7 @@
       "title": "1. táblázat szegély (A4:I12 vastag keret, termékek között pontvonal)",
       "checks": [
         { "type": "outer_thick_border", "label": "A4:I12 külső vastag keret", "range": "A4:I12", "points": 1 },
-        { "type": "horizontal_border", "label": "Termékek között pontvonal (5–6. sor)", "colsRange": "A5:I5", "row": 5, "side": "bottom", "style": "dotted", "points": 1 }
+        { "type": "horizontal_border", "label": "Termékek között pontvonal (5–11. sor között mind a 6 sor)", "colsRange": "A5:I5", "rows": [5, 6, 7, 8, 9, 10], "side": "bottom", "style": "dotted", "points": 1 }
       ]
     },
     {
@@ -392,7 +392,7 @@
       "title": "2. táblázat szegély (A24:J32 vastag keret, termékek között pontvonal)",
       "checks": [
         { "type": "outer_thick_border", "label": "A24:J32 külső vastag keret", "range": "A24:J32", "points": 1 },
-        { "type": "horizontal_border", "label": "Termékek között pontvonal (25–26. sor)", "colsRange": "A25:J25", "row": 25, "side": "bottom", "style": "dotted", "points": 1 }
+        { "type": "horizontal_border", "label": "Termékek között pontvonal (25–31. sor között mind a 6 sor)", "colsRange": "A25:J25", "rows": [25, 26, 27, 28, 29, 30], "side": "bottom", "style": "dotted", "points": 1 }
       ]
     }
   ]

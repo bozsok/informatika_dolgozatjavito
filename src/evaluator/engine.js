@@ -402,22 +402,24 @@ function evaluateCheck(check, ctx) {
     }
 
     case 'horizontal_border': {
-      // Egy sor felső vagy alsó szegélyének ellenőrzése (pl. vastag vagy pontvonal)
+      // Egy vagy több sor felső/alsó szegélyének 100%-os ellenőrzése (pl. vastag vagy pontvonal)
       const { c1, c2 } = h.parseRange(check.colsRange);
-      const row = check.row;
+      const rows = Array.isArray(check.rows) ? check.rows : [check.row];
       const side = check.side; // 'top' | 'bottom'
-      const neighborRow = side === 'top' ? row - 1 : row + 1;
-      const neighborSide = side === 'top' ? 'bottom' : 'top';
       const validator = check.style === 'thick' ? h.isThickStyle : h.isDottedStyle;
 
       let okCount = 0;
-      const total = c2 - c1 + 1;
-      for (let c = c1; c <= c2; c++) {
-        const s1 = ws.getCell(row, c).border?.[side]?.style;
-        const s2 = neighborRow >= 1 ? ws.getCell(neighborRow, c).border?.[neighborSide]?.style : null;
-        if (validator(s1) || validator(s2)) okCount += 1;
+      const total = rows.length * (c2 - c1 + 1);
+      for (const row of rows) {
+        const neighborRow = side === 'top' ? row - 1 : row + 1;
+        const neighborSide = side === 'top' ? 'bottom' : 'top';
+        for (let c = c1; c <= c2; c++) {
+          const s1 = ws.getCell(row, c).border?.[side]?.style;
+          const s2 = neighborRow >= 1 ? ws.getCell(neighborRow, c).border?.[neighborSide]?.style : null;
+          if (validator(s1) || validator(s2)) okCount += 1;
+        }
       }
-      const ok = okCount >= Math.ceil(total * 0.8);
+      const ok = okCount === total;
       return {
         label: check.label,
         score: ok ? check.points : 0,
@@ -425,12 +427,12 @@ function evaluateCheck(check, ctx) {
         status: ok ? 'ok' : 'fail',
         detail: ok
           ? `${check.label}: rendben.`
-          : `${check.label}: hiányzó vagy nem megfelelő vonalstílus.`,
+          : `${check.label}: hiányzó vagy nem megfelelő vonalstílus (${okCount}/${total} cellaszegély rendben).`,
       };
     }
 
     case 'vertical_border': {
-      // Két oszlop közötti függőleges szegély (pl. hipermarketek között)
+      // Két oszlop közötti függőleges szegély 100%-os ellenőrzése (pl. hipermarketek között)
       const colLeft = h.colToNum(check.colLeft);
       const colRight = colLeft + 1;
       let okCount = 0;
@@ -440,13 +442,13 @@ function evaluateCheck(check, ctx) {
         const s2 = ws.getCell(r, colRight).border?.left?.style;
         if (h.isThickStyle(s1) || h.isThickStyle(s2)) okCount += 1;
       }
-      const ok = okCount >= Math.ceil(total * 0.8);
+      const ok = okCount === total;
       return {
         label: check.label,
         score: ok ? check.points : 0,
         max: check.points,
         status: ok ? 'ok' : 'fail',
-        detail: ok ? `${check.label}: rendben.` : `${check.label}: hiányzik a vastag függőleges elválasztó vonal.`,
+        detail: ok ? `${check.label}: rendben.` : `${check.label}: hiányzik a vastag függőleges elválasztó vonal (${okCount}/${total}).`,
       };
     }
 
@@ -567,22 +569,52 @@ function evaluateCheck(check, ctx) {
         // 3 pontos verzió: feltétel (1p) + igaz ág (1p) + hamis ág (1p)
         if (pCount === 4) itemScore += 1;
 
-        const refRegex = new RegExp(`\\$?${item.refCell.replace(/(\d+)/, '\\$?$1')}`, 'i');
-        const hasCond = refRegex.test(norm) && norm.includes(String(item.threshold));
-        if (hasCond) itemScore += 1;
-        else errs.push(`hibás feltétel (elvárt: ${item.refCell} és ${item.threshold})`);
+        // IF(feltétel, igazÁg, hamisÁg) argumentumainak szétválasztása
+        const inner = (formula || '').trim().replace(/^=/, '').replace(/^IF\(/i, '').replace(/\)$/, '');
+        const args = [];
+        let cur = '';
+        let inQuotes = false;
+        let depth = 0;
+        for (let i = 0; i < inner.length; i++) {
+          const ch = inner[i];
+          if (ch === '"') inQuotes = !inQuotes;
+          else if (!inQuotes && ch === '(') depth += 1;
+          else if (!inQuotes && ch === ')') depth -= 1;
+          else if (!inQuotes && depth === 0 && (ch === ',' || ch === ';')) {
+            args.push(cur.trim());
+            cur = '';
+            continue;
+          }
+          cur += ch;
+        }
+        if (cur.trim()) args.push(cur.trim());
 
-        const lowerFormula = (formula || '').toLowerCase();
+        const condStr = (args[0] || '').replace(/\s+/g, '').toUpperCase();
+        const argTrue = (args[1] || '').toLowerCase();
+        const argFalse = (args[2] || '').toLowerCase();
+
+        const refPat = `\\$?${item.refCell.replace(/(\d+)/, '\\$?$1').toUpperCase()}`;
+        const thrStr = String(item.threshold);
+        const isGreaterCond = new RegExp(`${refPat}>=?${thrStr}|${thrStr}<=?${refPat}`).test(condStr);
+        const isLessCond = new RegExp(`${refPat}<=?${thrStr}|${thrStr}>=?${refPat}`).test(condStr);
+        const hasCond = isGreaterCond || isLessCond;
+        if (hasCond) itemScore += 1;
+        else errs.push(`hibás feltétel vagy relációs jel (elvárt: ${item.refCell} és ${item.threshold})`);
+
         const trueExpected = item.trueText.toLowerCase();
         const falseExpected = item.falseText.toLowerCase();
         const trueAlt = trueExpected.replace(/\.$/, '');
         const falseAlt = falseExpected.replace(/\.$/, '');
+        const matchBranch = (branch, exp, alt) => branch.includes(exp) || branch.includes(alt);
 
-        if (lowerFormula.includes(trueExpected) || lowerFormula.includes(trueAlt)) itemScore += 1;
-        else errs.push(`hiányzó igaz ág („${item.trueText}”)`);
+        const expectedInTrue = isLessCond ? [falseExpected, falseAlt, item.falseText] : [trueExpected, trueAlt, item.trueText];
+        const expectedInFalse = isLessCond ? [trueExpected, trueAlt, item.trueText] : [falseExpected, falseAlt, item.falseText];
 
-        if (lowerFormula.includes(falseExpected) || lowerFormula.includes(falseAlt)) itemScore += 1;
-        else errs.push(`hiányzó hamis ág („${item.falseText}”)`);
+        if (matchBranch(argTrue, expectedInTrue[0], expectedInTrue[1])) itemScore += 1;
+        else errs.push(`hibás vagy hiányzó igaz ág („${expectedInTrue[2]}”)`);
+
+        if (matchBranch(argFalse, expectedInFalse[0], expectedInFalse[1])) itemScore += 1;
+        else errs.push(`hibás vagy hiányzó hamis ág („${expectedInFalse[2]}”)`);
 
         score += itemScore;
         if (errs.length > 0) {
