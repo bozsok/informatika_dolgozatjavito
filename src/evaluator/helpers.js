@@ -372,13 +372,16 @@ function hasAnyRef(formula, col, row) {
 }
 
 function calculateGrade(score, maxScore) {
-  if (maxScore <= 0) return { percent: 0, grade: 1 };
+  if (!Number.isFinite(score) || !Number.isFinite(maxScore) || maxScore <= 0) {
+    return { percent: 0, grade: 1 };
+  }
   const pct = (score / maxScore) * 100;
+  const eps = 1e-9;
   let grade = 1;
-  if (pct >= 89.5) grade = 5;
-  else if (pct >= 74.5) grade = 4;
-  else if (pct >= 54.5) grade = 3;
-  else if (pct >= 29.5) grade = 2;
+  if (pct + eps >= 90) grade = 5;
+  else if (pct + eps >= 75) grade = 4;
+  else if (pct + eps >= 55) grade = 3;
+  else if (pct + eps >= 30) grade = 2;
   return {
     percent: Math.round(pct * 10) / 10,
     grade,
@@ -386,16 +389,18 @@ function calculateGrade(score, maxScore) {
 }
 
 function buildThresholds(maxScore) {
-  const g5 = Math.round(maxScore * 0.9);
-  const g4 = Math.round(maxScore * 0.75);
-  const g3 = Math.round(maxScore * 0.55);
-  const g2 = Math.round(maxScore * 0.3);
+  const max = Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 0;
+  const eps = 1e-9;
+  const g5 = Math.ceil(max * 0.9 - eps);
+  const g4 = Math.ceil(max * 0.75 - eps);
+  const g3 = Math.ceil(max * 0.55 - eps);
+  const g2 = Math.ceil(max * 0.3 - eps);
   return [
-    { grade: 5, min: g5, max: maxScore, minPct: 90, maxPct: 100 },
-    { grade: 4, min: g4, max: g5 - 1, minPct: 75, maxPct: 89 },
-    { grade: 3, min: g3, max: g4 - 1, minPct: 55, maxPct: 74 },
-    { grade: 2, min: g2, max: g3 - 1, minPct: 30, maxPct: 54 },
-    { grade: 1, min: 0, max: g2 - 1, minPct: 0, maxPct: 29 },
+    { grade: 5, min: g5, max, minPct: 90, maxPct: 100 },
+    { grade: 4, min: g4, max: Math.max(g4, g5 - 1), minPct: 75, maxPct: 89 },
+    { grade: 3, min: g3, max: Math.max(g3, g4 - 1), minPct: 55, maxPct: 74 },
+    { grade: 2, min: g2, max: Math.max(g2, g3 - 1), minPct: 30, maxPct: 54 },
+    { grade: 1, min: 0, max: Math.max(0, g2 - 1), minPct: 0, maxPct: 29 },
   ];
 }
 

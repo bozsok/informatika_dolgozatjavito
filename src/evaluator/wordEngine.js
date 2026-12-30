@@ -41,6 +41,19 @@ function findParagraph(doc, selector) {
   return null;
 }
 
+function getExpectedCheckMax(check) {
+  if (check.perParagraph) {
+    if (Array.isArray(check.paragraphRange) && check.paragraphRange.length === 2) {
+      return (check.paragraphRange[1] - check.paragraphRange[0]) + 1;
+    }
+    if (Array.isArray(check.paragraphsContains)) {
+      return check.paragraphsContains.length;
+    }
+  }
+  if (typeof check.points === 'number') return check.points;
+  return 1;
+}
+
 function getTargetParagraphs(doc, check) {
   if (check.paragraphRange) {
     const [s, e] = check.paragraphRange;
@@ -193,8 +206,9 @@ function evaluateWordCheck(check, ctx) {
 
     case 'word_font_size': {
       const ps = getTargetParagraphs(doc, check);
+      const expectedMax = getExpectedCheckMax(check);
       if (ps.length === 0) {
-        return { label: check.label, score: 0, max: check.perParagraph ? (check.paragraphsContains?.length || 1) : check.points, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
+        return { label: check.label, score: 0, max: expectedMax, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
       }
       if (check.perParagraph) {
         let okP = 0;
@@ -204,14 +218,15 @@ function evaluateWordCheck(check, ctx) {
             okP += 1;
           }
         }
-        const max = ps.length;
-        const status = okP === max ? 'ok' : okP > 0 ? 'partial' : 'fail';
+        const max = expectedMax;
+        const score = Math.min(max, okP);
+        const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
         return {
           label: check.label,
-          score: okP,
+          score,
           max,
           status,
-          detail: status === 'ok' ? `Minden bekezdés ${check.sizePt} pt.` : `${okP}/${max} bekezdés felel meg a(z) ${check.sizePt} pt méretnek.`,
+          detail: status === 'ok' ? `Minden bekezdés ${check.sizePt} pt.` : `${score}/${max} bekezdés felel meg a(z) ${check.sizePt} pt méretnek.`,
         };
       }
       let okCount = 0;
@@ -257,8 +272,9 @@ function evaluateWordCheck(check, ctx) {
 
     case 'word_spacing': {
       const ps = check.anyParagraph ? doc.paragraphs : getTargetParagraphs(doc, check);
+      const expectedMax = check.twoStep ? 2 : getExpectedCheckMax(check);
       if (ps.length === 0) {
-        return { label: check.label, score: 0, max: check.points || 1, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
+        return { label: check.label, score: 0, max: expectedMax, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
       }
       const tol = check.tolerancePt ?? 1.5;
       if (check.twoStep && (check.beforePt != null || check.afterPt != null)) {
@@ -293,8 +309,8 @@ function evaluateWordCheck(check, ctx) {
         }
         if (match) okCount += 1;
       }
-      const max = check.perParagraph ? ps.length : check.points;
-      const score = check.perParagraph ? okCount : (okCount >= Math.ceil(ps.length * 0.8) ? check.points : 0);
+      const max = expectedMax;
+      const score = check.perParagraph ? Math.min(max, okCount) : (okCount >= Math.ceil(ps.length * 0.8) ? max : 0);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
@@ -302,15 +318,16 @@ function evaluateWordCheck(check, ctx) {
         max,
         status,
         detail: status === 'ok'
-          ? `Térközök rendben (${okCount}/${ps.length} bekezdés).`
-          : `Eltérő térköz (${okCount}/${ps.length} bekezdés felel meg).`,
+          ? `Térközök rendben (${okCount}/${max} bekezdés).`
+          : `Eltérő térköz (${okCount}/${max} bekezdés felel meg).`,
       };
     }
 
     case 'word_indent': {
       const ps = getTargetParagraphs(doc, check);
+      const expectedMax = check.twoStep ? 2 : getExpectedCheckMax(check);
       if (ps.length === 0) {
-        return { label: check.label, score: 0, max: check.points || 1, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
+        return { label: check.label, score: 0, max: expectedMax, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
       }
       const tol = check.toleranceCm ?? 0.25;
       if (check.twoStep && (check.rightCm != null || check.leftCm != null)) {
@@ -343,8 +360,8 @@ function evaluateWordCheck(check, ctx) {
         if (check.rightCm != null && Math.abs((p.rightCm || 0) - check.rightCm) > tol) match = false;
         if (match) okCount += 1;
       }
-      const max = check.perParagraph ? ps.length : check.points;
-      const score = check.perParagraph ? okCount : (okCount === ps.length ? check.points : 0);
+      const max = expectedMax;
+      const score = check.perParagraph ? Math.min(max, okCount) : (okCount === ps.length ? max : 0);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
@@ -352,16 +369,17 @@ function evaluateWordCheck(check, ctx) {
         max,
         status,
         detail: status === 'ok'
-          ? `Behúzások rendben (${okCount}/${ps.length} bekezdés).`
-          : `Eltérő behúzás (${okCount}/${ps.length} bekezdés felel meg).`,
+          ? `Behúzások rendben (${okCount}/${max} bekezdés).`
+          : `Eltérő behúzás (${okCount}/${max} bekezdés felel meg).`,
       };
     }
 
     case 'word_run_style': {
       // Bekezdésen belüli vagy egész bekezdés karakterformázása (bold, italic, underline, smallCaps, color, shd)
       const ps = getTargetParagraphs(doc, check);
+      const expectedMax = getExpectedCheckMax(check);
       if (ps.length === 0) {
-        return { label: check.label, score: 0, max: check.points, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
+        return { label: check.label, score: 0, max: expectedMax, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
       }
       let okCount = 0;
       for (const p of ps) {
@@ -378,8 +396,8 @@ function evaluateWordCheck(check, ctx) {
         if (check.shdColor && !wh.matchHexColor(p.shdFill, check.shdColor)) match = false;
         if (match) okCount += 1;
       }
-      const max = check.perParagraph ? ps.length : check.points;
-      const score = check.perParagraph ? okCount : (okCount >= Math.ceil(ps.length * 0.8) ? check.points : 0);
+      const max = expectedMax;
+      const score = check.perParagraph ? Math.min(max, okCount) : (okCount >= Math.ceil(ps.length * 0.8) ? max : 0);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
@@ -388,7 +406,7 @@ function evaluateWordCheck(check, ctx) {
         status,
         detail: status === 'ok'
           ? `${check.label}: rendben.`
-          : `${check.label}: hiányzó vagy eltérő formázás (${okCount}/${ps.length}).`,
+          : `${check.label}: hiányzó vagy eltérő formázás (${okCount}/${max}).`,
       };
     }
 

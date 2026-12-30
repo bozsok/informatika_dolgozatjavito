@@ -18,6 +18,12 @@ function sessionFilePath(classId, rubricId) {
   return path.join(SESSIONS_DIR, `${safeKey(classId)}__${safeKey(rubricId)}.json`);
 }
 
+function writeJsonAtomic(filePath, data) {
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
 function loadSession(classId, rubricId) {
   const filePath = sessionFilePath(classId, rubricId);
   if (!fs.existsSync(filePath)) {
@@ -25,13 +31,18 @@ function loadSession(classId, rubricId) {
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || !parsed.records || typeof parsed.records !== 'object' || Array.isArray(parsed.records)) {
+      throw new Error('Érvénytelen munkamenet-szerkezet.');
+    }
     return {
       classId,
       rubricId,
-      records: parsed.records && typeof parsed.records === 'object' ? parsed.records : {},
+      records: parsed.records,
     };
   } catch {
-    return { classId, rubricId, records: {} };
+    const bakPath = `${filePath}.corrupt.${Date.now()}.bak`;
+    try { fs.copyFileSync(filePath, bakPath); } catch { /* ignore */ }
+    throw new Error(`Sérült a munkamenet-fájl (${path.basename(filePath)}). Biztonsági másolat készült: ${path.basename(bakPath)}.`);
   }
 }
 
@@ -43,7 +54,7 @@ function saveSession(classId, rubricId, session) {
     updatedAt: new Date().toISOString(),
     records: session.records || {},
   };
-  fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
+  writeJsonAtomic(filePath, payload);
   return payload;
 }
 

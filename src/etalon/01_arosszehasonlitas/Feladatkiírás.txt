@@ -2,7 +2,7 @@
 2. Hozz létre egy új mappát, neve legyen: saját neved és lépj bele!
 3. Hozz létre egy új Microsoft Excel-munkalapot, neve legyen: Árösszehasonlítás!
 4. Nyisd meg a most készült Excel-munkalapot, majd változtasd meg a munklap nevét Árösszehasonlításra!
-5. Készítsd el a mintán látható táblázatot! (Árösszehasonlítás.xlsx)
+5. Készítsd el a mintán látható táblázatot!
 6. Feltételek:
 - a táblázat alapértelmezetten 11-es betűméretű
 - a teljes táblázat adatai középre igazítottak

@@ -225,11 +225,11 @@
           "type": "if_formula_rows",
           "label": "G5:G9 HA függvények",
           "items": [
-            { "cell": "G5", "refCell": "F5", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
-            { "cell": "G6", "refCell": "F6", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
-            { "cell": "G7", "refCell": "F7", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
-            { "cell": "G8", "refCell": "F8", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
-            { "cell": "G9", "refCell": "F9", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 }
+            { "cell": "G5", "refCell": "F5", "op": ">=", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G6", "refCell": "F6", "op": ">=", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G7", "refCell": "F7", "op": ">=", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G8", "refCell": "F8", "op": ">=", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 },
+            { "cell": "G9", "refCell": "F9", "op": ">=", "threshold": 6, "trueText": "továbbjutott", "falseText": "nem jutott tovább", "points": 3 }
           ]
         }
       ]

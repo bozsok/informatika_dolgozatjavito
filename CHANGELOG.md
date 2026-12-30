@@ -1,5 +1,22 @@
 # Változásnapló (CHANGELOG)
 
+## [2.3.0] – 2026-12-31
+
+### Kritikus (P0) audit-javítások
+* **Szigorú százalékos ponthatárok és jegyegyezőség (`P-01`)**: a `calculateGrade()` és a `buildThresholds()` (`Math.ceil`) egységesen szigorú százalékhatárokat (`≥ 90%`, `≥ 75%`, `≥ 55%`, `≥ 30%`) használ a szerveren és a böngészőben is — mind a 12 dolgozat **1127** egész pontértékén `0` eltérés. A régi mentett rekordok betöltéskor automatikusan az aktuális `thresholds` táblával jelennek meg.
+* **Stabil Word maximum hiányos/üres beadásnál (`P-03`)**: új `getExpectedCheckMax()` segédfüggvény a `wordEngine.js`-ben; üres vagy csonka Word-dokumentum esetén sem csökken a pontmaximum és nem keletkezik `NaN` (`6/02`: `64`, `6/04`: `72`).
+* **Excel `HA` függvény pontos határérték- és ág-ellenőrzése (`X-01`)**: külön kezelt `>=` (`02_ki_mit_tud`) és `>` (`04_temazaro`) relációs operátorok (logikailag ekvivalens inverz ágakkal együtt), valamint pontos, idézőjelek közé zárt ágszöveg-egyezés (`extractQuotedLiteral`).
+* **Helyi hálózati kötés és Host/Origin védelem (`S-01`)**: a szerver explicit `127.0.0.1:3500` loopback címre köt, és blokkolja az idegen `Host` / `Origin` kéréseket.
+* **Szerveroldali adatintegritás (`D-01`)**: feltöltéskor osztály- és tanuló-ellenőrzés a hiteles névsorból; kézi mentéskor (`PUT`) a szerver csak a tétel-pontokat (`[0, max]`) és megjegyzéseket fogadja el és újraszámol; a HTML-, ZIP- és Összesítő-exportok kötelezően a szerveren mentett hiteles rekordokból készülnek.
+* **Multer frissítése (`S-02`)**: `multer@2.5.0` verzióra frissítve.
+
+### Kiemelt (P1) és üzemeltetési javítások
+* **Atomikus JSON-mentés és sérült fájl védelme (`D-02`)**: `*.tmp` + `fs.renameSync` atomikus írás a `classStore.js` és `sessionStore.js` modulokban; szintaktikailag vagy szerkezetileg hibás JSON esetén `.corrupt.<timestamp>.bak` biztonsági mentés készül és hibát jelez.
+* **Szűrt KRÉTA import és üres osztálylista védelme (`D-04`)**: szűrt import csak az érintett évfolyam(ok) osztályait cseréli; az automatikus inicializálás csak hiányzó `classes.json` esetén fut le.
+* **Frontend versenyhelyzet- és mentéskezelés (`U-01`, `U-02`, `U-05`)**: kérés-sorszámozás (`sessionLoadSeq`), kontextusrögzítés feltöltésnél, törlésnél (még a megerősítés előtt) és kézi mentésnél, `PUT` hibaellenőrzés, valamint a `#detail-modal` és `#etalon-modal` `.filter-chip` fülek szétválasztása.
+* **Egészségellenőrzés, indítás és etalon tisztítás (`O-01`, `O-02`, `A-02`)**: új `GET /api/health` végpont, egészségellenőrzéses `inditas.bat` (ASCII + CRLF) + `.gitattributes`, valamint a duplikált `Árösszehasonlítás.xlsx` eltávolítása és a kiírás 5. pontjának pontosítása.
+* **Követett regressziós tesztcsomag (`O-04`)**: `tests/regression.test.js` (`npm test`), amely 1127 pontértéket, mind a 13 etalonmegoldást, üres Word-stabilitást, Excel `HA` és TXT szigorúsági eseteket ellenőriz.
+
 ## [2.2.1] – 2026-12-30
 
 ### 8. évfolyam – Excel motor szigorítása

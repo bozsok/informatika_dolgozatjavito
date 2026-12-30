@@ -7,6 +7,7 @@ const { getAllRubrics, getRubricById, getRubricEtalon, getRubricAssetPath } = re
 const { evaluateWorkbook } = require('./src/evaluator/engine');
 const { evaluateWordDocument } = require('./src/evaluator/wordEngine');
 const { evaluateTxtDocument } = require('./src/evaluator/txtEngine');
+const { calculateGrade, buildThresholds } = require('./src/evaluator/helpers');
 const { generateStudentHtml } = require('./src/evaluator/reportGenerator');
 
 async function evaluateByRubric(buffer, filename, studentName, rubric) {
@@ -25,6 +26,24 @@ const sessionStore = require('./src/storage/sessionStore');
 
 const app = express();
 const PORT = 3500;
+const HOST = '127.0.0.1';
+
+// S-01: Host és Origin védelem (kizárólag helyi loopback elérés engedélyezett)
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '').toLowerCase();
+  const allowedHosts = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+  if (host && !allowedHosts.has(host)) {
+    return res.status(403).json({ error: 'Hozzáférés megtagadva: csak helyi (localhost) elérés engedélyezett.' });
+  }
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+    const origin = String(req.headers.origin || '').toLowerCase();
+    const allowedOrigins = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);
+    if (origin && !allowedOrigins.has(origin)) {
+      return res.status(403).json({ error: 'Érvénytelen kérés-eredet (Origin).' });
+    }
+  }
+  next();
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -54,6 +73,11 @@ function inferStudentName(relativePath, originalName) {
   }
   return originalName.replace(/\.xlsx$/i, '').trim();
 }
+
+// --- Egészségellenőrzés (inditas.bat számára) ---
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, app: 'informatika-dolgozatjavito', port: PORT });
+});
 
 // --- Dolgozat-szabályzatok és Etalon anyagok ---
 app.get('/api/rubrics', (_req, res) => {
@@ -121,11 +145,20 @@ app.post('/api/classes/import-kreta', upload.single('file'), async (req, res) =>
       return res.status(400).json({ error: `Nem található tanuló a megadott évfolyamszűrővel („${gradeFilter}”).` });
     }
 
+    const current = classStore.loadClasses();
+    const filterNorm = String(gradeFilter || '').trim().toLowerCase();
+    const matchesFilter = (className) => {
+      if (!filterNorm || filterNorm === 'all') return true;
+      if (filterNorm === '6-8') return /^[678]\./i.test(className);
+      return String(className || '').trim().toLowerCase().startsWith(filterNorm);
+    };
+
     let finalClasses;
     if (replaceExisting) {
-      finalClasses = classStore.saveClasses(imported);
+      // D-04: Csak a szűrővel érintett évfolyam(ok) osztályait cseréljük, a többi évfolyam megmarad
+      const preserved = current.filter((c) => !matchesFilter(c.name));
+      finalClasses = classStore.saveClasses([...preserved, ...imported]);
     } else {
-      const current = classStore.loadClasses();
       const map = new Map(current.map((c) => [c.name.toLowerCase(), c]));
       for (const c of imported) {
         map.set(c.name.toLowerCase(), c);
@@ -143,11 +176,49 @@ app.post('/api/classes/import-kreta', upload.single('file'), async (req, res) =>
 app.get('/api/sessions/:classId/:rubricId', (req, res) => {
   try {
     const session = sessionStore.loadSession(req.params.classId, req.params.rubricId);
-    res.json({ session });
+    // P-01: Régi mentett rekordok thresholds és jegyének egységesítése az aktuális szigorú szabállyal
+    const normalizedRecords = {};
+    for (const [sid, rec] of Object.entries(session.records || {})) {
+      normalizedRecords[sid] = rec && rec.evaluation
+        ? { ...rec, evaluation: recomputeEvaluationServerSide(rec.evaluation) }
+        : rec;
+    }
+    res.json({ session: { ...session, records: normalizedRecords } });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Nem sikerült betölteni a javítási munkamenetet.' });
   }
 });
+
+function recomputeEvaluationServerSide(evaluation) {
+  if (!evaluation || !Array.isArray(evaluation.items)) return evaluation;
+  let totalScore = 0;
+  let totalMax = 0;
+  const cleanItems = evaluation.items.map((it) => {
+    const max = Number.isFinite(Number(it.max)) && Number(it.max) >= 0 ? Number(it.max) : 0;
+    const rawScore = Number(it.score);
+    const score = Number.isFinite(rawScore) ? Math.max(0, Math.min(max, Math.round(rawScore))) : 0;
+    const status = score >= max ? 'ok' : score > 0 ? 'partial' : 'fail';
+    totalScore += score;
+    totalMax += max;
+    return {
+      ...it,
+      score,
+      max,
+      status,
+      overrideNote: typeof it.overrideNote === 'string' ? it.overrideNote.slice(0, 1000) : '',
+    };
+  });
+  const { percent, grade } = calculateGrade(totalScore, totalMax);
+  return {
+    ...evaluation,
+    items: cleanItems,
+    score: totalScore,
+    maxScore: totalMax,
+    percent,
+    grade,
+    thresholds: buildThresholds(totalMax),
+  };
+}
 
 app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('file'), async (req, res) => {
   try {
@@ -158,6 +229,13 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('fil
     if (!studentId) return res.status(400).json({ error: 'Hiányzik a tanuló azonosítója.' });
     if (!req.file) return res.status(400).json({ error: `Nem érkezett .${rubric.fileType || 'xlsx'} fájl.` });
 
+    // D-01: Osztály és tanuló ellenőrzése a hiteles névsorból
+    const allClasses = classStore.loadClasses();
+    const cls = allClasses.find((c) => c.id === classId);
+    if (!cls) return res.status(404).json({ error: 'A megadott osztály nem található.' });
+    const rosterStudent = cls.students.find((s) => s.id === studentId);
+    if (!rosterStudent) return res.status(404).json({ error: 'A megadott tanuló nem szerepel az osztály névsorában.' });
+
     const existingSession = sessionStore.loadSession(classId, rubricId);
     const existingRecord = existingSession.records[studentId];
     if (existingRecord && existingRecord.locked && forceOverwrite !== 'true') {
@@ -167,9 +245,11 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('fil
     }
 
     const decodedName = decodeOriginalName(req.file.originalname);
-    const evaluation = await evaluateByRubric(req.file.buffer, decodedName, studentName, rubric);
-    evaluation.studentId = studentId;
-    evaluation.classId = classId;
+    const canonicalName = rosterStudent.name || studentName;
+    const rawEval = await evaluateByRubric(req.file.buffer, decodedName, canonicalName, rubric);
+    rawEval.studentId = studentId;
+    rawEval.classId = classId;
+    const evaluation = recomputeEvaluationServerSide(rawEval);
 
     const updatedSession = sessionStore.setStudentEvaluation(classId, rubricId, studentId, evaluation);
     res.json({ evaluation, session: updatedSession });
@@ -182,9 +262,41 @@ app.put('/api/sessions/:classId/:rubricId/student/:studentId', (req, res) => {
   try {
     const { classId, rubricId, studentId } = req.params;
     const { evaluation } = req.body || {};
-    if (!evaluation) return res.status(400).json({ error: 'Hiányzó értékelési adat.' });
-    const updatedSession = sessionStore.setStudentEvaluation(classId, rubricId, studentId, evaluation);
-    res.json({ session: updatedSession });
+    const rubric = getRubricById(rubricId);
+    if (!rubric) return res.status(400).json({ error: 'Ismeretlen dolgozat-típus.' });
+    if (!evaluation || !Array.isArray(evaluation.items)) {
+      return res.status(400).json({ error: 'Hiányzó vagy érvénytelen értékelési adat.' });
+    }
+
+    // D-01: Csak a meglévő szerveroldali értékelés tétel-pontjai és megjegyzései módosíthatók, a szerver újraszámol
+    const existingSession = sessionStore.loadSession(classId, rubricId);
+    const existingRecord = existingSession.records[studentId];
+    if (!existingRecord || !existingRecord.evaluation) {
+      return res.status(404).json({ error: 'A módosítani kívánt tanulói értékelés nem található.' });
+    }
+
+    const incomingById = new Map(evaluation.items.map((it) => [String(it.id), it]));
+    const mergedItems = existingRecord.evaluation.items.map((baseItem) => {
+      const inc = incomingById.get(String(baseItem.id));
+      if (!inc) return baseItem;
+      const rawScore = Number(inc.score);
+      const boundedScore = Number.isFinite(rawScore)
+        ? Math.max(0, Math.min(baseItem.max, Math.round(rawScore)))
+        : baseItem.score;
+      return {
+        ...baseItem,
+        score: boundedScore,
+        overrideNote: typeof inc.overrideNote === 'string' ? inc.overrideNote.slice(0, 1000) : (baseItem.overrideNote || ''),
+      };
+    });
+
+    const sanitized = recomputeEvaluationServerSide({
+      ...existingRecord.evaluation,
+      items: mergedItems,
+    });
+
+    const updatedSession = sessionStore.setStudentEvaluation(classId, rubricId, studentId, sanitized);
+    res.json({ evaluation: sanitized, session: updatedSession });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Nem sikerült menteni a módosítást.' });
   }
@@ -283,12 +395,39 @@ function buildStudentHtmlFilename(evaluation) {
   return `${student} - ${rubricName} - ${stamp}`;
 }
 
+function resolveAuthoritativeClassEvaluations(classId, rubricId) {
+  const cls = classStore.loadClasses().find((c) => c.id === classId);
+  if (!cls) return null;
+  const session = sessionStore.loadSession(classId, rubricId);
+  const evaluations = [];
+  for (const s of cls.students) {
+    const rec = session.records[s.id];
+    if (rec && rec.evaluation) {
+      evaluations.push(recomputeEvaluationServerSide({ ...rec.evaluation, studentName: s.name }));
+    }
+  }
+  return { cls, evaluations };
+}
+
 app.post('/api/report/html', (req, res) => {
   try {
-    const evaluation = req.body;
-    if (!evaluation || !Array.isArray(evaluation.items)) {
+    const incoming = req.body || {};
+    let evaluation = null;
+
+    // D-01: Ha van classId + rubricId + studentId, KÖTELEZŐEN a szerveren mentett hiteles rekordból exportálunk
+    if (incoming.classId && incoming.rubricId && incoming.studentId) {
+      const session = sessionStore.loadSession(incoming.classId, incoming.rubricId);
+      const rec = session.records[incoming.studentId];
+      if (!rec || !rec.evaluation) {
+        return res.status(404).json({ error: 'A kért tanulói értékelés nem található a szerveren.' });
+      }
+      evaluation = recomputeEvaluationServerSide(rec.evaluation);
+    } else if (Array.isArray(incoming.items)) {
+      evaluation = recomputeEvaluationServerSide(incoming);
+    } else {
       return res.status(400).json({ error: 'Hiányzó értékelési adatok.' });
     }
+
     const html = generateStudentHtml(evaluation);
     const outName = `${buildStudentHtmlFilename(evaluation)}.html`;
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -301,15 +440,29 @@ app.post('/api/report/html', (req, res) => {
 
 app.post('/api/report/zip', async (req, res) => {
   try {
-    const { evaluations, className, rosterStudents } = req.body || {};
-    if (!Array.isArray(evaluations) || evaluations.length === 0) {
+    const { classId, rubricId, evaluations, className, rosterStudents } = req.body || {};
+    let cleanEvaluations = [];
+    let effectiveClassName = className;
+    let effectiveRoster = rosterStudents;
+
+    if (classId && rubricId) {
+      const resolved = resolveAuthoritativeClassEvaluations(classId, rubricId);
+      if (!resolved) return res.status(404).json({ error: 'A megadott osztály nem található.' });
+      cleanEvaluations = resolved.evaluations;
+      effectiveClassName = resolved.cls.name;
+      effectiveRoster = resolved.cls.students;
+    } else if (Array.isArray(evaluations)) {
+      cleanEvaluations = evaluations.map((ev) => recomputeEvaluationServerSide(ev));
+    }
+
+    if (cleanEvaluations.length === 0) {
       return res.status(400).json({ error: 'Nincs exportálható értékelés.' });
     }
 
     const zip = new JSZip();
     const usedNames = new Set();
 
-    for (const ev of evaluations) {
+    for (const ev of cleanEvaluations) {
       const baseName = buildStudentHtmlFilename(ev);
       let finalName = `${baseName}.html`;
       let idx = 2;
@@ -321,14 +474,14 @@ app.post('/api/report/zip', async (req, res) => {
       zip.file(finalName, generateStudentHtml(ev));
     }
 
-    const prefix = className ? `${sanitizeFileName(className)} - ` : '';
-    const rubricName = sanitizeFileName(getExportRubricName(evaluations[0]));
+    const prefix = effectiveClassName ? `${sanitizeFileName(effectiveClassName)} - ` : '';
+    const rubricName = sanitizeFileName(getExportRubricName(cleanEvaluations[0]));
     const nowStamp = formatEvalTimestamp(new Date().toISOString());
 
-    const summaryHtml = generateSummaryHtml(evaluations, {
-      className,
-      rosterStudents,
-      rubricTitle: evaluations[0].rubricTitle,
+    const summaryHtml = generateSummaryHtml(cleanEvaluations, {
+      className: effectiveClassName,
+      rosterStudents: effectiveRoster,
+      rubricTitle: cleanEvaluations[0].rubricTitle,
     });
     zip.file(`${prefix}${rubricName} - ${nowStamp} - Összesítő.html`, summaryHtml);
 
@@ -344,18 +497,32 @@ app.post('/api/report/zip', async (req, res) => {
 
 app.post('/api/report/summary-html', (req, res) => {
   try {
-    const { evaluations, className, rosterStudents, rubricId, rubricTitle } = req.body || {};
-    if ((!Array.isArray(evaluations) || evaluations.length === 0) && (!Array.isArray(rosterStudents) || rosterStudents.length === 0)) {
+    const { classId, rubricId, evaluations, className, rosterStudents, rubricTitle } = req.body || {};
+    let evalList = [];
+    let effectiveClassName = className;
+    let effectiveRoster = rosterStudents;
+
+    if (classId && rubricId) {
+      const resolved = resolveAuthoritativeClassEvaluations(classId, rubricId);
+      if (!resolved) return res.status(404).json({ error: 'A megadott osztály nem található.' });
+      evalList = resolved.evaluations;
+      effectiveClassName = resolved.cls.name;
+      effectiveRoster = resolved.cls.students;
+    } else {
+      evalList = (evaluations || []).map((ev) => recomputeEvaluationServerSide(ev));
+    }
+
+    if (evalList.length === 0 && (!Array.isArray(effectiveRoster) || effectiveRoster.length === 0)) {
       return res.status(400).json({ error: 'Nincs exportálható értékelés.' });
     }
-    const evalList = evaluations || [];
-    const effectiveRubricTitle = rubricTitle || (evalList[0] && evalList[0].rubricTitle) || 'Dolgozat';
+    const rubObj = rubricId ? getRubricById(rubricId) : null;
+    const effectiveRubricTitle = (rubObj && rubObj.title) || rubricTitle || (evalList[0] && evalList[0].rubricTitle) || 'Dolgozat';
     const html = generateSummaryHtml(evalList, {
-      className,
-      rosterStudents,
+      className: effectiveClassName,
+      rosterStudents: effectiveRoster,
       rubricTitle: effectiveRubricTitle,
     });
-    const prefix = className ? `${sanitizeFileName(className)} - ` : '';
+    const prefix = effectiveClassName ? `${sanitizeFileName(effectiveClassName)} - ` : '';
     const rubricName = sanitizeFileName(
       getExportRubricName(evalList[0] || { rubricId, rubricTitle: effectiveRubricTitle })
     );
@@ -377,8 +544,8 @@ async function startServer() {
     console.warn('Nem sikerült az alapértelmezett KRÉTA export betöltése:', err.message);
   }
 
-  app.listen(PORT, () => {
-    console.log(`Excel dolgozatjavító szerver elindult: http://localhost:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Informatika dolgozatjavító szerver elindult (csak helyi elérés): http://localhost:${PORT}`);
   });
 }
 

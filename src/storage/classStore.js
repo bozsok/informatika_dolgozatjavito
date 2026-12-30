@@ -43,6 +43,12 @@ function sortHungarian(a, b) {
   return String(a).localeCompare(String(b), 'hu');
 }
 
+function writeJsonAtomic(filePath, data) {
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
 function loadClasses() {
   ensureDataDir();
   if (!fs.existsSync(CLASSES_FILE)) {
@@ -51,9 +57,14 @@ function loadClasses() {
   try {
     const raw = fs.readFileSync(CLASSES_FILE, 'utf8');
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed.classes) ? parsed.classes : [];
-  } catch {
-    return [];
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.classes)) {
+      throw new Error('Érvénytelen osztálynévsor-szerkezet.');
+    }
+    return parsed.classes;
+  } catch (err) {
+    const bakPath = `${CLASSES_FILE}.corrupt.${Date.now()}.bak`;
+    try { fs.copyFileSync(CLASSES_FILE, bakPath); } catch { /* ignore */ }
+    throw new Error(`Sérült az osztálynévsor fájl (${path.basename(CLASSES_FILE)}). Biztonsági másolat készült: ${path.basename(bakPath)}.`);
   }
 }
 
@@ -65,7 +76,7 @@ function saveClasses(classes) {
       ...cls,
       students: [...(cls.students || [])].sort((a, b) => sortHungarian(a.name, b.name)),
     }));
-  fs.writeFileSync(CLASSES_FILE, JSON.stringify({ updatedAt: new Date().toISOString(), classes: sorted }, null, 2), 'utf8');
+  writeJsonAtomic(CLASSES_FILE, { updatedAt: new Date().toISOString(), classes: sorted });
   return sorted;
 }
 
@@ -128,22 +139,14 @@ async function parseKretaExportBuffer(buffer, gradeFilter = '6-8') {
 }
 
 async function initClassesFromDefaultKretaIfNeeded() {
-  const existing = loadClasses();
-  const has6 = existing.some((c) => /^6\./i.test(c.name));
-  const has7 = existing.some((c) => /^7\./i.test(c.name));
-  const has8 = existing.some((c) => /^8\./i.test(c.name));
-  if (has6 && has7 && has8) return existing;
-  if (!fs.existsSync(DEFAULT_KRETA_FILE)) return existing;
+  ensureDataDir();
+  // Ha már létezik classes.json (akár üres listával), nem importálunk újra automatikusan
+  if (fs.existsSync(CLASSES_FILE)) return loadClasses();
+  if (!fs.existsSync(DEFAULT_KRETA_FILE)) return [];
 
   const buf = fs.readFileSync(DEFAULT_KRETA_FILE);
   const imported = await parseKretaExportBuffer(buf, '6-8');
-  const map = new Map(existing.map((c) => [c.name.toLowerCase(), c]));
-  for (const cls of imported) {
-    if (!map.has(cls.name.toLowerCase())) {
-      map.set(cls.name.toLowerCase(), cls);
-    }
-  }
-  return saveClasses(Array.from(map.values()));
+  return saveClasses(imported);
 }
 
 function upsertClass({ id, name, studentNames }) {

@@ -135,13 +135,14 @@ function setStatus(message, isError = false) {
 }
 
 function calcGrade(score, maxScore) {
-  if (maxScore <= 0) return { percent: 0, grade: 1 };
+  if (!Number.isFinite(score) || !Number.isFinite(maxScore) || maxScore <= 0) return { percent: 0, grade: 1 };
   const pct = (score / maxScore) * 100;
+  const eps = 1e-9;
   let grade = 1;
-  if (pct >= 89.5) grade = 5;
-  else if (pct >= 74.5) grade = 4;
-  else if (pct >= 54.5) grade = 3;
-  else if (pct >= 29.5) grade = 2;
+  if (pct + eps >= 90) grade = 5;
+  else if (pct + eps >= 75) grade = 4;
+  else if (pct + eps >= 55) grade = 3;
+  else if (pct + eps >= 30) grade = 2;
   return { percent: Math.round(pct * 10) / 10, grade };
 }
 
@@ -275,6 +276,8 @@ function renderClassSelector() {
   }
 }
 
+let sessionLoadSeq = 0;
+
 async function loadCurrentSession() {
   const cls = getSelectedClass();
   const rub = getSelectedRubric();
@@ -283,13 +286,26 @@ async function loadCurrentSession() {
     return;
   }
 
+  const reqSeq = ++sessionLoadSeq;
+  const targetClassId = cls.id;
+  const targetRubricId = rub.id;
+
   try {
-    const res = await fetch(`/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}`);
+    const res = await fetch(`/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}`);
     const data = await res.json();
+    if (reqSeq !== sessionLoadSeq || state.selectedClassId !== targetClassId || state.selectedRubricId !== targetRubricId) {
+      return;
+    }
+    if (!res.ok) {
+      setStatus(data.error || 'Nem sikerült betölteni a munkamenetet.', true);
+      return;
+    }
     state.sessionRecords = (data.session && data.session.records) || {};
     renderRoster();
   } catch (err) {
-    setStatus(`Nem sikerült betölteni a munkamenetet: ${err.message}`, true);
+    if (reqSeq === sessionLoadSeq) {
+      setStatus(`Nem sikerült betölteni a munkamenetet: ${err.message}`, true);
+    }
   }
 }
 
@@ -413,7 +429,11 @@ function renderRoster() {
 
   els.rosterTbody.querySelectorAll('.btn-delete-eval').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const targetClassId = state.selectedClassId;
+      const targetRubricId = state.selectedRubricId;
+      const targetStudentId = btn.dataset.stuId;
       const name = btn.dataset.stuName;
+      if (!targetClassId || !targetRubricId || !targetStudentId) return;
       const ok = await showConfirmModal({
         title: 'Értékelés törlése',
         message: `Biztosan törlöd ${name} értékelését, hogy újra várakozó állapotba kerüljön?`,
@@ -423,16 +443,16 @@ function renderRoster() {
       if (!ok) {
         return;
       }
-      const cls = getSelectedClass();
-      const rub = getSelectedRubric();
       const res = await fetch(
-        `/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}/student/${encodeURIComponent(btn.dataset.stuId)}`,
+        `/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}/student/${encodeURIComponent(targetStudentId)}`,
         { method: 'DELETE' }
       );
       const data = await res.json();
       if (res.ok) {
-        state.sessionRecords = data.session.records || {};
-        renderRoster();
+        if (state.selectedClassId === targetClassId && state.selectedRubricId === targetRubricId) {
+          state.sessionRecords = data.session.records || {};
+          renderRoster();
+        }
         setStatus(`${name} értékelése törölve.`);
       } else {
         setStatus(data.error || 'Nem sikerült törölni.', true);
@@ -442,7 +462,13 @@ function renderRoster() {
 }
 
 function triggerStudentFilePicker(studentId, studentName, forceOverwrite) {
-  state.pendingStudent = { id: studentId, name: studentName, forceOverwrite };
+  state.pendingStudent = {
+    id: studentId,
+    name: studentName,
+    forceOverwrite,
+    classId: state.selectedClassId,
+    rubricId: state.selectedRubricId,
+  };
   els.studentFileInput.value = '';
   els.studentFileInput.click();
 }
@@ -451,10 +477,9 @@ els.studentFileInput.addEventListener('change', async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file || !state.pendingStudent) return;
 
-  const cls = getSelectedClass();
-  const rub = getSelectedRubric();
-  const { id, name, forceOverwrite } = state.pendingStudent;
+  const { id, name, forceOverwrite, classId, rubricId } = state.pendingStudent;
   state.pendingStudent = null;
+  if (!classId || !rubricId) return;
 
   setStatus(`${name} dolgozatának kiértékelése (${file.name})…`);
   const formData = new FormData();
@@ -465,7 +490,7 @@ els.studentFileInput.addEventListener('change', async (e) => {
 
   try {
     const res = await fetch(
-      `/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}/evaluate-student`,
+      `/api/sessions/${encodeURIComponent(classId)}/${encodeURIComponent(rubricId)}/evaluate-student`,
       { method: 'POST', body: formData }
     );
     const data = await res.json();
@@ -474,8 +499,10 @@ els.studentFileInput.addEventListener('change', async (e) => {
       return;
     }
 
-    state.sessionRecords = data.session.records || {};
-    renderRoster();
+    if (state.selectedClassId === classId && state.selectedRubricId === rubricId) {
+      state.sessionRecords = data.session.records || {};
+      renderRoster();
+    }
     setStatus(
       `${name} kiértékelve: ${data.evaluation.score}/${data.evaluation.maxScore} pont (${data.evaluation.percent}%, jegy: ${data.evaluation.grade}).`
     );
@@ -488,7 +515,7 @@ els.studentFileInput.addEventListener('change', async (e) => {
 function openDetailModal(studentId) {
   state.activeStudentId = studentId;
   state.modalFilter = 'all';
-  document.querySelectorAll('.filter-chip').forEach((c) => {
+  els.modal.querySelectorAll('.filter-chip').forEach((c) => {
     c.classList.toggle('active', c.dataset.filter === 'all');
   });
   renderModalContent();
@@ -502,14 +529,35 @@ async function persistActiveStudentEvaluation() {
   const ev = state.sessionRecords[stuId]?.evaluation;
   if (!cls || !rub || !stuId || !ev) return;
 
-  await fetch(
-    `/api/sessions/${encodeURIComponent(cls.id)}/${encodeURIComponent(rub.id)}/student/${encodeURIComponent(stuId)}`,
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ evaluation: ev }),
+  const targetClassId = cls.id;
+  const targetRubricId = rub.id;
+
+  try {
+    const res = await fetch(
+      `/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}/student/${encodeURIComponent(stuId)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ evaluation: ev }),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      setStatus(data.error || 'Nem sikerült menteni a kézi módosítást!', true);
+      return;
     }
-  );
+    if (
+      state.selectedClassId === targetClassId &&
+      state.selectedRubricId === targetRubricId &&
+      data.evaluation &&
+      state.sessionRecords[stuId]
+    ) {
+      state.sessionRecords[stuId].evaluation = data.evaluation;
+      renderRoster();
+    }
+  } catch (err) {
+    setStatus(`Mentési hiba: ${err.message}`, true);
+  }
 }
 
 function renderModalContent() {
@@ -603,7 +651,11 @@ async function downloadStudentHtml(ev) {
   const res = await fetch('/api/report/html', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(ev),
+    body: JSON.stringify({
+      classId: state.selectedClassId || ev.classId,
+      rubricId: state.selectedRubricId || ev.rubricId,
+      studentId: ev.studentId,
+    }),
   });
   await downloadBlobResponse(res, `${ev.studentName} - Értékelés.html`);
 }
@@ -627,9 +679,8 @@ els.btnExportZip.addEventListener('click', async () => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      evaluations,
-      className: cls.name,
-      rosterStudents: cls.students,
+      classId: cls.id,
+      rubricId: state.selectedRubricId,
     }),
   });
   await downloadBlobResponse(res, `${cls.name} - Riportok.zip`);
@@ -644,11 +695,8 @@ els.btnExportSummary.addEventListener('click', async () => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      evaluations,
-      className: cls.name,
-      rosterStudents: cls.students,
-      rubricId: rub ? rub.id : null,
-      rubricTitle: rub ? rub.title : null,
+      classId: cls.id,
+      rubricId: rub ? rub.id : state.selectedRubricId,
     }),
   });
   await downloadBlobResponse(res, `${cls.name} - Összesítő.html`);
@@ -1307,10 +1355,10 @@ els.modal.addEventListener('click', (e) => {
   if (e.target === els.modal) els.modal.classList.add('hidden');
 });
 
-document.querySelectorAll('.filter-chip').forEach((chip) => {
+els.modal.querySelectorAll('.filter-chip').forEach((chip) => {
   chip.addEventListener('click', () => {
     state.modalFilter = chip.dataset.filter;
-    document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
+    els.modal.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
     chip.classList.add('active');
     renderModalContent();
   });

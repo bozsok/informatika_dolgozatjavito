@@ -259,7 +259,7 @@
           "type": "if_formula_rows",
           "label": "F15 HA függvény",
           "items": [
-            { "cell": "F15", "refCell": "I12", "threshold": 280000, "trueText": "Igen, meghaladja.", "falseText": "Nem, nem haladja meg.", "points": 4 }
+            { "cell": "F15", "refCell": "I12", "op": ">", "threshold": 280000, "trueText": "Igen, meghaladja.", "falseText": "Nem, nem haladja meg.", "points": 4 }
           ]
         }
       ]

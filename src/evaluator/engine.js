@@ -595,20 +595,42 @@ function evaluateCheck(check, ctx) {
 
         const refPat = `\\$?${item.refCell.replace(/(\d+)/, '\\$?$1').toUpperCase()}`;
         const thrStr = String(item.threshold);
-        const isGreaterCond = new RegExp(`${refPat}>=?${thrStr}|${thrStr}<=?${refPat}`).test(condStr);
-        const isLessCond = new RegExp(`${refPat}<=?${thrStr}|${thrStr}>=?${refPat}`).test(condStr);
-        const hasCond = isGreaterCond || isLessCond;
-        if (hasCond) itemScore += 1;
-        else errs.push(`hibás feltétel vagy relációs jel (elvárt: ${item.refCell} és ${item.threshold})`);
+        const expectedOp = item.op || '>='; // '>=' (legalább) vagy '>' (meghaladja)
 
-        const trueExpected = item.trueText.toLowerCase();
-        const falseExpected = item.falseText.toLowerCase();
+        let isDirectCond = false;
+        let isInvertedCond = false;
+        if (expectedOp === '>=') {
+          // Pontosan ref >= thr vagy thr <= ref; logikailag ekvivalens inverz: ref < thr vagy thr > ref
+          isDirectCond = new RegExp(`^(${refPat}>=${thrStr}|${thrStr}<=${refPat})$`).test(condStr);
+          isInvertedCond = new RegExp(`^(${refPat}<${thrStr}|${thrStr}>${refPat})$`).test(condStr);
+        } else if (expectedOp === '>') {
+          // Pontosan ref > thr vagy thr < ref; logikailag ekvivalens inverz: ref <= thr vagy thr >= ref
+          isDirectCond = new RegExp(`^(${refPat}>${thrStr}|${thrStr}<${refPat})$`).test(condStr);
+          isInvertedCond = new RegExp(`^(${refPat}<=${thrStr}|${thrStr}>=${refPat})$`).test(condStr);
+        } else {
+          isDirectCond = new RegExp(`^(${refPat}>=?${thrStr}|${thrStr}<=?${refPat})$`).test(condStr);
+          isInvertedCond = new RegExp(`^(${refPat}<=?${thrStr}|${thrStr}>=?${refPat})$`).test(condStr);
+        }
+
+        const hasCond = isDirectCond || isInvertedCond;
+        if (hasCond) itemScore += 1;
+        else errs.push(`hibás feltétel vagy relációs jel (elvárt: ${item.refCell}${expectedOp}${item.threshold})`);
+
+        const trueExpected = item.trueText.trim().replace(/\s+/g, ' ').toLowerCase();
+        const falseExpected = item.falseText.trim().replace(/\s+/g, ' ').toLowerCase();
         const trueAlt = trueExpected.replace(/\.$/, '');
         const falseAlt = falseExpected.replace(/\.$/, '');
-        const matchBranch = (branch, exp, alt) => branch.includes(exp) || branch.includes(alt);
+        const extractQuotedLiteral = (arg) => {
+          const m = String(arg || '').trim().match(/^"([\s\S]*)"$/);
+          return m ? m[1].trim().replace(/\s+/g, ' ').toLowerCase() : null;
+        };
+        const matchBranch = (branch, exp, alt) => {
+          const lit = extractQuotedLiteral(branch);
+          return lit !== null && (lit === exp || lit === alt);
+        };
 
-        const expectedInTrue = isLessCond ? [falseExpected, falseAlt, item.falseText] : [trueExpected, trueAlt, item.trueText];
-        const expectedInFalse = isLessCond ? [trueExpected, trueAlt, item.trueText] : [falseExpected, falseAlt, item.falseText];
+        const expectedInTrue = isInvertedCond ? [falseExpected, falseAlt, item.falseText] : [trueExpected, trueAlt, item.trueText];
+        const expectedInFalse = isInvertedCond ? [trueExpected, trueAlt, item.trueText] : [falseExpected, falseAlt, item.falseText];
 
         if (matchBranch(argTrue, expectedInTrue[0], expectedInTrue[1])) itemScore += 1;
         else errs.push(`hibás vagy hiányzó igaz ág („${expectedInTrue[2]}”)`);
