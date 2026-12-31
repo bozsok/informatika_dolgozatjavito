@@ -8,6 +8,7 @@ const { evaluateWorkbook } = require('./src/evaluator/engine');
 const { evaluateWordDocument } = require('./src/evaluator/wordEngine');
 const { evaluateTxtDocument } = require('./src/evaluator/txtEngine');
 const { evaluatePptxDocument } = require('./src/evaluator/pptxEngine');
+const { renderPptxSlidePreviews, PREVIEW_PENDING_NOTICE } = require('./src/evaluator/pptxPreview');
 const { evaluateZipFolderSubmission } = require('./src/evaluator/zipFolderEngine');
 const { calculateGrade, buildThresholds } = require('./src/evaluator/helpers');
 const { generateStudentHtml } = require('./src/evaluator/reportGenerator');
@@ -21,7 +22,7 @@ async function evaluateByRubric(buffer, filename, studentName, rubric, options =
     return evaluateWordDocument(buffer, filename, studentName, rubric);
   }
   if (ft === 'pptx') {
-    return evaluatePptxDocument(buffer, filename, studentName, rubric);
+    return evaluatePptxDocument(buffer, filename, studentName, rubric, options);
   }
   if (ft === 'zip') {
     return evaluateZipFolderSubmission(buffer, filename, studentName, rubric);
@@ -455,9 +456,17 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', enforceTotalUpload
     }
 
     const canonicalName = rosterStudent.name || studentName;
-    const rawEval = await evaluateByRubric(req.file.buffer, decodedName, canonicalName, rubric, {
-      sheetName: sheetName || undefined,
-    });
+    const isPptxRubric = (rubric.fileType || '').toLowerCase() === 'pptx';
+    const previewDisabledByEnv = process.env.SKIP_PPTX_PREVIEW === '1';
+    const evalOpts = isPptxRubric
+      ? { skipPreview: true, silentSkip: !previewDisabledByEnv }
+      : { sheetName: sheetName || undefined };
+    const rawEval = await evaluateByRubric(req.file.buffer, decodedName, canonicalName, rubric, evalOpts);
+    const shouldGenerateBgPreview = isPptxRubric && !previewDisabledByEnv && Number(rawEval.slideCount) > 0;
+    if (shouldGenerateBgPreview) {
+      rawEval.slidePreviewPending = true;
+      rawEval.slidePreviewNotice = PREVIEW_PENDING_NOTICE;
+    }
     rawEval.studentId = studentId;
     rawEval.classId = classId;
     rawEval.schoolYear = existingSession.schoolYear;
@@ -465,6 +474,39 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', enforceTotalUpload
 
     const updatedSession = sessionStore.setStudentEvaluation(classId, rubricId, studentId, evaluation, schoolYear);
     res.json({ evaluation, session: updatedSession });
+
+    // 5-I01: A PowerPoint dia-előnézet a pontozás és mentés után, a háttérben készül el, nem blokkolja a mentést
+    if (shouldGenerateBgPreview) {
+      const bgBuffer = Buffer.from(req.file.buffer);
+      const bgEvaluatedAt = evaluation.evaluatedAt;
+      const bgSlideCount = evaluation.slideCount;
+      const bgSchoolYear = existingSession.schoolYear;
+      renderPptxSlidePreviews(bgBuffer, { expectedSlideCount: bgSlideCount })
+        .then((prev) => {
+          sessionStore.updateStudentSlidePreviews(
+            classId,
+            rubricId,
+            studentId,
+            bgEvaluatedAt,
+            {
+              slidePreviews: prev.slides,
+              slidePreviewNotice: prev.notice,
+              slidePreviewPending: false,
+            },
+            bgSchoolYear
+          );
+        })
+        .catch(() => {
+          sessionStore.updateStudentSlidePreviews(
+            classId,
+            rubricId,
+            studentId,
+            bgEvaluatedAt,
+            { slidePreviews: [], slidePreviewNotice: '', slidePreviewPending: false },
+            bgSchoolYear
+          );
+        });
+    }
   } catch (err) {
     if (err && err.code === 'SHEET_SELECTION_REQUIRED') {
       return res.status(422).json({

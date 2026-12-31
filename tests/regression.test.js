@@ -15,6 +15,7 @@ const { calculateGrade, buildThresholds, isPercentFormat, hasTwoDecimals, isDott
 const { evaluateTxtDocument } = require('../src/evaluator/txtEngine');
 const { evaluateWordDocument } = require('../src/evaluator/wordEngine');
 const { evaluatePptxDocument } = require('../src/evaluator/pptxEngine');
+const { renderPptxSlidePreviews } = require('../src/evaluator/pptxPreview');
 const { evaluateZipFolderSubmission } = require('../src/evaluator/zipFolderEngine');
 const { parseDocx } = require('../src/evaluator/wordHelpers');
 const { evaluateWorkbook } = require('../src/evaluator/engine');
@@ -1467,6 +1468,121 @@ async function testGrade5ZipAndPptx() {
     assert(html502.includes('Beküldött diák előnézete') && html502.includes('data:image/jpeg;base64,'), 'HTML-riportba be kell ágyazódnia a diák előnézetének');
   } else {
     assert(typeof ev502Prev.slidePreviewNotice === 'string' && ev502Prev.slidePreviewNotice.length > 0, 'Hiányzó PowerPoint esetén tájékoztató csík szükséges');
+  }
+
+  // 7. 5-I01 / 5-I03 / 5-I07: nem írható temp-mappa, kikapcsolt előnézet figyelmeztető csíkja és forrás-címkék a HTML-riportban
+  const badTmpRes = await renderPptxSlidePreviews(buf502, { tmpBaseDir: 'Z:\\nem_letezo_utvonal_12345_dolgozatjavito' });
+  assert.strictEqual(badTmpRes.available, false, '5-I01: nem írható temp-mappa esetén available = false');
+  assert(Array.isArray(badTmpRes.slides) && badTmpRes.slides.length === 0, '5-I01: nem írható temp-mappa esetén nincs dia-előnézet');
+  assert(typeof badTmpRes.notice === 'string' && badTmpRes.notice.length > 0, '5-I01: nem írható temp-mappa esetén figyelmeztető szöveg szükséges');
+
+  const ev502Skip = await evaluatePptxDocument(buf502, 'Képeket kísérő szövegek.pptx', 'Teszt', r502, { skipPreview: true });
+  assert(typeof ev502Skip.slidePreviewNotice === 'string' && ev502Skip.slidePreviewNotice.length > 0, '5-I01/5-I03: skipPreview esetén slidePreviewNotice jelenjen meg');
+  const html502Skip = generateStudentHtml(ev502Skip);
+  assert(html502Skip.includes('slide-preview-notice'), '5-I03: a HTML-riportban is meg kell jelennie a dia-előnézet figyelmeztető csíkjának');
+  assert(html502Skip.includes('Bemutató:'), '5-I07: PPTX riportban „Bemutató:” címke szerepeljen „Munkalap:” helyett');
+  assert(!html502Skip.includes('Munkalap:'), '5-I07: PPTX riportban ne szerepeljen „Munkalap:” címke');
+
+  const html501Zip = generateStudentHtml(evGoodZip);
+  assert(html501Zip.includes('Leadás:'), '5-I07: ZIP riportban „Leadás:” címke szerepeljen „Munkalap:” helyett');
+  assert(!html501Zip.includes('Munkalap:'), '5-I07: ZIP riportban ne szerepeljen „Munkalap:” címke');
+
+  // 7/b. 5-I03: Részleges dia-előnézetnél (van kép ÉS van notice) mindkettő jelenjen meg a HTML-riportban
+  const evPartialPrev = {
+    ...ev502Skip,
+    slidePreviews: [{ slideNumber: 1, dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' }],
+    slidePreviewNotice: 'Részleges dia-előnézet: az összesen 3 diából 1 jelenik meg (az 1,5 MB-os méretkorlát miatt). A hiányzó diák az eredeti PowerPoint bemutatóban tekinthetők meg.',
+  };
+  const htmlPartialPrev = generateStudentHtml(evPartialPrev);
+  assert(htmlPartialPrev.includes('slide-previews-card'), '5-I03: részleges előnézetnél a galéria meg kell jelenjen');
+  assert(htmlPartialPrev.includes('slide-preview-notice') && htmlPartialPrev.includes('3 diából 1'), '5-I03: részleges előnézetnél a hiányjelzés és darabszám is meg kell jelenjen a HTML-riportban');
+
+  // 7/c. 5-I01: PPTX feltöltés azonnal mentődik az Office előnézet megvárása nélkül, majd utólag frissíthető a galéria
+  const prevClassesForBg = classStore.loadClasses();
+  const bgCls = {
+    id: 'cls_5bg_test',
+    name: '5.bg',
+    students: [{ id: 'stu_5bg_1', name: 'Teszt Háttér' }],
+  };
+  classStore.saveClasses([...prevClassesForBg.filter((c) => c.id !== bgCls.id), bgCls]);
+  const bgServer = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  try {
+    const bgBase = `http://127.0.0.1:${bgServer.address().port}`;
+    const fd = new FormData();
+    fd.append('studentId', 'stu_5bg_1');
+    fd.append('studentName', 'Teszt Háttér');
+    fd.append('schoolYear', '2026-2027');
+    fd.append('file', new Blob([buf502], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), 'Képeket kísérő szövegek.pptx');
+    const t0 = Date.now();
+    const bgRes = await fetch(`${bgBase}/api/sessions/${encodeURIComponent(bgCls.id)}/5_02_ppt_gyakorlat_1/evaluate-student`, {
+      method: 'POST',
+      body: fd,
+    });
+    const elapsedMs = Date.now() - t0;
+    assert.strictEqual(bgRes.status, 200, '5-I01: PPTX feltöltés HTTP 200');
+    const bgData = await bgRes.json();
+    assert.strictEqual(bgData.evaluation.score, 23, '5-I01: azonnali 23/23 pontszám mentve');
+    assert(elapsedMs < 3000, `5-I01: a mentés ne várja meg a PowerPoint COM-ot (eltelt: ${elapsedMs} ms)`);
+    const savedImmediately = sessionStore.loadSession(bgCls.id, '5_02_ppt_gyakorlat_1', '2026-2027');
+    assert(savedImmediately.records['stu_5bg_1'] && savedImmediately.records['stu_5bg_1'].evaluation.score === 23, '5-I01: a pontozás azonnal a munkamenetben van');
+    const revBefore = savedImmediately.records['stu_5bg_1'].revision;
+
+    // Utólagos előnézet-frissítés: megőrzi a revíziót, eltérő evaluatedAt esetén nem ír felül
+    const ignoredUpdate = sessionStore.updateStudentSlidePreviews(
+      bgCls.id, '5_02_ppt_gyakorlat_1', 'stu_5bg_1', '1999-01-01T00:00:00.000Z',
+      { slidePreviews: [], slidePreviewNotice: 'hibás', slidePreviewPending: false }, '2026-2027'
+    );
+    assert.strictEqual(ignoredUpdate, null, '5-I01: eltérő evaluatedAt esetén ne írja felül az újabb értékelést');
+    sessionStore.updateStudentSlidePreviews(
+      bgCls.id, '5_02_ppt_gyakorlat_1', 'stu_5bg_1', bgData.evaluation.evaluatedAt,
+      { slidePreviews: [{ slideNumber: 1, dataUrl: 'data:image/jpeg;base64,/9j/4AAQ' }], slidePreviewNotice: 'Részleges dia-előnézet: az összesen 3 diából 1 jelenik meg.', slidePreviewPending: false },
+      '2026-2027'
+    );
+    const afterBg = sessionStore.loadSession(bgCls.id, '5_02_ppt_gyakorlat_1', '2026-2027');
+    assert.strictEqual(afterBg.records['stu_5bg_1'].revision, revBefore, '5-I01: az utólagos előnézet-frissítés ne okozzon revízió-ütközést');
+    assert.strictEqual(afterBg.records['stu_5bg_1'].evaluation.slidePreviewPending, false, '5-I01: frissítés után slidePreviewPending = false');
+    assert.strictEqual(afterBg.records['stu_5bg_1'].evaluation.slidePreviews.length, 1, '5-I01: utólagos előnézet bekerült a mentésbe');
+  } finally {
+    await new Promise((resolve) => bgServer.close(resolve));
+    classStore.saveClasses(prevClassesForBg);
+  }
+
+  // 8. 5-I04: Meglévő 6–8. évfolyamos osztálylista + mentett munkamenet megőrzése „Csak 5.” KRÉTA-importnál
+  const prevClassesBackup = classStore.loadClasses();
+  try {
+    const legacy6a = {
+      id: 'cls_6a_legacy',
+      name: '6.a',
+      students: [{ id: 'stu_6a_legacy_1', name: 'Teszt Hatodikos' }],
+    };
+    classStore.saveClasses([legacy6a]);
+    sessionStore.setStudentEvaluation(
+      legacy6a.id,
+      '6_01_jegyzettomb',
+      'stu_6a_legacy_1',
+      { rubricId: '6_01_jegyzettomb', rubricTitle: 'Jegyzettömb', score: 17, maxScore: 17, percent: 100, grade: 5, items: [] },
+      '2025/2026'
+    );
+
+    const wbKreta5 = new ExcelJS.Workbook();
+    const wsKreta5 = wbKreta5.addWorksheet('Tanulók');
+    wsKreta5.addRow(['Neve', 'B', 'C', 'D', 'E', 'F', 'Osztály']);
+    wsKreta5.addRow(['KISS ANNA', '', '', '', '', '', '5.a']);
+    wsKreta5.addRow(['NAGY BENCE', '', '', '', '', '', '6.a']);
+    const kretaBuf5 = Buffer.from(await wbKreta5.xlsx.writeBuffer());
+    const imported5 = await classStore.parseKretaExportBuffer(kretaBuf5, '5.');
+    assert.strictEqual(imported5.length, 1, '5-I04: „5.” szűrővel csak az 5.a importálódjon');
+    const preserved68 = classStore.loadClasses().filter((c) => !c.name.toLowerCase().startsWith('5.'));
+    const merged = classStore.saveClasses([...preserved68, ...imported5]);
+    assert(merged.some((c) => c.name === '5.a'), '5-I04: az új 5.a bekerült a névsorba');
+    const kept6a = merged.find((c) => c.id === 'cls_6a_legacy');
+    assert(kept6a && kept6a.students[0].id === 'stu_6a_legacy_1', '5-I04: a régi 6.a osztály és tanulóazonosító változatlan maradt');
+    const keptSession = sessionStore.loadSession('cls_6a_legacy', '6_01_jegyzettomb', '2025/2026');
+    assert(keptSession.records['stu_6a_legacy_1'] && keptSession.records['stu_6a_legacy_1'].evaluation.score === 17, '5-I04: a régi 6.a mentett munkamenet érintetlen maradt');
+  } finally {
+    classStore.saveClasses(prevClassesBackup);
   }
   console.log('PASS [5. évfolyam] ZIP mappa-/fájlkezelés és PowerPoint motorok, előnézetek és negatív próbák rendben.');
 }

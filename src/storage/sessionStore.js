@@ -129,6 +129,21 @@ function setStudentEvaluation(classId, rubricId, studentId, evaluation, schoolYe
   return saveSession(classId, rubricId, session, sy);
 }
 
+function updateStudentSlidePreviews(classId, rubricId, studentId, evaluatedAt, previewPatch, schoolYear) {
+  const sy = resolveSchoolYear(schoolYear);
+  const session = loadSession(classId, rubricId, sy);
+  const rec = session.records[studentId];
+  if (!rec || !rec.evaluation) return null;
+  if (evaluatedAt && rec.evaluation.evaluatedAt !== evaluatedAt) return null;
+  rec.evaluation = {
+    ...rec.evaluation,
+    slidePreviews: Array.isArray(previewPatch.slidePreviews) ? previewPatch.slidePreviews : [],
+    slidePreviewNotice: typeof previewPatch.slidePreviewNotice === 'string' ? previewPatch.slidePreviewNotice : '',
+    slidePreviewPending: Boolean(previewPatch.slidePreviewPending),
+  };
+  return saveSession(classId, rubricId, session, sy);
+}
+
 function removeStudentEvaluation(classId, rubricId, studentId, schoolYear) {
   const sy = resolveSchoolYear(schoolYear);
   const session = loadSession(classId, rubricId, sy);
@@ -142,5 +157,6 @@ module.exports = {
   loadSession,
   saveSession,
   setStudentEvaluation,
+  updateStudentSlidePreviews,
   removeStudentEvaluation,
 };

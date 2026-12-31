@@ -1,5 +1,13 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.4] – 2026-12-31
+
+### 5. évfolyamos audit 4. kör (`5-I01`, `5-I02`, `5-I03`, `5-I04`, `5-I05`, `5-I07`, `5-I08`)
+* **Nem blokkoló PowerPoint előnézet, kényszerített makrótiltás és késői frissítés (`5-I01`)**: a [server.js](server.js) `POST /api/sessions/:classId/:rubricId/evaluate-student` végpontja PPTX feltöltéskor azonnal elvégzi és elmenti a pontozást (`slidePreviewPending: true`), a PowerPoint COM előnézet pedig a háttérben készül el és a [sessionStore.js](src/storage/sessionStore.js) `updateStudentSlidePreviews()` függvényével utólag frissül (a revízió, a kézi pontmódosítások és a megjegyzések megőrzésével). A [pptxPreview.js](src/evaluator/pptxPreview.js) `fs.mkdtempSync` hívása hibakezelt, a PowerShell COM szkript a megnyitás előtt kényszerítetten visszaellenőrzi a makrótiltást (`AutomationSecurity = 3`), a [app.js](public/app.js) részletezője pedig 90 másodpercig (`45 × 2 mp`) automatikusan frissít, valamint manuális **Előnézet frissítése** gombot kínál és ablakbezáráskor leállítja a lekérdezést.
+* **Méretkorlát és részleges dia-előnézet jelzése (`5-I02`, `5-I03`)**: a bemutatónkénti előnézeti keret `1,5 MB` (`MAX_TOTAL_PREVIEW_BYTES`), a párhuzamos várólista korlátja `4` kérés (`MAX_PENDING_QUEUE`). Részleges előnézetnél (méret- vagy diakorlát miatt) a [pptxPreview.js](src/evaluator/pptxPreview.js) pontosan megadja a megjelenített és az elvárt diák számát és a hiány okát; a `.slide-preview-notice` csík kikapcsolt (`SKIP_PPTX_PREVIEW=1`), sikertelen és részleges előnézetnél is megjelenik a tanári részletezőben és a [reportGenerator.js](src/evaluator/reportGenerator.js) HTML-riportjában.
+* **Fájltípus-specifikus forrás-címkék (`5-I07`)**: a tanári részletező és a letöltött tanulói HTML-riport `.pptx` esetén `Bemutató:`, `.zip` esetén `Leadás:`, `.docx`/`.txt` esetén `Dokumentum:`, `.xlsx` esetén `Munkalap:` címkét használ.
+* **Dokumentáció és frissítési útmutató (`5-I04`, `5-I05`, `5-I08`)**: a [README.md](README.md) frissült az 5–8. évfolyamra (16 dolgozat, 5 fájltípus), a 6–8-as telepítésről való `Csak 5.` KRÉTA-import frissítési útra, az `5/01` ZIP leadásra, a PowerPoint COM előnézetre és az adatkezelési tudnivalókra. Mind a **17 regressziós tesztcsoport** (`npm test`) és mind a 16 etalon sikeres.
+
 ## [2.5.3] – 2026-12-31
 
 ### 5. évfolyamos audit 3. kör (`5-Z04`–`5-Z06`, `5-P03`, `5-P04`, `5-P07`, `5-P08`)

@@ -681,8 +681,70 @@ function renderModalSaveBar() {
   }
 }
 
+let slidePreviewPollTimer = null;
+
+function stopSlidePreviewPolling() {
+  if (slidePreviewPollTimer) {
+    clearTimeout(slidePreviewPollTimer);
+    slidePreviewPollTimer = null;
+  }
+}
+
+async function fetchPendingSlidePreviewOnce(classId, rubricId, schoolYear, studentId) {
+  if (
+    els.modal.classList.contains('hidden') ||
+    state.activeStudentId !== studentId ||
+    state.selectedClassId !== classId ||
+    state.selectedRubricId !== rubricId ||
+    state.selectedSchoolYear !== schoolYear
+  ) {
+    return true;
+  }
+  try {
+    const syParam = schoolYear ? `?schoolYear=${encodeURIComponent(schoolYear)}` : '';
+    const res = await fetch(`/api/sessions/${encodeURIComponent(classId)}/${encodeURIComponent(rubricId)}${syParam}`);
+    const data = await res.json().catch(() => ({}));
+    if (
+      els.modal.classList.contains('hidden') ||
+      state.activeStudentId !== studentId ||
+      state.selectedClassId !== classId ||
+      state.selectedRubricId !== rubricId ||
+      state.selectedSchoolYear !== schoolYear
+    ) {
+      return true;
+    }
+    const remoteEv = data?.session?.records?.[studentId]?.evaluation;
+    const localRec = state.sessionRecords[studentId];
+    if (remoteEv && localRec && localRec.evaluation && remoteEv.evaluatedAt === localRec.evaluation.evaluatedAt) {
+      if (!remoteEv.slidePreviewPending) {
+        localRec.evaluation.slidePreviews = Array.isArray(remoteEv.slidePreviews) ? remoteEv.slidePreviews : [];
+        localRec.evaluation.slidePreviewNotice = remoteEv.slidePreviewNotice || '';
+        localRec.evaluation.slidePreviewPending = false;
+        renderModalContent();
+        return true;
+      }
+    }
+  } catch {
+    // hálózati hiba esetén következő körben újra próbáljuk
+  }
+  return false;
+}
+
+function scheduleSlidePreviewPoll(classId, rubricId, schoolYear, studentId, remainingTries = 45) {
+  stopSlidePreviewPolling();
+  if (remainingTries <= 0) return;
+  slidePreviewPollTimer = setTimeout(async () => {
+    slidePreviewPollTimer = null;
+    const done = await fetchPendingSlidePreviewOnce(classId, rubricId, schoolYear, studentId);
+    if (!done) {
+      scheduleSlidePreviewPoll(classId, rubricId, schoolYear, studentId, remainingTries - 1);
+    }
+  }, 2000);
+}
+
 // --- Részletes nézet + kézi felülbírálás ---
 function openDetailModal(studentId) {
+  stopSlidePreviewPolling();
   state.activeStudentId = studentId;
   state.modalFilter = 'all';
   modalSaveQueued = false;
@@ -697,6 +759,9 @@ function openDetailModal(studentId) {
   });
   renderModalContent();
   els.modal.classList.remove('hidden');
+  if (rec?.evaluation?.slidePreviewPending && state.selectedClassId && state.selectedRubricId) {
+    scheduleSlidePreviewPoll(state.selectedClassId, state.selectedRubricId, state.selectedSchoolYear, studentId);
+  }
 }
 
 let modalSaveInFlight = false;
@@ -799,19 +864,55 @@ function renderModalScoreSummary(ev) {
   `;
 }
 
+function getSourceKindLabel(ev) {
+  const fn = String(ev?.filename || '').toLowerCase();
+  if (fn.endsWith('.pptx')) return 'Bemutató';
+  if (fn.endsWith('.zip')) return 'Leadás';
+  if (fn.endsWith('.docx') || fn.endsWith('.txt')) return 'Dokumentum';
+  return 'Munkalap';
+}
+
 function renderModalContent() {
   const ev = state.sessionRecords[state.activeStudentId]?.evaluation;
   if (!ev) return;
 
   els.modalStudentName.textContent = ev.studentName;
-  els.modalSubtitle.textContent = `${ev.rubricTitle} · Fájl: ${ev.filename} · Munkalap: ${ev.sheetName}`;
+  els.modalSubtitle.textContent = `${ev.rubricTitle} · Fájl: ${ev.filename} · ${getSourceKindLabel(ev)}: ${ev.sheetName}`;
   renderModalScoreSummary(ev);
 
   els.modalBody.innerHTML = '';
-  if (ev.slidePreviewNotice && (!Array.isArray(ev.slidePreviews) || ev.slidePreviews.length === 0)) {
+  if (ev.slidePreviewNotice) {
     const noticeBox = document.createElement('div');
     noticeBox.className = 'slide-preview-notice';
-    noticeBox.textContent = ev.slidePreviewNotice;
+    const textSpan = document.createElement('span');
+    textSpan.textContent = ev.slidePreviewNotice;
+    noticeBox.appendChild(textSpan);
+    if (ev.slidePreviewPending && state.selectedClassId && state.selectedRubricId) {
+      const refreshBtn = document.createElement('button');
+      refreshBtn.type = 'button';
+      refreshBtn.className = 'btn btn-secondary btn-sm btn-refresh-slide-preview';
+      refreshBtn.style.marginLeft = '10px';
+      refreshBtn.textContent = 'Előnézet frissítése';
+      refreshBtn.addEventListener('click', async () => {
+        refreshBtn.disabled = true;
+        const done = await fetchPendingSlidePreviewOnce(
+          state.selectedClassId,
+          state.selectedRubricId,
+          state.selectedSchoolYear,
+          state.activeStudentId
+        );
+        if (!done) {
+          refreshBtn.disabled = false;
+          scheduleSlidePreviewPoll(
+            state.selectedClassId,
+            state.selectedRubricId,
+            state.selectedSchoolYear,
+            state.activeStudentId
+          );
+        }
+      });
+      noticeBox.appendChild(refreshBtn);
+    }
     els.modalBody.appendChild(noticeBox);
   }
   if (Array.isArray(ev.slidePreviews) && ev.slidePreviews.length > 0) {
@@ -1881,9 +1982,15 @@ els.kretaFileInput.addEventListener('change', async (e) => {
 });
 
 // Detail modal bezárás és szűrő
-els.modalClose.addEventListener('click', () => els.modal.classList.add('hidden'));
+els.modalClose.addEventListener('click', () => {
+  stopSlidePreviewPolling();
+  els.modal.classList.add('hidden');
+});
 els.modal.addEventListener('click', (e) => {
-  if (e.target === els.modal) els.modal.classList.add('hidden');
+  if (e.target === els.modal) {
+    stopSlidePreviewPolling();
+    els.modal.classList.add('hidden');
+  }
 });
 
 els.modal.querySelectorAll('.filter-chip').forEach((chip) => {

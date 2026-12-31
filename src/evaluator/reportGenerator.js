@@ -40,6 +40,14 @@ function generateStudentHtml(evaluation) {
     minute: '2-digit',
   });
 
+  const fnLower = String(evaluation.filename || '').toLowerCase();
+  const sourceKindLabel = fnLower.endsWith('.pptx')
+    ? 'Bemutató'
+    : fnLower.endsWith('.zip')
+      ? 'Leadás'
+      : (fnLower.endsWith('.docx') || fnLower.endsWith('.txt'))
+        ? 'Dokumentum'
+        : 'Munkalap';
   const okCount = evaluation.items.filter((i) => i.score >= i.max).length;
   const partialCount = evaluation.items.filter((i) => i.score > 0 && i.score < i.max).length;
   const failCount = evaluation.items.filter((i) => i.score <= 0).length;
@@ -493,6 +501,15 @@ function generateStudentHtml(evaluation) {
       padding: 16px 20px;
       margin-bottom: 18px;
     }
+    .slide-preview-notice {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e40af;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+    }
     .slide-previews-card h2 {
       margin: 0 0 12px;
       font-size: 16px;
@@ -605,7 +622,7 @@ function generateStudentHtml(evaluation) {
           <h1>${escapeHtml(evaluation.studentName)}</h1>
           <div class="meta">
             <span>Fájl: <strong>${escapeHtml(evaluation.filename)}</strong></span>
-            <span>Munkalap: <strong>${escapeHtml(evaluation.sheetName)}</strong></span>
+            <span>${sourceKindLabel}: <strong>${escapeHtml(evaluation.sheetName)}</strong></span>
             <span>Értékelve: ${escapeHtml(dateStr)}</span>
           </div>
         </div>
@@ -639,6 +656,9 @@ function generateStudentHtml(evaluation) {
         ${evaluation.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}
       </ul>
     </section>` : ''}
+
+    ${evaluation.slidePreviewNotice ? `
+    <section class="slide-preview-notice">${escapeHtml(evaluation.slidePreviewNotice)}</section>` : ''}
 
     ${Array.isArray(evaluation.slidePreviews) && evaluation.slidePreviews.length > 0 ? `
     <section class="slide-previews-card">

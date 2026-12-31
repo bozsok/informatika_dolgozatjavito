@@ -661,7 +661,7 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
   const pendingReviewCount = items.filter((it) => it.needsReview && it.reviewStatus === 'pending').length;
   const { percent, grade } = h.calculateGrade(totalScore, totalMax);
   const previewResult = doc.slideCount > 0
-    ? await renderPptxSlidePreviews(buffer, options)
+    ? await renderPptxSlidePreviews(buffer, { ...options, expectedSlideCount: doc.slideCount })
     : { available: false, slides: [], notice: '' };
 
   return {
@@ -671,6 +671,7 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
     studentName: studentName || filename.replace(/\.pptx$/i, ''),
     filename,
     sheetName: `PowerPoint bemutató (${doc.slideCount} dia)`,
+    slideCount: doc.slideCount,
     evaluatedAt: new Date().toISOString(),
     score: totalScore,
     maxScore: totalMax,
