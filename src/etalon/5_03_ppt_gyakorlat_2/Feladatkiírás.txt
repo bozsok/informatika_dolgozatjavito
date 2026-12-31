@@ -1,16 +1,16 @@
 1. Készíts egy öt diából álló bemutatót!
 2. Az első dia Címdia lesz, a címe legyen: Gyakorlati feladat, alcím legyen: Készítette: [sajátneved].
-3. Mentsd el a most készült bemutatódat: Mentés gomb -> Tallózás gomb -> TANULÓ meghajtó -> OSZTÁLYOD mappa -> SAJÁT mappa.
+3. Mentsd el a most készült bemutatódat „Gyakorlati feladat.pptx” néven: Mentés gomb -> Tallózás gomb -> TANULÓ meghajtó -> OSZTÁLYOD mappa -> SAJÁT mappa!
 4. Készítsd el a második-harmadik-negyedik-ötödik diát, amely üres dia legyen!
 5. A második diára szúrd be a forgalom nevű képet (forgalom.jpg), a képet megtalálod a TANULÓ/#5. osztály - PowerPoint mappában!
 6. A képet nagyítsd meg annyira, hogy teljesen befedje a diát, ne legyen üres fehér csík a két szélén!
-7. Ha kész, akkor szúrj be egy szövegdobozt! Gépeld bele: Utcai forgalom a naplementében.
+7. Ha kész, akkor szúrj be egy szövegdobozt! Gépeld bele: „Utcai forgalom a naplementében” (záró ponttal vagy nélküle egyaránt elfogadott).
 8. A szövegdoboz betűtípusa legyen: Arial Black, a betűmérete: 20pt és a betűszíne: fehér!
 9. Állíts be a szövegnek fekete színű hátteret és 50% áttetszőséget!
 10. Igazítsd a szövegdobozt a dia bal felső sarkához!
-11. A harmadik diára ismét szúrj be egy képet (forgalom 2.jpg), de az internetről keress egyet! A kereső kifejezése legyen: forgalom!
+11. A harmadik diára ismét szúrj be egy képet: használd a mellékelt forgalom 2.jpg fájlt, vagy keress egy forgalom témájú képet az internetről (keresőkifejezés: forgalom)!
 12. A beillesztett képet nagyítsd itt is annyira nagyra, hogy lefedje teljesen a fehér diádat!
-13. Az előző diáról másold át a feliratot, cseréld ki benne a szöveget erre: Utcakép egy forgalmas helyen!
+13. Az előző diáról másold át a feliratot, cseréld ki benne a szöveget erre: „Utcakép egy forgalmas helyen” (záró felkiáltójellel vagy nélküle egyaránt elfogadott)!
 14. Helyezd a feliratot egy jól látható helyre! Ha kell, változtass a felírat betűszínén vagy háttérszínén is!
 15. A negyedik diára rajzold meg a mellékelt alakzatot (Audi.jpg), amely egy Audi jelet és egy feliratot ábrázol!
 16. A logó négy szabályos körből álljon, amelyeknek NINCS kitöltőszínük!

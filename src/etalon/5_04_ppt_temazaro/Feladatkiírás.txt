@@ -1,4 +1,4 @@
-1. Készíts egy négy diából álló bemutatót!
+1. Készíts egy négy diából álló bemutatót, és mentsd el „A szabadság madarai.pptx” néven a saját mappádba!
 2. Az első dia Címdia lesz, címe legyen: A szabadság madarai, alcím legyen: Készítette: [sajátneved]!
 3. A cím betűtípusa legyen Bodoni MT Black, betűmérete 66pt!
 4. Állíts be a címnek halványzöld hátteret!

@@ -62,8 +62,16 @@ async function parseZipSubmission(buffer, anchorDir = 'Informatika') {
   const zip = await JSZip.loadAsync(buffer, { decodeFileName: decodeZipFileName });
   const rawDirs = new Set();
   const rawFiles = new Map(); // normalizedPath -> { path, buf, sha1, size }
+  const parseWarnings = [];
 
-  for (const [origName, entry] of Object.entries(zip.files)) {
+  // Determinisztikus sorrend: localeCompare + pontos nyers kódpont-összehasonlítás (NFC/NFD duplikátumoknál is sorrendfüggetlen!)
+  const sortedEntries = Object.entries(zip.files).sort((a, b) => {
+    const cmp = a[0].localeCompare(b[0], 'hu');
+    if (cmp !== 0) return cmp;
+    return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+  });
+
+  for (const [origName, entry] of sortedEntries) {
     const clean = normalizeRelPath(origName);
     if (!clean || clean.startsWith('__MACOSX')) continue;
     if (entry.dir) {
@@ -71,7 +79,16 @@ async function parseZipSubmission(buffer, anchorDir = 'Informatika') {
     } else {
       const buf = await entry.async('nodebuffer');
       const sha1 = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12);
-      rawFiles.set(clean, { path: clean, buf, sha1, size: buf.length });
+      if (rawFiles.has(clean)) {
+        parseWarnings.push(`Névütközés a ZIP csomagban (azonos normalizált útvonal, pl. NFC/NFD duplikátum): „${clean}”.`);
+        // Determinisztikus felülírás-szabály: nem bejegyzéssorrend, hanem nyers név + sha1 alapján
+        const prev = rawFiles.get(clean);
+        if (origName < prev.origName || (origName === prev.origName && sha1 < prev.sha1)) {
+          rawFiles.set(clean, { path: clean, origName, buf, sha1, size: buf.length });
+        }
+      } else {
+        rawFiles.set(clean, { path: clean, origName, buf, sha1, size: buf.length });
+      }
       // Szülőmappák automatikus rögzítése is
       const parts = clean.split('/');
       for (let i = 1; i < parts.length; i++) {
@@ -80,37 +97,74 @@ async function parseZipSubmission(buffer, anchorDir = 'Informatika') {
     }
   }
 
-  // Ha az anchorDir egyetlen közös külső mappában van (pl. "Sajátmappa/Informatika"), lehántjuk a külső előtagot
+  // 5-Z05: Egyértelmű közös dolgozati gyökér kiválasztása (determinisztikusan, többértelműség-figyelmeztetéssel)
   const anchorLower = anchorDir.toLowerCase();
+  const sortedDirs = Array.from(rawDirs).sort((a, b) => a.localeCompare(b, 'hu'));
+  const anchorCandidates = sortedDirs.filter((d) => {
+    const dl = d.toLowerCase();
+    return dl === anchorLower || dl.endsWith(`/${anchorLower}`);
+  });
+
   let stripPrefix = '';
-  const hasRootAnchor = Array.from(rawDirs).some((d) => d.toLowerCase() === anchorLower);
-  if (!hasRootAnchor) {
-    const match = Array.from(rawDirs).find((d) => d.toLowerCase().endsWith(`/${anchorLower}`));
-    if (match) {
-      stripPrefix = match.slice(0, match.length - anchorDir.length);
+  let hasRootAnchor = false;
+  if (anchorCandidates.length > 0) {
+    const scoreCandidate = (cand) => {
+      const prefix = cand.length === anchorDir.length ? '' : cand.slice(0, cand.length - anchorDir.length);
+      const siblingCheck = (name) => sortedDirs.some((d) => d.toLowerCase() === `${prefix}${name}`.toLowerCase());
+      let s = 0;
+      if (siblingCheck('billentyűzet')) s += 2;
+      if (siblingCheck('egér')) s += 2;
+      if (prefix === '') s += 1;
+      return { cand, prefix, score: s, depth: cand.split('/').length };
+    };
+    const ranked = anchorCandidates
+      .map(scoreCandidate)
+      .sort((a, b) => b.score - a.score || a.depth - b.depth || a.cand.localeCompare(b.cand, 'hu'));
+    stripPrefix = ranked[0].prefix;
+    hasRootAnchor = stripPrefix === '';
+    if (anchorCandidates.length > 1) {
+      parseWarnings.push(
+        `A ZIP csomagban több „${anchorDir}” mappa is szerepel (${anchorCandidates.join(', ')}); az értékelés a(z) „${ranked[0].cand}” gyökér alapján készült.`
+      );
     }
   }
 
   const dirs = new Map(); // lowerPath -> originalPath
   const files = new Map(); // lowerPath -> { path, buf, sha1, size }
+  const lowerPrefix = stripPrefix.toLowerCase();
 
-  const strip = (p) => {
-    if (stripPrefix && p.startsWith(stripPrefix)) {
+  // Ha külső burkolómappát hántunk le (stripPrefix !== ''), kizárólag az adott gyökér alatti elemeket vesszük fel (idegen ág nem olvad bele)
+  const extractRel = (p) => {
+    if (!stripPrefix) return p;
+    if (p.toLowerCase().startsWith(lowerPrefix)) {
       return normalizeRelPath(p.slice(stripPrefix.length));
     }
-    return p;
+    return '';
   };
 
-  for (const d of rawDirs) {
-    const rel = strip(d);
-    if (rel) dirs.set(rel.toLowerCase(), rel);
+  for (const d of sortedDirs) {
+    const rel = extractRel(d);
+    if (!rel) continue;
+    const key = rel.toLowerCase();
+    if (dirs.has(key) && dirs.get(key) !== rel) {
+      parseWarnings.push(`Kis-/nagybetűs mappaütközés a csomagban: „${dirs.get(key)}” és „${rel}”.`);
+    } else {
+      dirs.set(key, rel);
+    }
   }
-  for (const [, fObj] of rawFiles.entries()) {
-    const rel = strip(fObj.path);
-    if (rel) files.set(rel.toLowerCase(), { ...fObj, path: rel });
+  const sortedFileEntries = Array.from(rawFiles.entries()).sort((a, b) => a[0].localeCompare(b[0], 'hu'));
+  for (const [, fObj] of sortedFileEntries) {
+    const rel = extractRel(fObj.path);
+    if (!rel) continue;
+    const key = rel.toLowerCase();
+    if (files.has(key) && files.get(key).path !== rel) {
+      parseWarnings.push(`Kis-/nagybetűs fájlnév-ütközés a csomagban: „${files.get(key).path}” és „${rel}”.`);
+    } else {
+      files.set(key, { ...fObj, path: rel });
+    }
   }
 
-  return { dirs, files };
+  return { dirs, files, warnings: parseWarnings, hasRootAnchor };
 }
 
 function findDir(submission, relPath) {
@@ -1049,10 +1103,10 @@ function evaluateZipCheck(check, ctx) {
         max,
         status: ok ? 'ok' : 'fail',
         detail: ok
-          ? `Az áthelyezés (kivágás) rendben: „${newLoc.path}” a célmappában van, a forráshelyről eltűnt.`
+          ? `Végállapot rendben: „${newLoc.path}” a célmappában szerepel, a forráshelyen („${check.fromPath}”) nem található.`
           : !newLoc
             ? `Hiányzik a(z) „${check.toPath}” fájl a célmappából.`
-            : `A fájl még mindig ott van az eredeti helyen („${check.fromPath}”) – kivágás/áthelyezés helyett másolás történt.`,
+            : `A fájl még mindig szerepel a forráshelyen („${check.fromPath}”) – kivágás/áthelyezés helyett másolás történt.`,
         ...preview,
       };
     }
@@ -1091,7 +1145,7 @@ function evaluateZipCheck(check, ctx) {
         max,
         status: ok ? 'ok' : 'fail',
         detail: ok
-          ? `A(z) „${check.path}” fájl sikeresen törölve lett.`
+          ? `Végállapot rendben: a(z) „${check.path}” fájl nem szerepel a mappában.`
           : `A(z) „${stillThere.path}” fájl még mindig megtalálható (nem lett törölve).`,
       };
     }
@@ -1148,6 +1202,13 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
   const pendingReviewCount = items.filter((it) => it.needsReview && it.reviewStatus === 'pending').length;
   const { percent, grade } = h.calculateGrade(totalScore, totalMax);
 
+  const warnings = [...(submission.warnings || [])];
+  if (pendingReviewCount > 0) {
+    warnings.unshift(
+      `Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`
+    );
+  }
+
   return {
     rubricId: rubric.id,
     rubricVersion: rubric.rubricVersion || '2026.2',
@@ -1163,9 +1224,7 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
     isProvisional: pendingReviewCount > 0,
     pendingReviewCount,
     thresholds: h.buildThresholds(totalMax),
-    warnings: pendingReviewCount > 0
-      ? [`Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`]
-      : [],
+    warnings,
     items,
   };
 }

@@ -1,6 +1,6 @@
 {
   "id": "5_02_ppt_gyakorlat_1",
-  "rubricVersion": "2026.4",
+  "rubricVersion": "2026.5",
   "gradeLevel": 5,
   "subject": "PowerPoint",
   "fileType": "pptx",
@@ -83,7 +83,7 @@
       "id": 11,
       "title": "2. dia felirat szövege: Utcai forgalom a naplementében",
       "checks": [
-        { "type": "pptx_text_shape", "label": "2. dia felirat pontos szövege", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "exactText", "value": "Utcai forgalom a naplementében", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "2. dia felirat pontos szövege", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "exactText", "value": "Utcai forgalom a naplementében", "allowedTrailingPunct": ".", "points": 1 }] }
       ]
     },
     {
@@ -132,7 +132,7 @@
       "id": 18,
       "title": "3. dia: kép beszúrása",
       "checks": [
-        { "type": "pptx_image", "label": "3. dia: kép beszúrása", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+        { "type": "pptx_image", "label": "3. dia: kép beszúrása", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "exists", "preferredSha1": ["4cd5f22fa44a"], "points": 1 }] }
       ]
     },
     {
@@ -146,7 +146,7 @@
       "id": 20,
       "title": "3. dia felirat szövege: Utcakép egy forgalmas helyen",
       "checks": [
-        { "type": "pptx_text_shape", "label": "3. dia felirat pontos szövege", "slideIndex": 2, "containsText": "Utcakép", "parts": [{ "kind": "exactText", "value": "Utcakép egy forgalmas helyen", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "3. dia felirat pontos szövege", "slideIndex": 2, "containsText": "Utcakép", "parts": [{ "kind": "exactText", "value": "Utcakép egy forgalmas helyen", "allowedTrailingPunct": "!", "points": 1 }] }
       ]
     },
     {

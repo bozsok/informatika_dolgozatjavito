@@ -3,7 +3,59 @@ const ph = require('./pptxHelpers');
 const { renderPptxSlidePreviews } = require('./pptxPreview');
 
 function normText(s) {
-  return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function stripTrailingPunct(s, allowedChars = null) {
+  const n = normText(s);
+  if (typeof allowedChars === 'string' && allowedChars.length > 0) {
+    const escaped = allowedChars.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return n.replace(new RegExp(`[${escaped}]$`), '').trim();
+  }
+  return n.replace(/[.!]$/, '').trim();
+}
+
+function levenshtein(a, b) {
+  const s = String(a || '');
+  const t = String(b || '');
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  const dp = Array.from({ length: t.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= s.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= t.length; j++) {
+      const temp = dp[j];
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[t.length];
+}
+
+function studentNameMatchesSubtitle(rosterName, subtitleName) {
+  const rn = h.stripAccents(String(rosterName || '')).replace(/[^a-z0-9\s]/g, ' ').trim();
+  const sn = h.stripAccents(String(subtitleName || '')).replace(/[^a-z0-9\s]/g, ' ').trim();
+  const rTokens = rn.split(/\s+/).filter((w) => w.length >= 2);
+  // Ha nincs legalább 2 szavas valós névsori név (pl. 'Teszt' vagy önálló fájl), nem kényszerítünk névsor-egyezést
+  if (rTokens.length < 2) return true;
+  const sTokens = sn.split(/\s+/).filter((w) => w.length >= 2);
+  if (sTokens.length === 0) return false;
+  // 5-P04: Ha a készítőnév 2+ szavas (pl. Kovács Tamás vs. Kovács Virág), legalább 2 különböző névelemnek kell egyeznie!
+  const tokenMatches = (st, rt) => st === rt || (rt.length >= 4 && st.length >= 4 && levenshtein(rt, st) <= 1);
+  const usedRosterIdx = new Set();
+  let matchedCount = 0;
+  for (const st of sTokens) {
+    const idx = rTokens.findIndex((rt, i) => !usedRosterIdx.has(i) && tokenMatches(st, rt));
+    if (idx !== -1) {
+      usedRosterIdx.add(idx);
+      matchedCount += 1;
+    }
+  }
+  const requiredMatches = Math.min(2, rTokens.length, sTokens.length);
+  return matchedCount >= requiredMatches;
 }
 
 function getExpectedPptxMax(check) {
@@ -50,14 +102,20 @@ function evaluatePptxCheck(check, ctx) {
 
   switch (check.type) {
     case 'filename_exact': {
-      const base = filename.replace(/\.pptx$/i, '').trim();
+      const base = filename.replace(/\.pptx$/i, '').normalize('NFC').trim();
       const accepted = Array.isArray(check.accepted) ? check.accepted : [check.expected];
-      if (accepted.some((a) => base.toLowerCase() === a.trim().toLowerCase())) {
+      if (accepted.some((a) => normText(base) === normText(a))) {
         return { label: check.label, score: max, max, status: 'ok', detail: `Helyes fájlnév: „${filename}”.` };
       }
-      if (accepted.some((a) => h.stripAccents(base) === h.stripAccents(a) || h.stripAccents(base).includes(h.stripAccents(a)))) {
+      // 5-P08: Részpont kizárólag ékezethiba vagy legfeljebb 2 karakteres elírás (Levenshtein <= 2) esetén
+      const baseAscii = h.stripAccents(base);
+      const minorTypo = accepted.some((a) => {
+        const expAscii = h.stripAccents(a);
+        return baseAscii === expAscii || levenshtein(baseAscii, expAscii) <= 2;
+      });
+      if (minorTypo) {
         const partial = Math.max(1, Math.floor(max / 2));
-        return { label: check.label, score: partial, max, status: 'partial', detail: `Apró eltérés vagy ékezethiba a fájlnévben („${filename}”). Elvárt: „${accepted[0]}.pptx”.` };
+        return { label: check.label, score: partial, max, status: 'partial', detail: `Apró elírás vagy ékezethiba a fájlnévben („${filename}”). Elvárt: „${accepted[0]}.pptx”.` };
       }
       return { label: check.label, score: 0, max, status: 'fail', detail: `Eltérő fájlnév: „${filename}”. Elvárt: „${accepted[0]}.pptx”.` };
     }
@@ -135,11 +193,15 @@ function evaluatePptxCheck(check, ctx) {
       }
 
       let score = 0;
+      let needsReview = false;
+      let reviewNote = '';
       const errs = [];
       for (const part of parts) {
         const pts = part.points || 1;
         if (part.kind === 'exactText') {
-          const ok = normText(shape.text) === normText(part.value);
+          const ok = part.allowedTrailingPunct || part.allowTrailingPunct
+            ? stripTrailingPunct(shape.text, part.allowedTrailingPunct) === stripTrailingPunct(part.value, part.allowedTrailingPunct)
+            : normText(shape.text) === normText(part.value);
           if (ok) score += pts;
           else errs.push(`eltérő szöveg („${shape.text.slice(0, 50)}”)`);
         } else if (part.kind === 'containsText') {
@@ -150,9 +212,18 @@ function evaluatePptxCheck(check, ctx) {
           const t = shape.text.trim();
           const escaped = String(part.prefix || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:$/, '\\s*:');
           const m = t.match(new RegExp(`^${escaped}\\s*(.+)$`, 'i'));
-          const ok = Boolean(m && m[1].trim().length >= 2);
-          if (ok) score += pts;
-          else errs.push(`hiányzik a „${part.prefix} [saját név]” alcím (talált: „${t}”)`);
+          const rest = m ? m[1].trim() : '';
+          const ok = Boolean(rest.length >= 2);
+          if (ok) {
+            score += pts;
+            // 5-P04: Ha hiteles névsori névtől teljesen eltér az alcímben lévő név, tanári jóváhagyásra jelöljük
+            if (ctx.studentName && !studentNameMatchesSubtitle(ctx.studentName, rest)) {
+              needsReview = true;
+              reviewNote = `Az alcímben szereplő név („${rest}”) eltér a névsori névtől („${ctx.studentName}”) – előzetes pont, tanári ellenőrzésre vár.`;
+            }
+          } else {
+            errs.push(`hiányzik a „${part.prefix} [saját név]” alcím (talált: „${t}”)`);
+          }
         } else if (part.kind === 'font') {
           const ok = shape.fonts.some((f) => f.toLowerCase() === part.value.toLowerCase());
           if (ok) score += pts;
@@ -213,7 +284,10 @@ function evaluatePptxCheck(check, ctx) {
         score,
         max,
         status,
-        detail: status === 'ok' ? `${check.label}: rendben.` : errs.join('; ') + '.',
+        ...(needsReview ? { needsReview: true, reviewStatus: 'pending' } : {}),
+        detail: status === 'ok'
+          ? (reviewNote || `${check.label}: rendben.`)
+          : errs.join('; ') + '.',
       };
     }
 
@@ -251,6 +325,12 @@ function evaluatePptxCheck(check, ctx) {
             } else {
               errs.push('nem a diához előírt forráskép szerepel (felcserélt, idegen vagy egyszínű kép)');
             }
+          } else if (part.preferredSha1) {
+            // 5-P07: Választható internetes kép esetén a mellékelt kép automatikusan végleges, idegen képnél tanári téma-ellenőrzés
+            const pref = Array.isArray(part.preferredSha1) ? part.preferredSha1 : [part.preferredSha1];
+            const isPreferred = pref.some((sh) => pic.mediaHashes.includes(sh));
+            score += pts;
+            if (!isPreferred) needsReview = true;
           } else {
             score += pts;
           }
@@ -288,7 +368,7 @@ function evaluatePptxCheck(check, ctx) {
         ...(needsReview ? { needsReview: true, reviewStatus: 'pending' } : {}),
         detail: status === 'ok'
           ? (needsReview
-              ? `${check.label}: méret alapján egyezik (módosított kép) – előzetes pont, tanári ellenőrzésre vár.`
+              ? `${check.label}: egyedi vagy módosított kép – előzetes pont, tanári tartalmi/téma-ellenőrzésre vár.`
               : `${check.label}: rendben.`)
           : errs.join('; ') + '.',
       };
@@ -539,7 +619,7 @@ function evaluatePptxCheck(check, ctx) {
 
 async function evaluatePptxDocument(buffer, filename, studentName, rubric, options = {}) {
   const doc = await ph.parsePptx(buffer);
-  const ctx = { doc, filename };
+  const ctx = { doc, filename, studentName };
 
   const items = [];
   let totalScore = 0;
@@ -599,7 +679,7 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
     isProvisional: pendingReviewCount > 0,
     pendingReviewCount,
     warnings: pendingReviewCount > 0
-      ? [`Előzetes értékelés: ${pendingReviewCount} módosított kép tartalmi azonossága még tanári jóváhagyásra vár.`]
+      ? [`Előzetes értékelés: ${pendingReviewCount} tétel (módosított kép vagy eltérő készítőnév) még tanári jóváhagyásra vár.`]
       : [],
     thresholds: h.buildThresholds(totalMax),
     slidePreviews: previewResult.slides,

@@ -1,5 +1,13 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.3] – 2026-12-31
+
+### 5. évfolyamos audit 3. kör (`5-Z04`–`5-Z06`, `5-P03`, `5-P04`, `5-P07`, `5-P08`)
+* **ZIP leadási útmutató, determinisztikus gyökér és végállapot-szövegezés (`5-Z04`, `5-Z05`, `5-Z06`)**: az `5/01` [Feladatkiírás.txt](src/etalon/5_01_mappa_fajlkezeles/Feladatkiírás.txt) kiegészült a Windows Intézővel követhető `.zip` csomagolási eljárással és az elfogadott képformátumokkal; a [zipFolderEngine.js](src/evaluator/zipFolderEngine.js) determinisztikus (kódpont-alapú) gyökérválasztást végez, több `Informatika` ág és Unicode NFC/NFD névütközés esetén figyelmeztet, és a fájlműveletek indoklása a tényleges végállapotot közli. A [PONTOZASI_MEGFELELTETES.md](PONTOZASI_MEGFELELTETES.md) elkülöníti a közvetlen végállapotot, a helyettesítő bizonyítékot és az órai megfigyelést.
+* **Feliratok írásjelei és melléklet/internetes kép kezelése (`5-P03`, `5-P07`)**: az `5/02` és `5/03` kiírásokban a feliratok idézőjelben szerepelnek, a 11. pontban egységesült a `forgalom 2.jpg` név; az `exactText` (`allowedTrailingPunct`) a 2. dián a `.`, a 3. dián a `!` záróírásjelet fogadja el; a 3. dián a mellékelt `forgalom 2.jpg` automatikusan végleges `1/1 p`, minden más egyedi/internetes kép előzetes tanári téma-ellenőrzésre (`pending`) kerül.
+* **Tanulónév-egyeztetés és fájlnév-pontosítás (`5-P04`, `5-P08`)**: a `startsWithAndHasName` valós névsori név esetén 2+ szavas készítőnévnél legalább 2 különböző névelem egyezését követeli meg (eltérésnél előzetes tanári ellenőrzés); a `filename_exact` részpontot csak ékezethibára vagy `<= 2` karakteres Levenshtein-elírásra ad; a `Megoldás.pptx` minták letöltéskor az elvárt fájlnéven érkeznek.
+* **Rubrikaverzió (`5/02–5/04`: `2026.5`)**: mindhárom PowerPoint rubrika `2026.5` verzióra emelve; mind a **17 regressziós tesztcsoport** (`npm test`) sikeres.
+
 ## [2.5.2] – 2026-12-31
 
 ### 5. évfolyamos audit 2. kör (`5-F01`–`5-F05`, `5-P01`, `5-P05`, `5-P06`)

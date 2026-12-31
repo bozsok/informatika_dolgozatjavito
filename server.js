@@ -277,7 +277,14 @@ app.get('/api/rubrics/:id/asset/:filename', (req, res) => {
   if (/\.(jpg|jpeg|png|webp|gif)$/i.test(safeName)) {
     return res.sendFile(fullPath);
   }
-  res.download(fullPath, safeName);
+  // 5-P08: Ha a tanár a Megoldás.pptx mintát tölti le, a rubrika elvárt fájlnevén kapja meg
+  let downloadName = safeName;
+  if (/^megold[aá]s\.pptx$/i.test(safeName)) {
+    const rub = getRubricById(req.params.id);
+    const fnCheck = rub && rub.items && rub.items.flatMap((i) => i.checks || []).find((c) => c.type === 'filename_exact' && c.expected);
+    if (fnCheck) downloadName = `${fnCheck.expected}.pptx`;
+  }
+  res.download(fullPath, downloadName);
 });
 
 // --- Osztályok és névsorok ---
@@ -400,7 +407,7 @@ function recomputeEvaluationServerSide(evaluation) {
   if (isProvisional) {
     const isPptxEval = /PowerPoint/i.test(String(evaluation.sheetName || '')) || /\.pptx$/i.test(String(evaluation.filename || ''));
     const provMsg = isPptxEval
-      ? `Előzetes értékelés: ${pendingReviewCount} módosított kép tartalmi azonossága még tanári jóváhagyásra vár.`
+      ? `Előzetes értékelés: ${pendingReviewCount} tétel (módosított kép vagy eltérő készítőnév) még tanári jóváhagyásra vár.`
       : `Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`;
     existingWarnings.unshift(provMsg);
   }

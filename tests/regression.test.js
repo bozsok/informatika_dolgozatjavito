@@ -1117,6 +1117,37 @@ async function testGrade5ZipAndPptx() {
   const evEmptyZip = await evaluateZipFolderSubmission(await zEmpty.generateAsync({ type: 'nodebuffer' }), 'ures.zip', 'Teszt', r501);
   assert.strictEqual(evEmptyZip.score, 0, `Üres/idegen ZIP 0/32 kell legyen (kapott: ${evEmptyZip.score})`);
 
+  // 2/c. 5-Z05: Két különböző burkolómappa (A/Informatika és B/Informatika + B/Billentyűzet) -> determinisztikus választás + figyelmeztetés, idegen ág nem olvad bele
+  const zMultiA = new JSZip();
+  zMultiA.file('A_mappa/Informatika/Operációs rendszer.txt', 'A');
+  zMultiA.file('B_mappa/Informatika/Monitor/Monitor.bmp', tinyBmp);
+  zMultiA.folder('B_mappa/Billentyűzet');
+  zMultiA.folder('B_mappa/Egér');
+  const zMultiB = new JSZip();
+  zMultiB.folder('B_mappa/Egér');
+  zMultiB.folder('B_mappa/Billentyűzet');
+  zMultiB.file('B_mappa/Informatika/Monitor/Monitor.bmp', tinyBmp);
+  zMultiB.file('A_mappa/Informatika/Operációs rendszer.txt', 'A');
+  const evMultiA = await evaluateZipFolderSubmission(await zMultiA.generateAsync({ type: 'nodebuffer' }), 'multi.zip', 'Teszt', r501);
+  const evMultiB = await evaluateZipFolderSubmission(await zMultiB.generateAsync({ type: 'nodebuffer' }), 'multi.zip', 'Teszt', r501);
+  assert.strictEqual(evMultiA.score, evMultiB.score, '5-Z05: ZIP bejegyzéssorrendtől független determinisztikus pontszám');
+  assert(evMultiA.warnings.some((w) => w.includes('több „Informatika”')), '5-Z05: több gyökér figyelmeztetése');
+  assert.strictEqual(evMultiA.items.find((i) => i.id === 2).score, 0, '5-Z05: idegen burkolómappa (A_mappa) fájlja nem olvad bele a kiválasztott B_mappa gyökérbe');
+
+  // 5-Z05 NFC/NFD névütközés fordított bejegyzéssorrendben: azonos pontszám + ütközésfigyelmeztetés
+  const nfcPath = 'Informatika/Operációs rendszer.txt'.normalize('NFC');
+  const nfdPath = 'Informatika/Operációs rendszer.txt'.normalize('NFD');
+  const zNfc1 = new JSZip();
+  zNfc1.file(nfcPath, '');
+  zNfc1.file(nfdPath, 'Valós tartalom');
+  const zNfc2 = new JSZip();
+  zNfc2.file(nfdPath, 'Valós tartalom');
+  zNfc2.file(nfcPath, '');
+  const evNfc1 = await evaluateZipFolderSubmission(await zNfc1.generateAsync({ type: 'nodebuffer' }), 'nfc1.zip', 'Teszt', r501);
+  const evNfc2 = await evaluateZipFolderSubmission(await zNfc2.generateAsync({ type: 'nodebuffer' }), 'nfc2.zip', 'Teszt', r501);
+  assert.strictEqual(evNfc1.score, evNfc2.score, `5-Z05: NFC/NFD duplikátum sorrendfüggetlen (${evNfc1.score} vs ${evNfc2.score})`);
+  assert(evNfc1.warnings.some((w) => w.includes('Névütközés')), '5-Z05: NFC/NFD névütközés figyelmeztetése megjelenik');
+
   // 3. 5/02 PowerPoint negatív próba: Készítette: előtag eltávolítása
   const r502 = getRubricById('5_02_ppt_gyakorlat_1');
   const z502 = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx')));
@@ -1160,6 +1191,60 @@ async function testGrade5ZipAndPptx() {
     { skipPreview: true }
   );
   assert.strictEqual(ev502Rot.items.find((i) => i.id === 10).score, 0, '5-P01: 90°-kal elforgatott háttérkép coversSlide = 0/1 p');
+
+  // 5-P03 & 5-P08: 5/02 feliratok záró írásjellel (23/23), 1 betű elírás fájlnévben (1/2), hosszú idegen fájlnév (0/2)
+  const z502Punct = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx')));
+  z502Punct.file('ppt/slides/slide2.xml', (await z502Punct.file('ppt/slides/slide2.xml').async('string')).replace('Utcai forgalom a naplementében', 'Utcai forgalom a naplementében.'));
+  z502Punct.file('ppt/slides/slide3.xml', (await z502Punct.file('ppt/slides/slide3.xml').async('string')).replace('Utcakép egy forgalmas helyen', 'Utcakép egy forgalmas helyen!'));
+  const buf502Punct = await z502Punct.generateAsync({ type: 'nodebuffer' });
+  const ev502Punct = await evaluatePptxDocument(buf502Punct, 'Képeket kísérő szövegek.pptx', 'Teszt', r502, { skipPreview: true });
+  assert.strictEqual(ev502Punct.score, 23, `5-P03: záró pont/felkiáltójel a feliratok végén 23/23 kell legyen (kapott: ${ev502Punct.score})`);
+  const ev502TypoFn = await evaluatePptxDocument(buf502Punct, 'Képeket kísérő szövege.pptx', 'Teszt', r502, { skipPreview: true });
+  assert.strictEqual(ev502TypoFn.items.find((i) => i.id === 1).score, 1, '5-P08: 1 betű elírás fájlnévben = 1/2 p');
+  const ev502LongFn = await evaluatePptxDocument(buf502Punct, 'masolat_2026_Képeket kísérő szövegek_vegleges.pptx', 'Teszt', r502, { skipPreview: true });
+  assert.strictEqual(ev502LongFn.items.find((i) => i.id === 1).score, 0, '5-P08: hosszú idegen fájlnév részsztring-egyezéssel = 0/2 p');
+
+  // 5-P04: 5/04 eltérő tanulónév a névsorhoz képest -> előzetes tanári ellenőrzésre jelölve (isProvisional=true)
+  const ev504OtherStu = await evaluatePptxDocument(
+    fs.readFileSync(path.join(ROOT, 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx')),
+    'A szabadság madarai.pptx',
+    'Kis Béla',
+    getRubricById('5_04_ppt_temazaro'),
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504OtherStu.isProvisional, true, '5-P04: névsori névtől eltérő készítőnév -> előzetes (tanári ellenőrzésre vár)');
+  assert.strictEqual(ev504OtherStu.items.find((i) => i.id === 11).reviewStatus, 'pending', '5-P04: 11. tétel pending állapotban');
+  const ev504SameStu = await evaluatePptxDocument(
+    fs.readFileSync(path.join(ROOT, 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx')),
+    'A szabadság madarai.pptx',
+    'Bozsó Krisztián',
+    getRubricById('5_04_ppt_temazaro'),
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504SameStu.isProvisional, false, '5-P04: egyező névsori név -> végleges (isProvisional=false)');
+
+  // 5-P04: Azonos vezetéknév, eltérő keresztnév (Bozsó Tamás vs. Bozsó Krisztián) -> tanári ellenőrzésre jelölve (isProvisional=true)
+  const ev504HalfName = await evaluatePptxDocument(
+    fs.readFileSync(path.join(ROOT, 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx')),
+    'A szabadság madarai.pptx',
+    'Bozsó Tamás',
+    getRubricById('5_04_ppt_temazaro'),
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504HalfName.isProvisional, true, '5-P04: azonos vezetéknév + eltérő keresztnév -> előzetes tanári ellenőrzés');
+
+  // 5-P07: 5/02 3. diára idegen Audi.jpg téve -> előzetes tanári téma-ellenőrzésre jelölve (isProvisional=true, #18 pending)
+  const z502AudiOnS3 = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx')));
+  z502AudiOnS3.file('ppt/media/image2.jpg', fs.readFileSync(path.join(ROOT, 'src/etalon/5_03_ppt_gyakorlat_2/Audi.jpg')));
+  const ev502AudiOnS3 = await evaluatePptxDocument(
+    await z502AudiOnS3.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502AudiOnS3.isProvisional, true, '5-P07: idegen kép (Audi.jpg) a 3. dián -> előzetes tanári téma-ellenőrzés');
+  assert.strictEqual(ev502AudiOnS3.items.find((i) => i.id === 18).reviewStatus, 'pending', '5-P07: 18. tétel pending állapotban');
 
   // 3/c. 5-P05 & 5-P06: 5/03 Audi-karikák eltérő Y szinten (0/1) és STOP felirat dián kívül (0/1)
   const r503 = getRubricById('5_03_ppt_gyakorlat_2');
