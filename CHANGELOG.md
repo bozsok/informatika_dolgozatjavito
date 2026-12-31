@@ -1,5 +1,14 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.2] – 2026-12-31
+
+### 5. évfolyamos audit 2. kör (`5-F01`–`5-F05`, `5-P01`, `5-P05`, `5-P06`)
+* **Valódi diasík-metszet és elforgatás-kezelés (`5-P01`, `5-F03`)**: a [pptxHelpers.js](src/evaluator/pptxHelpers.js) `computeVisibility()` függvénye figyelembe veszi a pozíciót, a méretet és az `<a:xfrm rot="...">` elforgatást is. A dián kívülre tolt vagy 90°-kal elforgatott, oldalsávokat fedetlenül hagyó háttérkép `0/1 p`-ot kap; a dián kívüli szövegdobozok és az egymásra takaró cím + leírás (`mustBeBelowTitle`) szintén pontlevonással járnak.
+* **Audi logó és STOP KRESZ-tábla térbeli kapcsolatai (`5-P05`, `5-P06`)**: az Audi 4 körének `offsetOverlap` vizsgálata megköveteli az azonos átmérőt, a vízszintes sort és a valódi 2D átfedést (plusz idegen kör esetén a 4 logókör kiválasztásával); az Audi felirat a karikák alsó széle alá mért (`belowCircles`); a STOP felirat (`requireInsideOctagon`) és az oszlop igazítása kizárólag létező, látható nyolcszög mellett fogadható el.
+* **Fecskefotók fajazonosítása és pixel-szintű háttéreltávolítás (`5-F02`, `5-F05`)**: az `5/04` 2–4. dia képei saját SHA-1 lenyomatukhoz és egyedi pixelméretükhöz (`889×1000`, `1501×1000`, `1140×760`) kötődnek; a `analyzePngPixels()` kibontja a PNG `IDAT` képadatát és ellenőrzi a valódi átlátszó háttér-arányt (`>= 5%`), a látható madár-arányt (`>= 3%`) és a színváltozatosságot (idegen `.wdp` melletti egyszínű, teljesen fedő RGBA PNG → `0/1 p`). A módosított, nem-egyszínű képek előzetes tanári jóváhagyásra (`needsReview`) kerülnek, PowerPoint-specifikus figyelmeztetéssel.
+* **Animációs célobjektumok szigorítása (`5-F04`)**: a `pptx_animations` kizárólag belépési (`presetClass === "entr"`) hatásokat fogad el, és a képet, a címet, valamint az elvárt leírásszöveget (`subContains`) egyedi `spid` alapján köti össze (címre vagy idegen szövegdobozra irányított alcím-animáció → `58/62 p`).
+* **Dokumentáció és rubrikaverzió (`5-F01`, `2026.4`)**: a [PONTOZASI_MEGFELELTETES.md](PONTOZASI_MEGFELELTETES.md) pontosítva az `5/04` eredeti `56 p` kulcsára (`56 → 62 p`, `+6 p`) az 5 pontcsoport tételazonosítós átvezetésével; mindhárom PowerPoint rubrika (`5/02`, `5/03`, `5/04`) `2026.4` verzióra emelve; mind a **17 regressziós tesztcsoport** (`npm test`) sikeres.
+
 ## [2.5.1] – 2026-12-31
 
 ### 5. évfolyamos audit 1. kör (`5-Z01`, `5-Z02`, `5-Z03`)

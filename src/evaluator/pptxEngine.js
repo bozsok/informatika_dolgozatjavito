@@ -105,6 +105,34 @@ function evaluatePptxCheck(check, ctx) {
       if (!shape) {
         return { label: check.label, score: 0, max, status: 'fail', detail: `A(z) ${check.slideIndex + 1}. dián a kért szövegdoboz/felirat nem található.` };
       }
+      if (shape.isOnSlide === false) {
+        return { label: check.label, score: 0, max, status: 'fail', detail: `A(z) ${check.slideIndex + 1}. dián a szövegdoboz a dián kívül található (nem látható).` };
+      }
+      // 5-P06: STOP felirat legyen egy létező, látható nyolcszögön belül (ha a rubrika kéri: requireInsideOctagon)
+      if (check.requireInsideOctagon) {
+        const oct = slide.shapes.find((s) => s.prst === 'octagon' && s.isOnSlide !== false);
+        if (!oct || shape.x == null || shape.cx == null || oct.x == null || oct.cx == null) {
+          return { label: check.label, score: 0, max, status: 'fail', detail: 'Hiányzik a STOP tábla nyolcszög alakzata, így a STOP felirat elhelyezése nem felel meg.' };
+        }
+        const sx = shape.x + shape.cx / 2;
+        const sy = shape.y + shape.cy / 2;
+        const inside = sx >= oct.x && sx <= oct.x + oct.cx && sy >= oct.y && sy <= oct.y + oct.cy;
+        if (!inside) {
+          return { label: check.label, score: 0, max, status: 'fail', detail: 'A STOP felirat nem a nyolcszög alakzaton belül helyezkedik el.' };
+        }
+      }
+      // 5-F03: leírás/alcím ne takarja át a címet (legyen alatta, ne egymásra helyezve)
+      if (check.mustBeBelowTitle) {
+        const titleShape = slide.shapes.find((s) => normText(s.text) === normText(check.mustBeBelowTitle) && s.isOnSlide !== false);
+        if (titleShape && titleShape.y != null && shape.y != null && titleShape.cy != null && shape.cy != null) {
+          const ox = Math.max(0, Math.min(shape.x + shape.cx, titleShape.x + titleShape.cx) - Math.max(shape.x, titleShape.x));
+          const oy = Math.max(0, Math.min(shape.y + shape.cy, titleShape.y + titleShape.cy) - Math.max(shape.y, titleShape.y));
+          const overlapRatio = (ox * oy) / Math.max(1, Math.min(shape.cx * shape.cy, titleShape.cx * titleShape.cy));
+          if (overlapRatio > 0.15 || shape.y < titleShape.y + titleShape.cy * 0.5) {
+            return { label: check.label, score: 0, max, status: 'fail', detail: 'A leírás és a cím egymásra takar vagy nincs a cím alatt elhelyezve.' };
+          }
+        }
+      }
 
       let score = 0;
       const errs = [];
@@ -154,10 +182,21 @@ function evaluatePptxCheck(check, ctx) {
         } else if (part.kind === 'position') {
           let ok = false;
           if (part.value === 'topLeft') {
-            ok = shape.x != null && shape.y != null && shape.x <= doc.slideWidthEmu * 0.25 && shape.y <= doc.slideHeightEmu * 0.22;
+            ok = shape.isOnSlide !== false && shape.x != null && shape.y != null &&
+              shape.x >= -(shape.cx || 0) * 0.25 && shape.y >= -(shape.cy || 0) * 0.25 &&
+              shape.x <= doc.slideWidthEmu * 0.25 && shape.y <= doc.slideHeightEmu * 0.22;
           } else if (part.value === 'centerX') {
             const cx = shape.x != null && shape.cx != null ? shape.x + shape.cx / 2 : null;
-            ok = cx != null && Math.abs(cx - doc.slideWidthEmu / 2) <= doc.slideWidthEmu * 0.12;
+            ok = shape.isOnSlide !== false && cx != null && Math.abs(cx - doc.slideWidthEmu / 2) <= doc.slideWidthEmu * 0.12;
+            // 5-P06: Audi felirat legyen a logó körök ALSÓ széle alatt
+            if (ok && part.belowCircles) {
+              const circles = slide.shapes.filter((s) => s.isCircle && s.isOnSlide !== false);
+              if (circles.length >= 4) {
+                const circlesMaxY = Math.max(...circles.map((c) => c.y + c.cy));
+                const avgDiam = circles.reduce((s, c) => s + (c.cx + c.cy) / 2, 0) / circles.length;
+                if (shape.y < circlesMaxY - avgDiam * 0.1) ok = false;
+              }
+            }
           } else if (part.value === 'left') {
             ok = shape.side === 'left';
           } else if (part.value === 'right') {
@@ -190,32 +229,52 @@ function evaluatePptxCheck(check, ctx) {
       }
 
       let score = 0;
+      let needsReview = false;
       const errs = [];
       for (const part of parts) {
         const pts = part.points || 1;
         if (part.kind === 'exists') {
-          score += pts;
+          if (pic.isOnSlide === false) {
+            errs.push('a kép a dián kívül található (nem látható)');
+          } else if (part.expectedSha1 || part.expectedDims) {
+            const acceptedSha = Array.isArray(part.expectedSha1) ? part.expectedSha1 : (part.expectedSha1 ? [part.expectedSha1] : []);
+            const shaOk = acceptedSha.some((sh) => pic.mediaHashes.includes(sh));
+            const dimsOk = Array.isArray(part.expectedDims) && part.expectedDims.length === 2
+              ? (pic.mediaDims || []).some((d) => d.width === part.expectedDims[0] && d.height === part.expectedDims[1])
+              : false;
+            if (shaOk) {
+              score += pts;
+            } else if (dimsOk && !pic.isSolidColorMedia) {
+              // 5-F02: módosított (tanuló által kivágott) kép, azonos méretű és nem egyszínű -> előzetes pont, tanári ellenőrzésre jelölve
+              score += pts;
+              needsReview = true;
+            } else {
+              errs.push('nem a diához előírt forráskép szerepel (felcserélt, idegen vagy egyszínű kép)');
+            }
+          } else {
+            score += pts;
+          }
         } else if (part.kind === 'correctMedia') {
           const accepted = Array.isArray(part.sha1) ? part.sha1 : [part.sha1];
-          const ok = accepted.some((sh) => pic.mediaHashes.includes(sh));
+          const ok = pic.isOnSlide !== false && accepted.some((sh) => pic.mediaHashes.includes(sh));
           if (ok) score += pts;
           else errs.push('nem az eredeti (elvárt) kép lett beszúrva');
         } else if (part.kind === 'coversSlide') {
           if (pic.coversSlide) score += pts;
-          else errs.push('a kép nem fedi le teljesen a diát (fehér csík maradt)');
+          else errs.push('a kép nem fedi le láthatóan a teljes diát');
         } else if (part.kind === 'fillsHeight') {
           if (pic.fillsHeight) score += pts;
-          else errs.push('a kép magassága nem éri el a dia magasságát');
+          else errs.push('a kép látható magassága nem éri el a dia magasságát');
         } else if (part.kind === 'side') {
           if (pic.side === part.value) score += pts;
-          else errs.push(`a kép nem a dia ${part.value === 'left' ? 'bal' : 'jobb'} oldalán van`);
+          else errs.push(`a kép nem a dia ${part.value === 'left' ? 'bal' : 'jobb'} oldalán látható`);
         } else if (part.kind === 'behindText') {
           const titleShape = slide.shapes.find((s) => s.text.length > 0 && normText(s.text).includes(normText(part.textContains || '')));
-          const ok = Boolean(titleShape && pic.orderIndex < titleShape.orderIndex);
+          const ok = Boolean(titleShape && titleShape.isOnSlide !== false && pic.isOnSlide !== false && pic.orderIndex < titleShape.orderIndex);
           if (ok) score += pts;
-          else errs.push('a kép nincs hátraküldve a felirat mögé');
+          else errs.push('a kép nincs hátraküldve a látható felirat mögé');
         } else if (part.kind === 'bgRemoved') {
-          if (pic.hasBgRemoval) score += pts;
+          if (pic.isOnSlide !== false && pic.hasBgRemoval) score += pts;
           else errs.push('a kép háttere nem lett eltávolítva');
         }
       }
@@ -226,7 +285,12 @@ function evaluatePptxCheck(check, ctx) {
         score,
         max,
         status,
-        detail: status === 'ok' ? `${check.label}: rendben.` : errs.join('; ') + '.',
+        ...(needsReview ? { needsReview: true, reviewStatus: 'pending' } : {}),
+        detail: status === 'ok'
+          ? (needsReview
+              ? `${check.label}: méret alapján egyezik (módosított kép) – előzetes pont, tanári ellenőrzésre vár.`
+              : `${check.label}: rendben.`)
+          : errs.join('; ') + '.',
       };
     }
 
@@ -262,7 +326,20 @@ function evaluatePptxCheck(check, ctx) {
       if (!slide) {
         return { label: check.label, score: 0, max, status: 'fail', detail: `A(z) ${check.slideIndex + 1}. dia nem található.` };
       }
-      const circles = slide.shapes.filter((s) => s.isCircle);
+      const allCircles = slide.shapes.filter((s) => s.isCircle && s.isOnSlide !== false);
+      // 5-P05: Ha független plusz kör is van a dián, a 4 logókör-csoportot választjuk ki (szürke körvonal / 16 pt / azonos méretű sor)
+      const selectAudiCircles = (list) => {
+        if (list.length <= 4) return list;
+        const scored = list.map((c) => {
+          let s = 0;
+          if (c.noFill || !c.fillColor) s += 2;
+          if (c.lnColor && ph.matchPptColor(c.lnColor, 'gray')) s += 2;
+          if (c.lnWidthPt != null && Math.abs(c.lnWidthPt - 16) <= 0.5) s += 2;
+          return { c, s };
+        });
+        return scored.sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.c);
+      };
+      const circles = selectAudiCircles(allCircles);
       const parts = check.parts || [];
       let score = 0;
       const errs = [];
@@ -282,20 +359,30 @@ function evaluatePptxCheck(check, ctx) {
           if (circles.length === 4 && circles.every((c) => c.lnWidthPt != null && Math.abs(c.lnWidthPt - 16) <= 0.5)) score += pts;
           else errs.push('a körvonal vastagsága nem pontosan 16 pt minden körnél');
         } else if (part.kind === 'offsetOverlap') {
-          if (circles.length === 4) {
+          if (circles.length === 4 && circles.every((c) => c.isOnSlide !== false)) {
             const sorted = [...circles].sort((a, b) => a.x - b.x);
-            const overlaps = sorted.slice(0, 3).every((c, i) => {
+            const diams = sorted.map((c) => (c.cx + c.cy) / 2);
+            const sameSize = Math.max(...diams) / Math.max(1, Math.min(...diams)) <= 1.15;
+            const overlaps = sameSize && sorted.slice(0, 3).every((c, i) => {
               const next = sorted[i + 1];
-              const dx = next.x - c.x;
-              return dx > c.cx * 0.25 && dx < c.cx * 0.95;
+              const c1x = c.x + c.cx / 2;
+              const c1y = c.y + c.cy / 2;
+              const c2x = next.x + next.cx / 2;
+              const c2y = next.y + next.cy / 2;
+              const dx = c2x - c1x;
+              const dy = Math.abs(c2y - c1y);
+              const r1 = (c.cx + c.cy) / 4;
+              const r2 = (next.cx + next.cy) / 4;
+              const dist = Math.hypot(dx, dy);
+              return dy <= c.cy * 0.25 && dx > c.cx * 0.25 && dx < c.cx * 0.95 && dist < (r1 + r2) * 0.98;
             });
             if (overlaps) score += pts;
-            else errs.push('a 4 kör nincs egymáshoz képest átfedően eltolva');
+            else errs.push('a 4 kör nincs egy sorban, azonos méretben és ténylegesen átfedően elhelyezve');
           } else {
             errs.push('a 4 kör eltolása nem ellenőrizhető');
           }
         } else if (part.kind === 'centered') {
-          if (circles.length === 4) {
+          if (circles.length === 4 && circles.every((c) => c.isOnSlide !== false)) {
             const minX = Math.min(...circles.map((c) => c.x));
             const maxX = Math.max(...circles.map((c) => c.x + c.cx));
             const groupCenterX = (minX + maxX) / 2;
@@ -322,8 +409,16 @@ function evaluatePptxCheck(check, ctx) {
       if (!slide) {
         return { label: check.label, score: 0, max, status: 'fail', detail: `A(z) ${check.slideIndex + 1}. dia nem található.` };
       }
-      const oct = slide.shapes.find((s) => s.prst === 'octagon');
-      const post = slide.shapes.find((s) => s.prst === 'rect' && !s.text && s.cy > s.cx * 1.5);
+      const oct = slide.shapes.find((s) => s.prst === 'octagon' && s.isOnSlide !== false);
+      const post = slide.shapes.find((s) => s.prst === 'rect' && !s.text && s.cy > s.cx * 1.5 && s.isOnSlide !== false);
+      const postAlignedToOct = (() => {
+        if (!oct || !post || oct.x == null || post.x == null) return false;
+        const octCx = oct.x + oct.cx / 2;
+        const postCx = post.x + post.cx / 2;
+        const octBottom = oct.y + oct.cy;
+        const postBottom = post.y + post.cy;
+        return Math.abs(postCx - octCx) <= oct.cx * 0.35 && postBottom > octBottom && post.y <= octBottom + oct.cy * 0.15;
+      })();
       const parts = check.parts || [];
       let score = 0;
       const errs = [];
@@ -332,7 +427,7 @@ function evaluatePptxCheck(check, ctx) {
         const pts = part.points || 1;
         if (part.kind === 'octagonExists') {
           if (oct) score += pts;
-          else errs.push('hiányzik a nyolcszög alakzat');
+          else errs.push('hiányzik a látható nyolcszög alakzat');
         } else if (part.kind === 'octagonRedFill') {
           if (oct && oct.fillColor && ph.matchPptColor(oct.fillColor, 'red')) score += pts;
           else errs.push('a nyolcszög kitöltése nem piros');
@@ -342,10 +437,10 @@ function evaluatePptxCheck(check, ctx) {
           if (whiteOk && widthOk) score += pts;
           else errs.push('a nyolcszög körvonala nem fehér és 16 pt vastag');
         } else if (part.kind === 'postExistsGray') {
-          if (post && post.fillColor && ph.matchPptColor(post.fillColor, 'darkgray')) score += pts;
-          else errs.push('hiányzik az álló, sötétszürke oszlop téglalap');
+          if (post && postAlignedToOct && post.fillColor && ph.matchPptColor(post.fillColor, 'darkgray')) score += pts;
+          else errs.push('hiányzik a nyolcszög alá igazított, álló, sötétszürke oszlop téglalap');
         } else if (part.kind === 'postNoOutline') {
-          if (post && post.lnNoFill) score += pts;
+          if (post && postAlignedToOct && post.lnNoFill) score += pts;
           else errs.push('az oszlop körvonala nincs eltávolítva');
         }
       }
@@ -365,11 +460,16 @@ function evaluatePptxCheck(check, ctx) {
       if (!slide) {
         return { label: check.label, score: 0, max, status: 'fail', detail: `A(z) ${check.slideIndex + 1}. dia nem található.` };
       }
-      const anims = slide.animations || [];
-      const picAnim = anims.find((a) => a.targetKind === 'pic');
-      const textAnims = anims.filter((a) => a.targetKind === 'shape' && a.targetText);
-      const titleAnim = textAnims.find((a) => normText(a.targetText) === normText(check.titleText)) || textAnims[0];
-      const subAnim = textAnims.find((a) => a !== titleAnim) || textAnims[1];
+      const anims = (slide.animations || []).filter((a) => a.presetClass === 'entr');
+      const targetPic = slide.pictures[0] || null;
+      const titleShape = slide.shapes.find((s) => normText(s.text) === normText(check.titleText)) || null;
+      // 5-F04: Az alcím/leírás célobjektumát az elvárt leírásszöveghez (subContains) kötjük, nem tetszőleges idegen dobozhoz
+      const subShape = check.subContains
+        ? (slide.shapes.find((s) => normText(s.text).includes(normText(check.subContains)) && (!titleShape || s.id !== titleShape.id)) || null)
+        : (slide.shapes.find((s) => s.text.length > 0 && (!titleShape || s.id !== titleShape.id)) || null);
+      const picAnim = targetPic ? anims.find((a) => a.targetSpId === targetPic.id) : null;
+      const titleAnim = titleShape ? anims.find((a) => a.targetSpId === titleShape.id) : null;
+      const subAnim = subShape ? anims.find((a) => a.targetSpId === subShape.id) : null;
 
       const parts = check.parts || [];
       let score = 0;
@@ -378,33 +478,41 @@ function evaluatePptxCheck(check, ctx) {
       for (const part of parts) {
         const pts = part.points || 1;
         if (part.kind === 'picFade') {
-          // presetID 10 = Elhalványulás (Fade)
+          // presetID 10 = Elhalványulás (Fade), kizárólag a célképen
           if (picAnim && picAnim.presetId === 10) score += pts;
-          else errs.push('a képnek nincs Elhalványulás animációja');
+          else errs.push('a képnek nincs Elhalványulás (belépés) animációja');
         } else if (part.kind === 'picDur1s') {
           if (picAnim && picAnim.durMs === 1000) score += pts;
           else errs.push(`a kép animációjának időtartama nem 1 mp (${picAnim ? picAnim.durMs + ' ms' : 'nincs'})`);
         } else if (part.kind === 'textsFlyIn') {
-          // presetID 2 = Beúszás (Fly In)
-          const ok = Boolean(titleAnim && subAnim && titleAnim.presetId === 2 && subAnim.presetId === 2);
+          // presetID 2 = Beúszás (Fly In), külön-külön a címen ÉS az alcímen/leíráson
+          const ok = Boolean(titleAnim && subAnim && titleAnim.targetSpId !== subAnim.targetSpId && titleAnim.presetId === 2 && subAnim.presetId === 2);
           if (ok) score += pts;
-          else errs.push('nem mindkét felirat Beúszás animációjú');
+          else errs.push('nem mindkét felirat (cím és leírás külön-külön) Beúszás animációjú');
         } else if (part.kind === 'textsDur1s') {
-          const ok = Boolean(titleAnim && subAnim && titleAnim.durMs === 1000 && subAnim.durMs === 1000);
+          const ok = Boolean(titleAnim && subAnim && titleAnim.targetSpId !== subAnim.targetSpId && titleAnim.durMs === 1000 && subAnim.durMs === 1000);
           if (ok) score += pts;
-          else errs.push('a feliratok animációjának időtartama nem 1 mp');
+          else errs.push('a cím és a leírás animációjának időtartama nem 1 mp');
         } else if (part.kind === 'textsDirection') {
-          // presetSubtype: 2 = jobbról (ha a felirat jobb oldalon), 8 = balról (ha a felirat bal oldalon)
+          // presetSubtype: 2 = jobbról (ha a feliratok láthatóan jobb oldalon), 8 = balról (ha bal oldalon)
           const expectedSubtype = check.expectedTextSide === 'right' ? 2 : 8;
-          const ok = Boolean(titleAnim && subAnim && titleAnim.presetSubtype === expectedSubtype && subAnim.presetSubtype === expectedSubtype);
+          const shapesVisibleOnSide = Boolean(
+            titleShape && subShape && titleShape.isOnSlide !== false && subShape.isOnSlide !== false &&
+            titleShape.side === check.expectedTextSide && subShape.side === check.expectedTextSide
+          );
+          const ok = Boolean(
+            shapesVisibleOnSide &&
+            titleAnim && subAnim && titleAnim.targetSpId !== subAnim.targetSpId &&
+            titleAnim.presetSubtype === expectedSubtype && subAnim.presetSubtype === expectedSubtype
+          );
           if (ok) score += pts;
-          else errs.push(`a beúszás iránya nem egyezik a feliratok oldalával (${check.expectedTextSide === 'right' ? 'jobbról' : 'balról'})`);
+          else errs.push(`a beúszás iránya vagy a feliratok elhelyezése nem egyezik (${check.expectedTextSide === 'right' ? 'jobbról' : 'balról'})`);
         } else if (part.kind === 'orderPicTitleSub') {
           const iPic = picAnim ? anims.indexOf(picAnim) : -1;
           const iTitle = titleAnim ? anims.indexOf(titleAnim) : -1;
           const iSub = subAnim ? anims.indexOf(subAnim) : -1;
           if (iPic >= 0 && iTitle > iPic && iSub > iTitle) score += pts;
-          else errs.push('az animációk sorrendje nem: kép → cím → alcím');
+          else errs.push('az animációk sorrendje nem: kép → cím → leírás');
         }
       }
 
@@ -452,6 +560,7 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
     const status = itemScore === itemMax ? 'ok' : itemScore > 0 ? 'partial' : 'fail';
     const firstSlideCheck = (item.checks || []).find((c) => typeof c.slideIndex === 'number');
     const slideNumber = firstSlideCheck ? firstSlideCheck.slideIndex + 1 : null;
+    const itemNeedsReview = subResults.some((r) => r.needsReview);
     items.push({
       id: item.id,
       title: item.title,
@@ -460,6 +569,7 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
       autoScore: itemScore,
       max: itemMax,
       status,
+      ...(itemNeedsReview ? { needsReview: true, reviewStatus: 'pending' } : {}),
       overrideNote: '',
       checks: subResults,
     });
@@ -468,6 +578,7 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
     totalMax += itemMax;
   }
 
+  const pendingReviewCount = items.filter((it) => it.needsReview && it.reviewStatus === 'pending').length;
   const { percent, grade } = h.calculateGrade(totalScore, totalMax);
   const previewResult = doc.slideCount > 0
     ? await renderPptxSlidePreviews(buffer, options)
@@ -485,6 +596,11 @@ async function evaluatePptxDocument(buffer, filename, studentName, rubric, optio
     maxScore: totalMax,
     percent,
     grade,
+    isProvisional: pendingReviewCount > 0,
+    pendingReviewCount,
+    warnings: pendingReviewCount > 0
+      ? [`Előzetes értékelés: ${pendingReviewCount} módosított kép tartalmi azonossága még tanári jóváhagyásra vár.`]
+      : [],
     thresholds: h.buildThresholds(totalMax),
     slidePreviews: previewResult.slides,
     slidePreviewNotice: previewResult.notice,

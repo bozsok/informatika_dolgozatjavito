@@ -1131,9 +1131,110 @@ async function testGrade5ZipAndPptx() {
   );
   assert(ev502NoPrefix.score < 23, `5/02 Készítette: hiánya pontlevonást kell okozzon (${ev502NoPrefix.score}/23)`);
 
-  // 4. 5/04 PowerPoint negatív próba: 4. dia animáció időtartam elrontása
+  // 3/b. 5-P01: 5/02 2. dia háttérképe dián kívülre tolva -> #10 (teljes lefedés) és #8/#9 = 0/1 p
+  const z502Off = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx')));
+  const s2OffXml = await z502Off.file('ppt/slides/slide2.xml').async('string');
+  z502Off.file(
+    'ppt/slides/slide2.xml',
+    s2OffXml.replace(/(<p:pic\b[\s\S]*?<a:off\b[^>]*x=")-?\d+("[^>]*y=")-?\d+(")/i, '$125000000$215000000$3')
+  );
+  const ev502Off = await evaluatePptxDocument(
+    await z502Off.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502Off.items.find((i) => i.id === 10).score, 0, '5-P01: dián kívüli kép coversSlide = 0/1 p');
+  assert(ev502Off.score < 23, `5-P01: dián kívüli kép pontlevonást okoz (${ev502Off.score}/23)`);
+
+  // 5-P01: 90°-kal elforgatott (rot="5400000") 5/02 háttérkép -> #10 (teljes lefedés) = 0/1 p
+  const z502Rot = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx')));
+  const s2RotXml = await z502Rot.file('ppt/slides/slide2.xml').async('string');
+  z502Rot.file('ppt/slides/slide2.xml', s2RotXml.replace(/(<p:pic\b[\s\S]*?<a:xfrm)(\s|>)/i, '$1 rot="5400000"$2'));
+  const ev502Rot = await evaluatePptxDocument(
+    await z502Rot.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502Rot.items.find((i) => i.id === 10).score, 0, '5-P01: 90°-kal elforgatott háttérkép coversSlide = 0/1 p');
+
+  // 3/c. 5-P05 & 5-P06: 5/03 Audi-karikák eltérő Y szinten (0/1) és STOP felirat dián kívül (0/1)
+  const r503 = getRubricById('5_03_ppt_gyakorlat_2');
+  const z503AudiY = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_03_ppt_gyakorlat_2/Megoldás.pptx')));
+  let s4AudiXml = await z503AudiY.file('ppt/slides/slide4.xml').async('string');
+  let ringIdx = 0;
+  s4AudiXml = s4AudiXml.replace(/(<p:sp\b[\s\S]*?prst="ellipse"[\s\S]*?<\/p:sp>)/gi, (blk) => {
+    const shiftY = (ringIdx++) * 1400000;
+    return blk.replace(/(<a:off\b[^>]*y=")(-?\d+)(")/i, (_, p1, yVal, p3) => `${p1}${Number(yVal) + shiftY}${p3}`);
+  });
+  z503AudiY.file('ppt/slides/slide4.xml', s4AudiXml);
+  const ev503AudiY = await evaluatePptxDocument(
+    await z503AudiY.generateAsync({ type: 'nodebuffer' }),
+    'Gyakorlati feladat.pptx',
+    'Teszt',
+    r503,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev503AudiY.items.find((i) => i.id === 29).score, 0, '5-P05: függőlegesen szétválasztott Audi karikák = 0/1 p');
+
+  const z503StopOff = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_03_ppt_gyakorlat_2/Megoldás.pptx')));
+  let s5StopXml = await z503StopOff.file('ppt/slides/slide5.xml').async('string');
+  s5StopXml = s5StopXml
+    .split(/(?=<p:sp\b)/i)
+    .map((chunk) =>
+      />STOP</i.test(chunk)
+        ? chunk.replace(/(<a:off\b[^>]*x=")-?\d+("[^>]*y=")-?\d+(")/i, '$125000000$215000000$3')
+        : chunk
+    )
+    .join('');
+  z503StopOff.file('ppt/slides/slide5.xml', s5StopXml);
+  const ev503StopOff = await evaluatePptxDocument(
+    await z503StopOff.generateAsync({ type: 'nodebuffer' }),
+    'Gyakorlati feladat.pptx',
+    'Teszt',
+    r503,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev503StopOff.items.find((i) => i.id === 41).score, 0, '5-P06: dián kívüli STOP felirat = 0/1 p');
+
+  // 5-P06: karikákra helyezett Audi felirat (#35 = 0/1) és nyolcszög törlése STOP-nál (#39..#44 = 0/1)
+  const z503AudiOn = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_03_ppt_gyakorlat_2/Megoldás.pptx')));
+  let s4AudiOn = await z503AudiOn.file('ppt/slides/slide4.xml').async('string');
+  s4AudiOn = s4AudiOn
+    .split(/(?=<p:sp\b)/i)
+    .map((ch) => (/>Audi</i.test(ch) ? ch.replace(/(<a:off\b[^>]*y=")(-?\d+)(")/i, '$12200000$3') : ch))
+    .join('');
+  z503AudiOn.file('ppt/slides/slide4.xml', s4AudiOn);
+  const ev503AudiOn = await evaluatePptxDocument(
+    await z503AudiOn.generateAsync({ type: 'nodebuffer' }),
+    'Gyakorlati feladat.pptx',
+    'Teszt',
+    r503,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev503AudiOn.items.find((i) => i.id === 35).score, 0, '5-P06: karikákra helyezett Audi felirat = 0/1 p');
+
+  const z503NoOct = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_03_ppt_gyakorlat_2/Megoldás.pptx')));
+  let s5NoOct = await z503NoOct.file('ppt/slides/slide5.xml').async('string');
+  s5NoOct = s5NoOct.replace(/<p:sp\b[\s\S]*?prst="octagon"[\s\S]*?<\/p:sp>/i, '');
+  z503NoOct.file('ppt/slides/slide5.xml', s5NoOct);
+  const ev503NoOct = await evaluatePptxDocument(
+    await z503NoOct.generateAsync({ type: 'nodebuffer' }),
+    'Gyakorlati feladat.pptx',
+    'Teszt',
+    r503,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev503NoOct.items.find((i) => i.id === 39).score, 0, '5-P06: nyolcszög nélkül az oszlop igazítás = 0/1 p');
+  assert.strictEqual(ev503NoOct.items.find((i) => i.id === 41).score, 0, '5-P06: nyolcszög nélkül a STOP felirat = 0/1 p');
+
+  // 4. 5/04 PowerPoint negatív próbák: animáció-időtartam, 5-F02 (felcserélt fecskefotók), 5-F03 (dián kívüli cím/alcím), 5-F04 (címre irányított alcím-animáció)
   const r504 = getRubricById('5_04_ppt_temazaro');
-  const z504 = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx')));
+  const buf504Base = fs.readFileSync(path.join(ROOT, 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx'));
+  const z504 = await JSZip.loadAsync(buf504Base);
   const s4Xml = await z504.file('ppt/slides/slide4.xml').async('string');
   z504.file('ppt/slides/slide4.xml', s4Xml.replace(/dur="1000"/g, 'dur="250"'));
   const ev504BadAnim = await evaluatePptxDocument(
@@ -1144,6 +1245,122 @@ async function testGrade5ZipAndPptx() {
     { skipPreview: true }
   );
   assert(ev504BadAnim.score < 62, `5/04 hibás animáció-időtartam pontlevonást kell okozzon (${ev504BadAnim.score}/62)`);
+
+  // 5-F02: 2. és 3. dia fecskefotók felcserélése -> #24 és #32 = 0/1 p (60/62)
+  const z504Swap = await JSZip.loadAsync(buf504Base);
+  const img2 = await z504Swap.file('ppt/media/image2.png').async('nodebuffer');
+  const img3 = await z504Swap.file('ppt/media/image3.png').async('nodebuffer');
+  z504Swap.file('ppt/media/image2.png', img3);
+  z504Swap.file('ppt/media/image3.png', img2);
+  const ev504Swap = await evaluatePptxDocument(
+    await z504Swap.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504Swap.items.find((i) => i.id === 24).score, 0, '5-F02: 2. diára cserélt molnárfecske kép = 0/1 p');
+  assert.strictEqual(ev504Swap.items.find((i) => i.id === 32).score, 0, '5-F02: 3. diára cserélt füstifecske kép = 0/1 p');
+
+  // 5-F03: 2. dia cím és alcím dián kívülre tolva -> #19..#23 és #48 = 0/1 p
+  const z504TextOff = await JSZip.loadAsync(buf504Base);
+  let s2TextOff = await z504TextOff.file('ppt/slides/slide2.xml').async('string');
+  s2TextOff = s2TextOff.replace(/(<p:sp\b[\s\S]*?<\/p:sp>)/gi, (blk) =>
+    blk.replace(/(<a:off\b[^>]*x=")-?\d+("[^>]*y=")-?\d+(")/i, '$125000000$215000000$3')
+  );
+  z504TextOff.file('ppt/slides/slide2.xml', s2TextOff);
+  const ev504TextOff = await evaluatePptxDocument(
+    await z504TextOff.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504TextOff.items.find((i) => i.id === 19).score, 0, '5-F03: dián kívüli 2. dia cím = 0/1 p');
+  assert.strictEqual(ev504TextOff.items.find((i) => i.id === 23).score, 0, '5-F03: dián kívüli 2. dia leírás = 0/1 p');
+  assert.strictEqual(ev504TextOff.items.find((i) => i.id === 48).score, 0, '5-F03: dián kívüli szövegeknél beúszás irány = 0/1 p');
+
+  // 5-F04: 2. dia alcím (spid=7) animációja átirányítva a címre (spid=6) -> #46..#49 = 0/1 p (58/62)
+  const z504AnimTarget = await JSZip.loadAsync(buf504Base);
+  const s2AnimXml = await z504AnimTarget.file('ppt/slides/slide2.xml').async('string');
+  z504AnimTarget.file('ppt/slides/slide2.xml', s2AnimXml.replace(/<p:spTgt\b[^>]*spid="7"/gi, '<p:spTgt spid="6"'));
+  const ev504AnimTarget = await evaluatePptxDocument(
+    await z504AnimTarget.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504AnimTarget.items.find((i) => i.id === 46).score, 0, '5-F04: címre irányított alcím-animációnál textsFlyIn = 0/1 p');
+  assert.strictEqual(ev504AnimTarget.items.find((i) => i.id === 49).score, 0, '5-F04: címre irányított alcím-animációnál sorrend = 0/1 p');
+  assert.strictEqual(ev504AnimTarget.score, 58, `5-F04: 4 szöveges animációs tétel bukik (58/62, kapott: ${ev504AnimTarget.score})`);
+
+  // 5-F02 & 5-F05: 889x1000 egyszínű, teljesen fedő RGBA PNG a 2. dián (háttéreltávolítás XML nélkül) -> #24 = 0/1 és #26 = 0/1
+  const zlib = require('zlib');
+  const makeSolidRgbaPng = (w, h) => {
+    const raw = Buffer.alloc(h * (1 + w * 4));
+    for (let y = 0; y < h; y++) {
+      raw[y * (1 + w * 4)] = 0;
+      for (let x = 0; x < w; x++) {
+        const o = y * (1 + w * 4) + 1 + x * 4;
+        raw[o] = 0x40; raw[o + 1] = 0x80; raw[o + 2] = 0xc0; raw[o + 3] = 0xff;
+      }
+    }
+    const crcTbl = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); crcTbl[n] = c >>> 0; }
+    const crc = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = crcTbl[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const mk = (t, d) => { const tb = Buffer.from(t, 'ascii'), lb = Buffer.alloc(4), cb = Buffer.alloc(4); lb.writeUInt32BE(d.length, 0); cb.writeUInt32BE(crc(Buffer.concat([tb, d])), 0); return Buffer.concat([lb, tb, d, cb]); };
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+    return Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]), mk('IHDR', ihdr), mk('IDAT', zlib.deflateSync(raw)), mk('IEND', Buffer.alloc(0))]);
+  };
+  const z504Solid = await JSZip.loadAsync(buf504Base);
+  z504Solid.file('ppt/media/image2.png', makeSolidRgbaPng(889, 1000));
+  // Idegen WDP melléklettel együtt is 0/1 p legyen az egyszínű PNG
+  z504Solid.file('ppt/media/hdphoto1.wdp', await z504Solid.file('ppt/media/hdphoto2.wdp').async('nodebuffer'));
+  const s2NoFx = (await z504Solid.file('ppt/slides/slide2.xml').async('string')).replace(/<a14:imgProps[\s\S]*?<\/a14:imgProps>/gi, '');
+  z504Solid.file('ppt/slides/slide2.xml', s2NoFx);
+  const ev504Solid = await evaluatePptxDocument(
+    await z504Solid.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504Solid.items.find((i) => i.id === 24).score, 0, '5-F02: azonos méretű egyszínű hamis PNG = 0/1 p');
+  assert.strictEqual(ev504Solid.items.find((i) => i.id === 26).score, 0, '5-F05: teljesen fedő RGBA PNG háttéreltávolítás = 0/1 p');
+
+  // 5-F03: 2. dia alcím a cím kezdőpontjára helyezve (egymásra takarnak) -> #23 = 0/1 p
+  const z504Overlap = await JSZip.loadAsync(buf504Base);
+  let s2Ovl = await z504Overlap.file('ppt/slides/slide2.xml').async('string');
+  s2Ovl = s2Ovl
+    .split(/(?=<p:sp\b)/i)
+    .map((ch) => (/nyílt vidék madara/i.test(ch) ? ch.replace(/(<a:off\b[^>]*y=")(-?\d+)(")/i, '$1923925$3') : ch))
+    .join('');
+  z504Overlap.file('ppt/slides/slide2.xml', s2Ovl);
+  const ev504Overlap = await evaluatePptxDocument(
+    await z504Overlap.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504Overlap.items.find((i) => i.id === 23).score, 0, '5-F03: címre rátett leírás = 0/1 p');
+
+  // 5-F04: alcím animációja külön idegen szövegdobozra (spid=99) átirányítva -> #46..#49 = 0/1 p
+  const z504ForeignAnim = await JSZip.loadAsync(buf504Base);
+  let s2For = await z504ForeignAnim.file('ppt/slides/slide2.xml').async('string');
+  const foreignBox = '<p:sp><p:nvSpPr><p:cNvPr id="99" name="Idegen"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="6234112" y="5500000"/><a:ext cx="2000000" cy="400000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Idegen doboz</a:t></a:r></a:p></p:txBody></p:sp>';
+  s2For = s2For.replace('</p:spTree>', `${foreignBox}</p:spTree>`).replace(/<p:spTgt\b[^>]*spid="7"/gi, '<p:spTgt spid="99"');
+  z504ForeignAnim.file('ppt/slides/slide2.xml', s2For);
+  const ev504ForeignAnim = await evaluatePptxDocument(
+    await z504ForeignAnim.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504ForeignAnim.items.find((i) => i.id === 46).score, 0, '5-F04: idegen dobozra irányított alcím-animáció = 0/1 p');
+  assert.strictEqual(ev504ForeignAnim.score, 58, `5-F04: idegen dobozra irányított animáció 58/62 (kapott: ${ev504ForeignAnim.score})`);
 
   // 5. Üres PPTX stabilitás minden PPTX rubrikán
   const zEmptyPptx = new JSZip();

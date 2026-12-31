@@ -1,6 +1,6 @@
 {
   "id": "5_03_ppt_gyakorlat_2",
-  "rubricVersion": "2026.3",
+  "rubricVersion": "2026.4",
   "gradeLevel": 5,
   "subject": "PowerPoint",
   "fileType": "pptx",
@@ -251,7 +251,7 @@
       "id": 35,
       "title": "4. dia Audi felirat elhelyezése: középen",
       "checks": [
-        { "type": "pptx_text_shape", "label": "Audi felirat vízszintesen középen", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "position", "value": "centerX", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "Audi felirat vízszintesen középen (logó alatt)", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "position", "value": "centerX", "belowCircles": true, "points": 1 }] }
       ]
     },
     {
@@ -293,28 +293,28 @@
       "id": 41,
       "title": "5. dia STOP felirat szövege: STOP",
       "checks": [
-        { "type": "pptx_text_shape", "label": "STOP felirat pontos szövege", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "exactText", "value": "STOP", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "STOP felirat pontos szövege", "slideIndex": 4, "exactText": "STOP", "requireInsideOctagon": true, "parts": [{ "kind": "exactText", "value": "STOP", "points": 1 }] }
       ]
     },
     {
       "id": 42,
       "title": "5. dia STOP felirat betűtípusa: Arial Narrow",
       "checks": [
-        { "type": "pptx_text_shape", "label": "STOP felirat betűtípusa: Arial Narrow", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "font", "value": "Arial Narrow", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "STOP felirat betűtípusa: Arial Narrow", "slideIndex": 4, "exactText": "STOP", "requireInsideOctagon": true, "parts": [{ "kind": "font", "value": "Arial Narrow", "points": 1 }] }
       ]
     },
     {
       "id": 43,
       "title": "5. dia STOP felirat betűmérete: 120 pt",
       "checks": [
-        { "type": "pptx_text_shape", "label": "STOP felirat betűmérete: 120 pt", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "sizePt", "value": 120, "tolerancePt": 0, "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "STOP felirat betűmérete: 120 pt", "slideIndex": 4, "exactText": "STOP", "requireInsideOctagon": true, "parts": [{ "kind": "sizePt", "value": 120, "tolerancePt": 0, "points": 1 }] }
       ]
     },
     {
       "id": 44,
       "title": "5. dia STOP felirat betűszíne: fehér",
       "checks": [
-        { "type": "pptx_text_shape", "label": "STOP felirat betűszíne: fehér", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "textColor", "value": "white", "colorName": "fehér", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "STOP felirat betűszíne: fehér", "slideIndex": 4, "exactText": "STOP", "requireInsideOctagon": true, "parts": [{ "kind": "textColor", "value": "white", "colorName": "fehér", "points": 1 }] }
       ]
     },
     {

@@ -398,9 +398,11 @@ function recomputeEvaluationServerSide(evaluation) {
     ? evaluation.warnings.filter((w) => !/^Előzetes értékelés:/.test(String(w || '')))
     : [];
   if (isProvisional) {
-    existingWarnings.unshift(
-      `Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`
-    );
+    const isPptxEval = /PowerPoint/i.test(String(evaluation.sheetName || '')) || /\.pptx$/i.test(String(evaluation.filename || ''));
+    const provMsg = isPptxEval
+      ? `Előzetes értékelés: ${pendingReviewCount} módosított kép tartalmi azonossága még tanári jóváhagyásra vár.`
+      : `Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`;
+    existingWarnings.unshift(provMsg);
   }
   const { percent, grade } = calculateGrade(totalScore, totalMax);
   return {

@@ -1,6 +1,6 @@
 {
   "id": "5_04_ppt_temazaro",
-  "rubricVersion": "2026.3",
+  "rubricVersion": "2026.4",
   "gradeLevel": 5,
   "subject": "PowerPoint",
   "fileType": "pptx",
@@ -167,14 +167,14 @@
       "id": 23,
       "title": "2. dia leírás (füsti fecske szöveg)",
       "checks": [
-        { "type": "pptx_text_shape", "label": "2. dia pontos leíró szöveg", "slideIndex": 1, "containsText": "nyílt vidék madara", "parts": [{ "kind": "exactText", "value": "A füsti fecske a nyílt vidék madara, mely főleg ember alkotta szerkezetekre építi fészkét, és szinte mindenütt elterjedt, ahol emberek élnek.", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "2. dia pontos leíró szöveg", "slideIndex": 1, "containsText": "nyílt vidék madara", "mustBeBelowTitle": "Füstifecske", "parts": [{ "kind": "exactText", "value": "A füsti fecske a nyílt vidék madara, mely főleg ember alkotta szerkezetekre építi fészkét, és szinte mindenütt elterjedt, ahol emberek élnek.", "points": 1 }] }
       ]
     },
     {
       "id": 24,
       "title": "2. dia: Füstifecske kép beszúrása",
       "checks": [
-        { "type": "pptx_image", "label": "2. dia: kép beszúrása", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+        { "type": "pptx_image", "label": "2. dia: Füstifecske kép beszúrása", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "exists", "expectedSha1": ["5a6589374fd0", "8dcf1040bc42"], "expectedDims": [889, 1000], "points": 1 }] }
       ]
     },
     {
@@ -223,14 +223,14 @@
       "id": 31,
       "title": "3. dia leírás (Molnárfecske szöveg)",
       "checks": [
-        { "type": "pptx_text_shape", "label": "3. dia pontos leíró szöveg", "slideIndex": 2, "containsText": "Mandzsúriáig", "parts": [{ "kind": "exactText", "value": "Nyáron szinte mindenütt előfordul Európában és Ázsiában egészen India északkeleti csücskéig és Mandzsúriáig. Télen Afrikában és Ázsia délkeleti területein tartózkodik.", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "3. dia pontos leíró szöveg", "slideIndex": 2, "containsText": "Mandzsúriáig", "mustBeBelowTitle": "Molnárfecske", "parts": [{ "kind": "exactText", "value": "Nyáron szinte mindenütt előfordul Európában és Ázsiában egészen India északkeleti csücskéig és Mandzsúriáig. Télen Afrikában és Ázsia délkeleti területein tartózkodik.", "points": 1 }] }
       ]
     },
     {
       "id": 32,
       "title": "3. dia: Molnárfecske kép beszúrása",
       "checks": [
-        { "type": "pptx_image", "label": "3. dia: kép beszúrása", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+        { "type": "pptx_image", "label": "3. dia: Molnárfecske kép beszúrása", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "exists", "expectedSha1": ["ca4dc7b6e1d4", "b72f7ef3e640"], "expectedDims": [1501, 1000], "points": 1 }] }
       ]
     },
     {
@@ -279,14 +279,14 @@
       "id": 39,
       "title": "4. dia leírás (Partifecske szöveg)",
       "checks": [
-        { "type": "pptx_text_shape", "label": "4. dia pontos leíró szöveg", "slideIndex": 3, "containsText": "folyók vonalát", "parts": [{ "kind": "exactText", "value": "Európában, Ázsia és Amerika északi részén fészkel, a hideg időszak elől délre vándorol. Elterjedési területe követi a folyók vonalát.", "points": 1 }] }
+        { "type": "pptx_text_shape", "label": "4. dia pontos leíró szöveg", "slideIndex": 3, "containsText": "folyók vonalát", "mustBeBelowTitle": "Partifecske", "parts": [{ "kind": "exactText", "value": "Európában, Ázsia és Amerika északi részén fészkel, a hideg időszak elől délre vándorol. Elterjedési területe követi a folyók vonalát.", "points": 1 }] }
       ]
     },
     {
       "id": 40,
       "title": "4. dia: Partifecske kép beszúrása",
       "checks": [
-        { "type": "pptx_image", "label": "4. dia: kép beszúrása", "slideIndex": 3, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+        { "type": "pptx_image", "label": "4. dia: Partifecske kép beszúrása", "slideIndex": 3, "imageIndex": 0, "parts": [{ "kind": "exists", "expectedSha1": ["cf316693e93d", "fd143a9c8e13"], "expectedDims": [1140, 760], "points": 1 }] }
       ]
     },
     {
@@ -314,126 +314,126 @@
       "id": 44,
       "title": "2. dia animáció: kép Elhalványulás",
       "checks": [
-        { "type": "pptx_animations", "label": "2. dia kép: Elhalványulás animáció", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "picFade", "points": 1 }] }
+        { "type": "pptx_animations", "label": "2. dia kép: Elhalványulás animáció", "slideIndex": 1, "titleText": "Füstifecske", "subContains": "nyílt vidék madara", "expectedTextSide": "right", "parts": [{ "kind": "picFade", "points": 1 }] }
       ]
     },
     {
       "id": 45,
       "title": "2. dia animáció: kép 1 mp időtartam",
       "checks": [
-        { "type": "pptx_animations", "label": "2. dia kép: 1 mp időtartam", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "picDur1s", "points": 1 }] }
+        { "type": "pptx_animations", "label": "2. dia kép: 1 mp időtartam", "slideIndex": 1, "titleText": "Füstifecske", "subContains": "nyílt vidék madara", "expectedTextSide": "right", "parts": [{ "kind": "picDur1s", "points": 1 }] }
       ]
     },
     {
       "id": 46,
       "title": "2. dia animáció: szövegek Beúszás",
       "checks": [
-        { "type": "pptx_animations", "label": "2. dia szövegek: Beúszás animáció", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
+        { "type": "pptx_animations", "label": "2. dia szövegek: Beúszás animáció", "slideIndex": 1, "titleText": "Füstifecske", "subContains": "nyílt vidék madara", "expectedTextSide": "right", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
       ]
     },
     {
       "id": 47,
       "title": "2. dia animáció: szövegek 1 mp időtartam",
       "checks": [
-        { "type": "pptx_animations", "label": "2. dia szövegek: 1 mp időtartam", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
+        { "type": "pptx_animations", "label": "2. dia szövegek: 1 mp időtartam", "slideIndex": 1, "titleText": "Füstifecske", "subContains": "nyílt vidék madara", "expectedTextSide": "right", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
       ]
     },
     {
       "id": 48,
       "title": "2. dia animáció: szövegek irány (jobbról)",
       "checks": [
-        { "type": "pptx_animations", "label": "2. dia szövegek: beúszás jobbról", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "textsDirection", "points": 1 }] }
+        { "type": "pptx_animations", "label": "2. dia szövegek: beúszás jobbról", "slideIndex": 1, "titleText": "Füstifecske", "subContains": "nyílt vidék madara", "expectedTextSide": "right", "parts": [{ "kind": "textsDirection", "points": 1 }] }
       ]
     },
     {
       "id": 49,
       "title": "2. dia animáció: sorrend (kép → cím → leírás)",
       "checks": [
-        { "type": "pptx_animations", "label": "2. dia animációs sorrend: kép → cím → leírás", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
+        { "type": "pptx_animations", "label": "2. dia animációs sorrend: kép → cím → leírás", "slideIndex": 1, "titleText": "Füstifecske", "subContains": "nyílt vidék madara", "expectedTextSide": "right", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
       ]
     },
     {
       "id": 50,
       "title": "3. dia animáció: kép Elhalványulás",
       "checks": [
-        { "type": "pptx_animations", "label": "3. dia kép: Elhalványulás animáció", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "picFade", "points": 1 }] }
+        { "type": "pptx_animations", "label": "3. dia kép: Elhalványulás animáció", "slideIndex": 2, "titleText": "Molnárfecske", "subContains": "Mandzsúriáig", "expectedTextSide": "left", "parts": [{ "kind": "picFade", "points": 1 }] }
       ]
     },
     {
       "id": 51,
       "title": "3. dia animáció: kép 1 mp időtartam",
       "checks": [
-        { "type": "pptx_animations", "label": "3. dia kép: 1 mp időtartam", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "picDur1s", "points": 1 }] }
+        { "type": "pptx_animations", "label": "3. dia kép: 1 mp időtartam", "slideIndex": 2, "titleText": "Molnárfecske", "subContains": "Mandzsúriáig", "expectedTextSide": "left", "parts": [{ "kind": "picDur1s", "points": 1 }] }
       ]
     },
     {
       "id": 52,
       "title": "3. dia animáció: szövegek Beúszás",
       "checks": [
-        { "type": "pptx_animations", "label": "3. dia szövegek: Beúszás animáció", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
+        { "type": "pptx_animations", "label": "3. dia szövegek: Beúszás animáció", "slideIndex": 2, "titleText": "Molnárfecske", "subContains": "Mandzsúriáig", "expectedTextSide": "left", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
       ]
     },
     {
       "id": 53,
       "title": "3. dia animáció: szövegek 1 mp időtartam",
       "checks": [
-        { "type": "pptx_animations", "label": "3. dia szövegek: 1 mp időtartam", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
+        { "type": "pptx_animations", "label": "3. dia szövegek: 1 mp időtartam", "slideIndex": 2, "titleText": "Molnárfecske", "subContains": "Mandzsúriáig", "expectedTextSide": "left", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
       ]
     },
     {
       "id": 54,
       "title": "3. dia animáció: szövegek irány (balról)",
       "checks": [
-        { "type": "pptx_animations", "label": "3. dia szövegek: beúszás balról", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDirection", "points": 1 }] }
+        { "type": "pptx_animations", "label": "3. dia szövegek: beúszás balról", "slideIndex": 2, "titleText": "Molnárfecske", "subContains": "Mandzsúriáig", "expectedTextSide": "left", "parts": [{ "kind": "textsDirection", "points": 1 }] }
       ]
     },
     {
       "id": 55,
       "title": "3. dia animáció: sorrend (kép → cím → leírás)",
       "checks": [
-        { "type": "pptx_animations", "label": "3. dia animációs sorrend: kép → cím → leírás", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
+        { "type": "pptx_animations", "label": "3. dia animációs sorrend: kép → cím → leírás", "slideIndex": 2, "titleText": "Molnárfecske", "subContains": "Mandzsúriáig", "expectedTextSide": "left", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
       ]
     },
     {
       "id": 56,
       "title": "4. dia animáció: kép Elhalványulás",
       "checks": [
-        { "type": "pptx_animations", "label": "4. dia kép: Elhalványulás animáció", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "picFade", "points": 1 }] }
+        { "type": "pptx_animations", "label": "4. dia kép: Elhalványulás animáció", "slideIndex": 3, "titleText": "Partifecske", "subContains": "folyók vonalát", "expectedTextSide": "left", "parts": [{ "kind": "picFade", "points": 1 }] }
       ]
     },
     {
       "id": 57,
       "title": "4. dia animáció: kép 1 mp időtartam",
       "checks": [
-        { "type": "pptx_animations", "label": "4. dia kép: 1 mp időtartam", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "picDur1s", "points": 1 }] }
+        { "type": "pptx_animations", "label": "4. dia kép: 1 mp időtartam", "slideIndex": 3, "titleText": "Partifecske", "subContains": "folyók vonalát", "expectedTextSide": "left", "parts": [{ "kind": "picDur1s", "points": 1 }] }
       ]
     },
     {
       "id": 58,
       "title": "4. dia animáció: szövegek Beúszás",
       "checks": [
-        { "type": "pptx_animations", "label": "4. dia szövegek: Beúszás animáció", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
+        { "type": "pptx_animations", "label": "4. dia szövegek: Beúszás animáció", "slideIndex": 3, "titleText": "Partifecske", "subContains": "folyók vonalát", "expectedTextSide": "left", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
       ]
     },
     {
       "id": 59,
       "title": "4. dia animáció: szövegek 1 mp időtartam",
       "checks": [
-        { "type": "pptx_animations", "label": "4. dia szövegek: 1 mp időtartam", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
+        { "type": "pptx_animations", "label": "4. dia szövegek: 1 mp időtartam", "slideIndex": 3, "titleText": "Partifecske", "subContains": "folyók vonalát", "expectedTextSide": "left", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
       ]
     },
     {
       "id": 60,
       "title": "4. dia animáció: szövegek irány (balról)",
       "checks": [
-        { "type": "pptx_animations", "label": "4. dia szövegek: beúszás balról", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDirection", "points": 1 }] }
+        { "type": "pptx_animations", "label": "4. dia szövegek: beúszás balról", "slideIndex": 3, "titleText": "Partifecske", "subContains": "folyók vonalát", "expectedTextSide": "left", "parts": [{ "kind": "textsDirection", "points": 1 }] }
       ]
     },
     {
       "id": 61,
       "title": "4. dia animáció: sorrend (kép → cím → leírás)",
       "checks": [
-        { "type": "pptx_animations", "label": "4. dia animációs sorrend: kép → cím → leírás", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
+        { "type": "pptx_animations", "label": "4. dia animációs sorrend: kép → cím → leírás", "slideIndex": 3, "titleText": "Partifecske", "subContains": "folyók vonalát", "expectedTextSide": "left", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
       ]
     }
   ]

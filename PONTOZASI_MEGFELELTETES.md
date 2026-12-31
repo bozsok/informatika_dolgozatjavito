@@ -1,10 +1,10 @@
-# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2` / `5/02–5/04`, `6/01`: `2026.3` / `5/01`: `2026.4`)
+# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2` / `6/01`: `2026.3` / `5/01–5/04`: `2026.4`)
 
 Ez a dokumentum rögzíti a 16 dolgozat eredeti (`Source/`) tanári megoldókulcsai és a programban aktív, **érvényes** atomi pontozású rubrikái közötti eltéréseket, azok pedagógiai indoklását, valamint a nem automatizálható (kézzel ellenőrizendő) elemeket.
 
-- **Érvényes pontozás**: Mind a 16 dolgozatnál az **aktív programbeli rubrika** az irányadó (`5/01`: `2026.4`, `5/02–5/04` és `6/01`: `2026.3`, a többi 11 dolgozat: `2026.2`).
+- **Érvényes pontozás**: Mind a 16 dolgozatnál az **aktív programbeli rubrika** az irányadó (`5/01–5/04`: `2026.4`, `6/01`: `2026.3`, a többi 11 dolgozat: `2026.2`).
 - **Érdemjegy-szabály**: Szigorú százalékos ponthatár (`90–100%` → 5, `75–89%` → 4, `55–74%` → 3, `30–54%` → 2, `0–29%` → 1), felfelé kerekített (`Math.ceil`) minimumpontokkal.
-- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a saját dolgozata aktuális `rubricVersion` mezőjét (`"2026.4"` az `5/01`-nél, `"2026.3"` az `5/02–5/04` és `6/01` dolgozatoknál, `"2026.2"` a többi 11 dolgozatnál); a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak. Eltérő rubrikaverziók keveredésekor az osztályösszesítő figyelmeztet.
+- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a saját dolgozata aktuális `rubricVersion` mezőjét (`"2026.4"` az 5. évfolyamnál, `"2026.3"` a `6/01` Jegyzettömbnél, `"2026.2"` a többi 11 dolgozatnál); a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak. Eltérő rubrikaverziók keveredésekor az osztályösszesítő figyelmeztet.
 
 ---
 
@@ -13,9 +13,9 @@ Ez a dokumentum rögzíti a 16 dolgozat eredeti (`Source/`) tanári megoldókulc
 | Dolgozat | Rubrika ID | Verzió | Eredeti kulcs | Érvényes | Eltérés | Státusz |
 |---|---|---|---:|---:|---:|---|
 | 5/01 Mappa- és fájlkezelés (témazáró) | `5_01_mappa_fajlkezeles` | `2026.4` | 30 p | **32 p** | +2 p | Jóváhagyott (aktív atomi rubrika érvényes) |
-| 5/02 PowerPoint 1. gyakorlat | `5_02_ppt_gyakorlat_1` | `2026.3` | – | **23 p** | új | Jóváhagyott (aktív atomi rubrika érvényes) |
-| 5/03 PowerPoint 2. gyakorlat | `5_03_ppt_gyakorlat_2` | `2026.3` | – | **46 p** | új | Jóváhagyott (aktív atomi rubrika érvényes) |
-| 5/04 PowerPoint témazáró | `5_04_ppt_temazaro` | `2026.3` | 45 p | **62 p** | +17 p | Jóváhagyott (aktív atomi rubrika érvényes) |
+| 5/02 PowerPoint 1. gyakorlat | `5_02_ppt_gyakorlat_1` | `2026.4` | – | **23 p** | új | Jóváhagyott (aktív atomi rubrika érvényes) |
+| 5/03 PowerPoint 2. gyakorlat | `5_03_ppt_gyakorlat_2` | `2026.4` | – | **46 p** | új | Jóváhagyott (aktív atomi rubrika érvényes) |
+| 5/04 PowerPoint témazáró | `5_04_ppt_temazaro` | `2026.4` | 56 p | **62 p** | +6 p | Jóváhagyott (aktív atomi rubrika érvényes) |
 | 6/01 Jegyzettömb | `6_01_jegyzettomb` | `2026.3` | 15 p | **17 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
 | 6/02 Betű- és bekezdésformázás | `6_02_betu_bekezdes` | `2026.2` | 55 p | **64 p** | +9 p | Jóváhagyott (aktív rubrika érvényes) |
 | 6/03 Csillagászszakkör | `6_03_csillagasz` | `2026.2` | 27 p | **28 p** | +1 p | Jóváhagyott (aktív rubrika érvényes) |
@@ -36,17 +36,22 @@ Ez a dokumentum rögzíti a 16 dolgozat eredeti (`Source/`) tanári megoldókulc
 ### 5. évfolyam
 
 #### 5/01 – Mappa- és fájlkezelés témazáró (`5_01_mappa_fajlkezeles`, `rubricVersion: 2026.4`, 30 p → **32 p**)
-- **Eltérés (+2 p)**: 32 különálló, 1 pontos atomi tételre bontva (10 mappa, 6 `.txt` létrehozás + 6 `.txt` tartalom, 3 Paint rajz létrehozás + 3 rajz + 4 fájlművelet). Dupla büntetés elleni `fallbackPaths` védelem és `requireAnyExisting` törlés-ellenőrzés.
-- **Kézzel ellenőrizendő**: A 6 `.txt` fogalom-meghatározás és a 3 Paint rajz tartalmi minősége a részletezőben megjelenő szöveg- és PNG előnézet alapján.
+- **Eltérés (+2 p)**: Az eredeti 30 pontos kulcs (ponthatárok: `27–30`, `22–26`, `16–21`, `9–15`, `0–8`) 32 különálló, 1 pontos atomi tételre bontva (aktív ponthatárok: `29–32`, `24–28`, `18–23`, `10–17`, `0–9`; 10 mappa, 6 `.txt` létrehozás + 6 `.txt` tartalom, 3 Paint rajz létrehozás + 3 rajz + 4 fájlművelet). Dupla büntetés elleni `fallbackPaths` védelem és `requireAnyExisting` törlés-ellenőrzés.
+- **Kézzel ellenőrizendő**: A 6 `.txt` fogalom-meghatározás és a 3 Paint rajz tartalmi minősége a részletezőben megjelenő szöveg- és PNG előnézet alapján (előzetes állapot és 1-kattintásos elfogadás/elutasítás).
 
-#### 5/02 – PowerPoint 1. gyakorlat (`5_02_ppt_gyakorlat_1`, `rubricVersion: 2026.3`, **23 p**)
+#### 5/02 – PowerPoint 1. gyakorlat (`5_02_ppt_gyakorlat_1`, `rubricVersion: 2026.4`, **23 p**)
 - **Atomi bontás**: 22 különálló tétel (fájlnév 2 p + 21 db 1 pontos elem: diaszám, elrendezések, cím, `Készítette:` + név alcím, 2–3. dia képek és feliratformázások).
 
-#### 5/03 – PowerPoint 2. gyakorlat (`5_03_ppt_gyakorlat_2`, `rubricVersion: 2026.3`, **46 p**)
+#### 5/03 – PowerPoint 2. gyakorlat (`5_03_ppt_gyakorlat_2`, `rubricVersion: 2026.4`, **46 p**)
 - **Atomi bontás**: 45 különálló tétel (fájlnév 2 p + 1–3. dia + 4. dia Audi logó 6 elem + Audi felirat 5 elem + 5. dia STOP tábla/oszlop 5 elem + STOP felirat 4 elem + világosszürke háttér).
 
-#### 5/04 – PowerPoint témazáró (`5_04_ppt_temazaro`, `rubricVersion: 2026.3`, 45 p → **62 p**)
-- **Eltérés (+17 p)**: 61 különálló atomi tétel (fájlnév 2 p, alcím betűtípusa tetszőleges `28 pt`-tal, minden cím-, kép-, háttéreltávolítás-, háttérszín- és 18 külön animációs lépés önálló 1 pontos kártya).
+#### 5/04 – PowerPoint témazáró (`5_04_ppt_temazaro`, `rubricVersion: 2026.4`, 56 p → **62 p**)
+- **Eltérés (+6 p)**: Az eredeti tanári kulcs öt részének összege `13 + 10 + 9 + 9 + 15 = 56 p` (eredeti ponthatárok: `50–56`, `42–49`, `31–41`, `17–30`, `0–16`). Az aktív rubrika 61 különálló atomi tételre bontja (`62 p`, aktív ponthatárok: `56–62`, `47–55`, `35–46`, `19–34`, `0–18`):
+  - 1. rész – Mentés és 1. dia (`13 p` → `#1–#3, #7–#18`: **16 p**, `+3 p`: fájlnév `2 p`, pontos diaszám `1 p`, és a `fecskek.png` 5 atomi lépésre bontása);
+  - 2. rész – 2. dia Füstifecske (`10 p` → `#4, #19–#27`: **10 p**, `0 p` eltérés);
+  - 3. rész – 3. dia Molnárfecske (`9 p` → `#5, #28–#35`: **9 p**, `0 p` eltérés);
+  - 4. rész – 4. dia Partifecske (`9 p` → `#6, #36–#43`: **9 p**, `0 p` eltérés);
+  - 5. rész – Animációk (`15 p` → `#44–#61`: **18 p**, `+3 p`: a 2–4. dián külön 1–1 pont a kép és a feliratok `1 mp` időtartamára és sorrendjére).
 
 ---
 

@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const zlib = require('zlib');
 const JSZip = require('jszip');
 
 function decodeXmlEntities(s) {
@@ -208,6 +209,169 @@ function applyGroupTransforms(pos, x, y, cx, cy, groupTransforms) {
   return { x: nx, y: ny, cx: ncx, cy: ncy };
 }
 
+function analyzePngPixels(buf, width, height, colorType, bitDepth) {
+  // Valódi PNG IDAT kibontás + sor-unfilter: átlátszó/fedő pixelek aránya és színváltozatosság (egyszínű hamis kép ellen)
+  if (bitDepth !== 8 || ![2, 4, 6].includes(colorType) || width * height > 4000000) {
+    return { hasRealTransparency: false, hasOpaqueSubject: true, isSolidColor: false };
+  }
+  let o = 8;
+  const idats = [];
+  while (o + 12 <= buf.length) {
+    const l = buf.readUInt32BE(o);
+    const t = buf.slice(o + 4, o + 8).toString('ascii');
+    if (o + 12 + l > buf.length) break;
+    if (t === 'IDAT' && l > 0) idats.push(buf.slice(o + 8, o + 8 + l));
+    if (t === 'IEND') break;
+    o += 12 + l;
+  }
+  if (idats.length === 0) return { hasRealTransparency: false, hasOpaqueSubject: false, isSolidColor: true };
+  let raw;
+  try {
+    raw = zlib.inflateSync(Buffer.concat(idats));
+  } catch {
+    return { hasRealTransparency: false, hasOpaqueSubject: false, isSolidColor: true };
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 4 ? 2 : 3;
+  const hasAlphaChan = colorType === 6 || colorType === 4;
+  const stride = width * bpp;
+  if (raw.length < height * (1 + stride)) {
+    return { hasRealTransparency: false, hasOpaqueSubject: false, isSolidColor: true };
+  }
+  let transp = 0;
+  let opaque = 0;
+  const colorBuckets = new Set();
+  const sampleStep = Math.max(1, Math.floor((width * height) / 16000));
+  let prev = Buffer.alloc(stride);
+  let pxIdx = 0;
+  for (let y = 0; y < height; y++) {
+    const rowOff = y * (1 + stride);
+    const filter = raw[rowOff];
+    const cur = Buffer.alloc(stride);
+    for (let i = 0; i < stride; i++) {
+      const x = raw[rowOff + 1 + i];
+      const a = i >= bpp ? cur[i - bpp] : 0;
+      const u = prev[i];
+      const c = i >= bpp ? prev[i - bpp] : 0;
+      let v = x;
+      if (filter === 1) v = (x + a) & 255;
+      else if (filter === 2) v = (x + u) & 255;
+      else if (filter === 3) v = (x + ((a + u) >> 1)) & 255;
+      else if (filter === 4) {
+        const p = a + u - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - u);
+        const pc = Math.abs(p - c);
+        v = (x + (pa <= pb && pa <= pc ? a : pb <= pc ? u : c)) & 255;
+      }
+      cur[i] = v;
+    }
+    for (let x = 0; x < width; x++) {
+      const base = x * bpp;
+      const al = hasAlphaChan ? cur[base + bpp - 1] : 255;
+      if (al < 200) {
+        transp += 1;
+      } else {
+        opaque += 1;
+        if (pxIdx % sampleStep === 0 && colorBuckets.size < 32) {
+          const r = cur[base] >> 4;
+          const g = bpp >= 3 ? (cur[base + 1] >> 4) : r;
+          const b = bpp >= 3 ? (cur[base + 2] >> 4) : r;
+          colorBuckets.add((r << 8) | (g << 4) | b);
+        }
+      }
+      pxIdx += 1;
+    }
+    prev = cur;
+  }
+  const total = width * height;
+  const transpRatio = total > 0 ? transp / total : 0;
+  const opaqueRatio = total > 0 ? opaque / total : 0;
+  return {
+    hasRealTransparency: hasAlphaChan && transpRatio >= 0.05,
+    hasOpaqueSubject: opaqueRatio >= 0.03,
+    isSolidColor: colorBuckets.size <= 2,
+  };
+}
+
+function parseMediaMeta(buf) {
+  const hash = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12);
+  let width = null;
+  let height = null;
+  let hasAlpha = false;
+  let hasRealTransparency = false;
+  let hasOpaqueSubject = true;
+  let isSolidColor = false;
+  // PNG méret + alfa-csatorna + valódi átlátszó pixelek és színváltozatosság
+  if (
+    buf.length >= 26 &&
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf.slice(12, 16).toString('ascii') === 'IHDR'
+  ) {
+    width = buf.readUInt32BE(16);
+    height = buf.readUInt32BE(20);
+    const bitDepth = buf[24];
+    const colorType = buf[25];
+    hasAlpha = colorType === 4 || colorType === 6 || buf.indexOf(Buffer.from('tRNS', 'ascii')) !== -1;
+    const px = analyzePngPixels(buf, width, height, colorType, bitDepth);
+    hasRealTransparency = px.hasRealTransparency;
+    hasOpaqueSubject = px.hasOpaqueSubject;
+    isSolidColor = px.isSolidColor;
+  } else if (buf.length >= 16 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    // JPEG SOF méret
+    let o = 2;
+    const sofSet = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    while (o + 1 < buf.length) {
+      if (buf[o] !== 0xff) break;
+      while (o < buf.length && buf[o] === 0xff) o += 1;
+      if (o >= buf.length) break;
+      const m = buf[o++];
+      if (m === 0xd9 || m === 0xda) break;
+      if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) continue;
+      if (o + 2 > buf.length) break;
+      const l = buf.readUInt16BE(o);
+      if (l < 2 || o + l > buf.length) break;
+      if (sofSet.has(m) && l >= 7) {
+        height = buf.readUInt16BE(o + 3);
+        width = buf.readUInt16BE(o + 5);
+        break;
+      }
+      o += l;
+    }
+  }
+  return { hash, width, height, hasAlpha, hasRealTransparency, hasOpaqueSubject, isSolidColor };
+}
+
+function computeVisibility(x, y, cx, cy, slideW, slideH, rotDeg = 0) {
+  if (x == null || y == null || cx == null || cy == null || cx <= 0 || cy <= 0) {
+    return { visW: 0, visH: 0, slideCoverage: 0, selfVisibleRatio: null, isOnSlide: true };
+  }
+  let effX = x;
+  let effY = y;
+  let effCx = cx;
+  let effCy = cy;
+  if (rotDeg && Math.abs(rotDeg % 360) > 0.5) {
+    const rad = (rotDeg * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(rad));
+    const sin = Math.abs(Math.sin(rad));
+    const centerX = x + cx / 2;
+    const centerY = y + cy / 2;
+    effCx = cx * cos + cy * sin;
+    effCy = cx * sin + cy * cos;
+    effX = centerX - effCx / 2;
+    effY = centerY - effCy / 2;
+  }
+  const x0 = Math.max(0, effX);
+  const y0 = Math.max(0, effY);
+  const x1 = Math.min(slideW, effX + effCx);
+  const y1 = Math.min(slideH, effY + effCy);
+  const visW = Math.max(0, x1 - x0);
+  const visH = Math.max(0, y1 - y0);
+  const visArea = visW * visH;
+  const slideCoverage = slideW > 0 && slideH > 0 ? visArea / (slideW * slideH) : 0;
+  const selfVisibleRatio = effCx > 0 && effCy > 0 ? visArea / (effCx * effCy) : 0;
+  return { visW, visH, slideCoverage, selfVisibleRatio, isOnSlide: selfVisibleRatio >= 0.5 };
+}
+
 function colorSignature(colorObj) {
   if (!colorObj) return '';
   return `${colorObj.isScheme ? 'S' : 'R'}:${colorObj.val}:${colorObj.lumMod ?? ''}:${colorObj.lumOff ?? ''}`;
@@ -223,12 +387,12 @@ async function parsePptx(buffer) {
   const slideWidthEmu = sldSz ? Number(sldSz[1]) : 12192000;
   const slideHeightEmu = sldSz ? Number(sldSz[2]) : 6858000;
 
-  // Média SHA-1 lenyomatok
+  // Média SHA-1 lenyomatok, pixelméretek és alfa-csatorna
   const mediaByPath = {};
   for (const fname of Object.keys(zip.files)) {
     if (/^ppt\/media\//i.test(fname) && !zip.files[fname].dir) {
       const mb = await zip.file(fname).async('nodebuffer');
-      mediaByPath[fname.toLowerCase()] = crypto.createHash('sha1').update(mb).digest('hex').slice(0, 12);
+      mediaByPath[fname.toLowerCase()] = parseMediaMeta(mb);
     }
   }
 
@@ -299,6 +463,8 @@ async function parsePptx(buffer) {
       const block = m[0];
       const id = (block.match(/<p:cNvPr[^>]*id="(\d+)"/i) || [])[1] || '';
       const xfrmBlock = (block.match(/<a:xfrm\b[\s\S]*?<\/a:xfrm>/i) || [''])[0];
+      const rotMatch = xfrmBlock.match(/<a:xfrm\b[^>]*\brot="(-?\d+)"/i);
+      const rotDeg = rotMatch ? Number(rotMatch[1]) / 60000 : 0;
       const offPair = extractAttrPair((xfrmBlock.match(/<a:off\b[^>]*>/i) || [''])[0], 'x', 'y');
       const extPair = extractAttrPair((xfrmBlock.match(/<a:ext\b[^>]*>/i) || [''])[0], 'cx', 'cy');
       const transformed = applyGroupTransforms(
@@ -313,17 +479,33 @@ async function parsePptx(buffer) {
 
       if (tag === 'p:pic') {
         const embeds = [...block.matchAll(/r:embed="(rId\d+)"/gi)].map((e) => e[1]);
-        const mediaHashes = embeds
+        const mediaMetas = embeds
           .map((rid) => relMap[rid] && mediaByPath[relMap[rid].path.toLowerCase()])
           .filter(Boolean);
-        const mediaTargets = embeds.map((rid) => (relMap[rid] ? relMap[rid].path : '')).filter(Boolean);
-        const hasBgRemoval = /imgEffect|backgroundRemoval/i.test(block)
-          || mediaTargets.some((t) => /\.wdp$/i.test(t))
-          || embeds.length > 1;
+        const mediaHashes = mediaMetas.map((mm) => mm.hash);
+        const mediaDims = mediaMetas
+          .filter((mm) => mm.width && mm.height)
+          .map((mm) => ({ width: mm.width, height: mm.height }));
+        const hasAlphaMedia = mediaMetas.some((mm) => mm.hasAlpha);
+        const hasRealTransparency = mediaMetas.some((mm) => mm.hasRealTransparency && mm.hasOpaqueSubject);
+        const rasterMetas = mediaMetas.filter((mm) => mm.width && mm.height);
+        const isSolidColorMedia = rasterMetas.length > 0 && rasterMetas.every((mm) => mm.isSolidColor);
+        const hasBgEffectXml = /imgEffect|backgroundRemoval/i.test(block);
+        // 5-F05: valódi átlátszó háttér + látható madár (vagy explicit backgroundRemoval effektus XML + nem egyszínű fedő PNG)
+        const hasBgRemoval = hasRealTransparency || (hasBgEffectXml && !isSolidColorMedia && hasAlphaMedia);
+        const vis = computeVisibility(x, y, cx, cy, slideWidthEmu, slideHeightEmu, rotDeg);
         const centerX = x != null && cx != null ? x + cx / 2 : null;
-        const side = centerX == null ? 'unknown' : centerX < slideWidthEmu * 0.45 ? 'left' : centerX > slideWidthEmu * 0.55 ? 'right' : 'center';
-        const coversSlide = cx != null && cy != null && cx >= slideWidthEmu * 0.96 && cy >= slideHeightEmu * 0.96;
-        const fillsHeight = cy != null && cy >= slideHeightEmu * 0.94;
+        const side = !vis.isOnSlide
+          ? 'outside'
+          : centerX == null
+            ? 'unknown'
+            : centerX < slideWidthEmu * 0.45
+              ? 'left'
+              : centerX > slideWidthEmu * 0.55
+                ? 'right'
+                : 'center';
+        const coversSlide = vis.slideCoverage >= 0.94;
+        const fillsHeight = vis.isOnSlide && vis.visH >= slideHeightEmu * 0.92;
         pictures.push({
           id,
           orderIndex,
@@ -331,7 +513,15 @@ async function parsePptx(buffer) {
           y,
           cx,
           cy,
+          rotDeg,
+          isOnSlide: vis.isOnSlide,
+          slideCoverage: vis.slideCoverage,
+          selfVisibleRatio: vis.selfVisibleRatio,
           mediaHashes,
+          mediaDims,
+          hasAlphaMedia,
+          hasRealTransparency,
+          isSolidColorMedia,
           hasBgRemoval,
           side,
           coversSlide,
@@ -362,8 +552,17 @@ async function parsePptx(buffer) {
           if (c) textColors.push(c);
         }
         const isCircle = prst === 'ellipse' && cx != null && cy != null && Math.abs(cx - cy) <= Math.max(cx, cy) * 0.08;
+        const vis = computeVisibility(x, y, cx, cy, slideWidthEmu, slideHeightEmu);
         const centerX = x != null && cx != null ? x + cx / 2 : null;
-        const side = centerX == null ? 'unknown' : centerX < slideWidthEmu * 0.45 ? 'left' : centerX > slideWidthEmu * 0.55 ? 'right' : 'center';
+        const side = !vis.isOnSlide
+          ? 'outside'
+          : centerX == null
+            ? 'unknown'
+            : centerX < slideWidthEmu * 0.45
+              ? 'left'
+              : centerX > slideWidthEmu * 0.55
+                ? 'right'
+                : 'center';
 
         shapes.push({
           id,
@@ -374,6 +573,8 @@ async function parsePptx(buffer) {
           y,
           cx,
           cy,
+          isOnSlide: vis.isOnSlide,
+          selfVisibleRatio: vis.selfVisibleRatio,
           side,
           isCircle,
           noFill,
