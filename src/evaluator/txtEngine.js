@@ -179,42 +179,58 @@ function evaluateTxtCheck(check, ctx) {
     }
 
     case 'txt_blank_line_between': {
-      // Ellenőrzi, hogy a két versszak között PONTOSAN 1 üres sor (2 Enter) van-e,
-      // és a versszakokon belül nincs felesleges üres sor
+      // T-01: Ellenőrzi, hogy PONTOSAN 1 üres sor (2 Enter) van-e, ÉS az pontosan a két versszak határán
+      // (a check.afterLine sor után) található, nem a versszak közepén
       const trimmedLines = rawText.trim().split(/\r?\n/);
       const blankRuns = [];
       let currentBlank = 0;
-      for (const l of trimmedLines) {
-        if (l.trim() === '') {
+      let firstBlankIdx = -1;
+      for (let i = 0; i < trimmedLines.length; i++) {
+        if (trimmedLines[i].trim() === '') {
+          if (currentBlank === 0) firstBlankIdx = i;
           currentBlank += 1;
         } else {
-          if (currentBlank > 0) blankRuns.push(currentBlank);
+          if (currentBlank > 0) blankRuns.push({ idx: firstBlankIdx, len: currentBlank });
           currentBlank = 0;
         }
       }
-      const exactlyOneBlank = blankRuns.length === 1 && blankRuns[0] === 1;
+      if (currentBlank > 0) blankRuns.push({ idx: firstBlankIdx, len: currentBlank });
+
+      const exactlyOneBlank = blankRuns.length === 1 && blankRuns[0].len === 1;
+      let atStanzaBoundary = exactlyOneBlank;
+      if (exactlyOneBlank && check.afterLine) {
+        const blankIdx = blankRuns[0].idx;
+        const prevLine = blankIdx > 0 ? normalizeLineStrict(trimmedLines[blankIdx - 1]) : '';
+        const expectedPrev = normalizeLineStrict(check.afterLine);
+        const hasLinesAfter = blankIdx < trimmedLines.length - 1;
+        atStanzaBoundary = prevLine === expectedPrev && hasLinesAfter;
+      }
+
+      const ok = exactlyOneBlank && atStanzaBoundary;
       let detail;
-      if (exactlyOneBlank) {
-        detail = 'Pontosan 1 üres sor (2 Enter) választja el a két versszakot.';
+      if (ok) {
+        detail = 'Pontosan 1 üres sor (2 Enter) választja el a két versszakot a versszakhatáron.';
       } else if (blankRuns.length === 0) {
         detail = 'Hiányzik az üres elválasztó sor (csak 1 Enter van a két versszak között).';
-      } else if (blankRuns.length === 1 && blankRuns[0] > 1) {
-        detail = `Túl sok üres sor van a két versszak között: ${blankRuns[0]} üres sor (${blankRuns[0] + 1} Enter); elvárt: pontosan 1 üres sor (2 Enter).`;
+      } else if (blankRuns.length === 1 && blankRuns[0].len > 1) {
+        detail = `Túl sok üres sor van a két versszak között: ${blankRuns[0].len} üres sor (${blankRuns[0].len + 1} Enter); elvárt: pontosan 1 üres sor (2 Enter).`;
+      } else if (exactlyOneBlank && !atStanzaBoundary) {
+        detail = `Az üres sor nem a két versszak határán („${check.afterLine}” után), hanem a versszak belsejében található.`;
       } else {
-        detail = `A versszakokon belül is található üres sor (üres sor-csoportok: ${blankRuns.join(', ')} db); csak a két versszak között lehet pontosan 1 üres sor.`;
+        detail = `A versszakokon belül is található üres sor (üres sor-csoportok: ${blankRuns.map((b) => b.len).join(', ')} db); csak a két versszak között lehet pontosan 1 üres sor.`;
       }
       return {
         label: check.label,
-        score: exactlyOneBlank ? check.points : 0,
+        score: ok ? check.points : 0,
         max: check.points,
-        status: exactlyOneBlank ? 'ok' : 'fail',
+        status: ok ? 'ok' : 'fail',
         detail,
       };
     }
 
     case 'txt_word_replaced': {
-      // Szigorú, szóhatáros, kis-/nagybetűre és ékezetekre érzékeny keresés és csere ellenőrzése;
-      // ékezethibás/elírt új szó (pl. motorcsonak) nem ér pontot, megmaradt/elírt régi szó (pl. mentöcsonak) levonással jár
+      // T-02: Szigorú, szóhatáros, kis-/nagybetűre és ékezetekre érzékeny keresés és csere ellenőrzése;
+      // ékezethibás/elírt új szó (pl. motorcsonak) és megmaradt/elírt régi szó (pl. mentöcsonak) is levonással jár
       const oldStrictCount = countWholeWordStrict(rawText, check.oldWord);
       const oldLooseCount = countWholeWordStrict(h.stripAccents(rawText), h.stripAccents(check.oldWord));
       const oldCount = Math.max(oldStrictCount, oldLooseCount);
@@ -225,14 +241,16 @@ function evaluateTxtCheck(check, ctx) {
       const cap = check.points;
 
       let score = 0;
-      if (oldCount === 0 && newCount === expected) {
+      if (oldCount === 0 && newCount === expected && accentErrorNewCount === 0) {
         score = cap;
-      } else if (newCount > expected) {
+      } else if (newCount >= expected) {
         const excess = newCount - expected;
-        score = Math.max(0, cap - excess - oldCount);
+        score = Math.max(0, cap - excess - oldCount - accentErrorNewCount);
       } else if (newCount > 0) {
         score = Math.round((newCount / expected) * cap);
-        if (oldCount > 0 && score >= cap) score = cap - 1;
+        if (oldCount > 0 || accentErrorNewCount > 0) {
+          score = Math.max(0, score - oldCount - accentErrorNewCount);
+        }
         score = Math.max(0, Math.min(cap - 1, score));
       }
 
@@ -241,9 +259,9 @@ function evaluateTxtCheck(check, ctx) {
       if (status === 'ok') {
         detail = `A csere („${check.oldWord}” → „${check.newWord}”) pontos helyesírással mind a(z) ${newCount} helyen sikerült.`;
       } else if (newCount > expected) {
-        detail = `Túl sok „${check.newWord}” előfordulás: ${newCount} db (elvárt: pontosan ${expected} db, levonás), megmaradt „${check.oldWord}”: ${oldCount} db.`;
+        detail = `Túl sok „${check.newWord}” előfordulás: ${newCount} db (elvárt: pontosan ${expected} db, levonás), hibás alak: ${accentErrorNewCount} db, megmaradt „${check.oldWord}”: ${oldCount} db.`;
       } else {
-        const extra = accentErrorNewCount > 0 ? ` (${accentErrorNewCount} db ékezethibás/kis-nagybetűhibás alak nem elfogadott)` : '';
+        const extra = accentErrorNewCount > 0 ? ` (${accentErrorNewCount} db ékezethibás/kis-nagybetűhibás alak levonással jár)` : '';
         detail = `Helyes „${check.newWord}”: ${newCount} db${extra} (elvárt: pontosan ${expected} db), megmaradt/elírt „${check.oldWord}”: ${oldCount} db.`;
       }
 

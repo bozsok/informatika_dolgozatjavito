@@ -698,7 +698,26 @@ async function parseDocx(buffer) {
   const hasToc = /<w:instrText[^>]*>[^<]*\bTOC\b/i.test(docXml)
     || /<w:fldSimple[^>]*w:instr="[^"]*\bTOC\b/i.test(docXml)
     || /docPartGallery[^>]*w:val="Table of Contents"/i.test(docXml);
-  const hasSunShape = /prst="sun"/i.test(docXml);
+
+  // W-07: Alakzatok (<wps:wsp>) strukturált kinyerése saját <wps:spPr> blokkjukkal (mc:Fallback nélkül)
+  const shapes = [];
+  for (const m of cleanDocXml.matchAll(/<wps:wsp\b[^>]*>([\s\S]*?)<\/wps:wsp>/gi)) {
+    const wspInner = m[1];
+    const spPrMatch = wspInner.match(/<wps:spPr\b[^>]*>([\s\S]*?)<\/wps:spPr>/i);
+    const spPrXml = spPrMatch ? spPrMatch[1] : '';
+    const prstMatch = spPrXml.match(/<a:prstGeom\b[^>]*\bprst="([^"]+)"/i);
+    const prst = prstMatch ? prstMatch[1].toLowerCase() : null;
+    if (!prst) continue;
+    const lnMatch = spPrXml.match(/<a:ln\b[^>]*>([\s\S]*?)<\/a:ln>/i);
+    const lnXml = lnMatch ? lnMatch[1] : '';
+    const spPrWithoutLn = spPrXml.replace(/<a:ln\b[^>]*>[\s\S]*?<\/a:ln>/gi, '');
+    const fillMatch = spPrWithoutLn.match(/<a:solidFill\b[^>]*>([\s\S]*?)<\/a:solidFill>/i);
+    const fillXml = fillMatch ? fillMatch[1] : '';
+    const effMatch = spPrXml.match(/<a:effectLst\b[^>]*>([\s\S]*?)<\/a:effectLst>/i);
+    const effXml = effMatch ? effMatch[1] : '';
+    shapes.push({ prst, fillXml, lnXml, effXml });
+  }
+  const hasSunShape = shapes.some((s) => s.prst === 'sun');
 
   return {
     defaults,
@@ -715,6 +734,7 @@ async function parseDocx(buffer) {
     textboxes,
     tables,
     allDrawings,
+    shapes,
     mediaHashes,
     numberingMap,
     hasToc,

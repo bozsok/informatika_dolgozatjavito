@@ -1472,27 +1472,44 @@ function evaluateWordCheck(check, ctx) {
     }
 
     case 'word_shape_sun': {
-      const xml = doc.rawDocXml || '';
-      let score = 0;
-      const errs = [];
-      const sunBlockMatch = xml.match(/prst="sun"[\s\S]{0,1200}/i);
-      const sunBlock = sunBlockMatch ? sunBlockMatch[0] : '';
-      if (sunBlock) score += 1; else errs.push('hiányzik a Nap alakzat');
-      const fillMatch = sunBlock.match(/solidFill[\s\S]{0,250}<\/a:solidFill>/i);
-      const fillXml = fillMatch ? fillMatch[0] : '';
-      const fillHex = (fillXml.match(/srgbClr[^>]*val="([0-9A-Fa-f]{6})"/i) || [])[1];
-      const fillOk = /schemeClr[^>]*val="accent2"/i.test(fillXml) || Boolean(fillHex && wh.matchHexColor(fillHex, 'table_orange'));
-      if (fillOk) score += 1;
-      else errs.push('hiányzó narancs kitöltés (Narancs 2. jelölőszín oszlop vagy alapszín)');
-      if (/a:ln[\s\S]{0,200}noFill/i.test(sunBlock)) score += 1; else errs.push('a körvonal nincs eltávolítva');
-      if (/a:effectLst[\s\S]{0,400}(outerShdw|innerShdw|prstShdw|glow|reflection|softEdge)/i.test(sunBlock)) score += 1; else errs.push('hiányzó effektus');
-      const status = score === 4 ? 'ok' : score > 0 ? 'partial' : 'fail';
+      // W-07: Mindhárom tulajdonság (kitöltés, körvonal, effektus) kizárólag magához a Nap (<wps:wsp> prst="sun") alakzathoz kötve
+      const sunShapes = (doc.shapes || []).filter((s) => s.prst === 'sun');
+      if (sunShapes.length === 0) {
+        return {
+          label: check.label,
+          score: 0,
+          max: 4,
+          status: 'fail',
+          detail: 'Hiányzik a Nap alakzat.',
+        };
+      }
+
+      let best = { score: -1, errs: [] };
+      for (const sun of sunShapes) {
+        let score = 1; // maga a Nap alakzat létezik
+        const errs = [];
+        const fillXml = sun.fillXml || '';
+        const fillHex = (fillXml.match(/srgbClr[^>]*val="([0-9A-Fa-f]{6})"/i) || [])[1];
+        const fillOk = /schemeClr[^>]*val="accent2"/i.test(fillXml) || Boolean(fillHex && wh.matchHexColor(fillHex, 'table_orange'));
+        if (fillOk) score += 1;
+        else errs.push('hiányzó narancs kitöltés (Narancs 2. jelölőszín oszlop vagy alapszín)');
+
+        if (/<a:noFill\b/i.test(sun.lnXml || '')) score += 1;
+        else errs.push('a körvonal nincs eltávolítva');
+
+        if (/<a:(?:outerShdw|innerShdw|prstShdw|glow|reflection|softEdge)\b/i.test(sun.effXml || '')) score += 1;
+        else errs.push('hiányzó effektus');
+
+        if (score > best.score) best = { score, errs };
+      }
+
+      const status = best.score === 4 ? 'ok' : best.score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
-        score,
+        score: best.score,
         max: 4,
         status,
-        detail: status === 'ok' ? 'Nap alakzat (narancs kitöltés, körvonal nélkül, effektussal) rendben.' : errs.join(', ') + '.',
+        detail: status === 'ok' ? 'Nap alakzat (narancs kitöltés, körvonal nélkül, effektussal) rendben.' : best.errs.join(', ') + '.',
       };
     }
 

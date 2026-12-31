@@ -4,7 +4,7 @@
 Helyben futó, magyar nyelvű webalkalmazás általános iskolai (6., 7. és 8. osztályos) informatika Jegyzettömb (`.txt`), Word (`.docx`) és Excel (`.xlsx`) dolgozatok automatikus kiértékelésére, tanári felülbírálására, etalon anyagok tárolására és magyarázó `.html` riportok készítésére.
 
 ## Technológiai háttér
-* **Verzió**: `2.4.0` (rubrika-verzió: `2026.2`, lásd `PONTOZASI_MEGFELELTETES.md`)
+* **Verzió**: `2.4.1` (rubrika-verzió: `2026.2`, lásd `PONTOZASI_MEGFELELTETES.md`)
 * **Futtatókörnyezet**: Node.js v24.14.0 (hordozható példány: `runtime/node.exe`, így telepítés nélkül is fut).
 * **Backend**: Express (`server.js`, port: **`3500`**), `multer` (memóriás fájlfeltöltés), `exceljs` (`.xlsx` olvasás), `jszip` + `fast-xml-parser` (`.docx` XML elemzés és `.zip` csomagolás).
 * **Frontend**: Tiszta HTML + CSS + vanilla JS (`public/index.html`, `public/styles.css`, `public/app.js`), `!important` nélkül, natív `alert`/`confirm` nélkül (egyedi `#dialog-modal`, `#etalon-modal`, `#help-modal`), `html { scrollbar-gutter: stable; }` ugrálásmentes modal megjelenítéssel.

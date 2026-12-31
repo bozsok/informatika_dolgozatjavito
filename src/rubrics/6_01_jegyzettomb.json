@@ -51,6 +51,7 @@
         {
           "type": "txt_blank_line_between",
           "label": "Üres sor (2 Enter) a két versszak között",
+          "afterLine": "Minden áldott reggel!",
           "points": 1
         }
       ]

@@ -1,5 +1,13 @@
 # Változásnapló (CHANGELOG)
 
+## [2.4.1] – 2026-12-31
+
+### Záró audit-javítások és biztonsági szigorítások
+* **Jegyzettömb-motor (`T-01`, `T-02`)**: a `txt_blank_line_between` az `afterLine` (*„Minden áldott reggel!”*) alapján ellenőrzi, hogy az egyetlen üres sor valóban a versszakhatáron álljon (a versszak közepére tett üres sor `0/1 p`); a `txt_word_replaced` a hibás ékezetű vagy kis-/nagybetűhibás új szóalakokat (pl. extra `motorcsonak` / `MOTORCSÓNAK`) levonással bünteti (`2/3 p`).
+* **Feltöltés tényleges fájltípus- és bájtkorlát-ellenőrzése (`T-04`, `S-03`)**: a `validateUploadedFile` értékelés és KRÉTA import előtt ellenőrzi a fájlkiterjesztést, a magic byte-okat és az Office ZIP belső szerkezetét (`word/document.xml` vs. `xl/workbook.xml`, hibás/átnevezett fájlnál `HTTP 400`). A szerver kérésenkénti tényleges beérkező bájtszámolással (`50 MB`), fájlonkénti korláttal (`25 MB`) és streamelt ZIP-kibontáskorláttal (`500` elem, `50 MB` tényleges kibontott méret → `HTTP 413`), valamint magyar nyelvű Multer JSON hibakezeléssel véd.
+* **Word Nap alakzat tulajdonságainak saját alakzathoz kötése (`W-07`)**: a `wordHelpers.js` strukturáltan kinyeri az egyes `<wps:wsp>` alakzatok saját `<wps:spPr>` blokkját (`mc:Fallback` nélkül), így a `word_shape_sun` kitöltés-, körvonal- és effektuspontjai kizárólag magához a `prst="sun"` alakzathoz kötődnek (szomszédos alakzat tulajdonságai nem számítanak be).
+* **Hordozható csomag és visszaállítási próba (`O-02`, `O-03`, `D-02`)**: `PORT` környezeti változó támogatása izolált tesztfuttatáshoz (alapértelmezett továbbra is `3500`); a hordozható `runtime\node.exe` globális `PATH` nélküli indítási, szintetikus névsoros E2E és `.corrupt.*.bak` visszaállítási próbája, valamint mind a 16 regressziós tesztcsoport (`npm test`) sikeres.
+
 ## [2.4.0] – 2026-12-31
 
 ### Excel-motor és értékelési szigorítások

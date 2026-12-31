@@ -166,7 +166,19 @@ async function testTxtStrictness() {
   assert.strictEqual(evExtra.score, 15, '4x beillesztésnél levonás (15/17)');
   const evAccent = await evaluateTxtDocument(Buffer.from(perfect.replace(/motorcsónak/g, 'motorcsonak'), 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
   assert.strictEqual(evAccent.score, 11, 'ékezethibás motorcsonak szigorú elutasítás (11/17)');
-  console.log('PASS [TXT] 6/01 szigorúsági és levonási tesztek rendben.');
+
+  // T-01: Üres sor a versszak közepén (nem a versszakhatáron) → elválasztás 0/1 pont
+  const lines = perfect.trim().split(/\r?\n/).filter((l) => l.trim() !== '');
+  const midBlankText = [...lines.slice(0, 2), '', ...lines.slice(2)].join('\r\n');
+  const evMidBlank = await evaluateTxtDocument(Buffer.from(midBlankText, 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
+  const item3Checks = evMidBlank.items.find((i) => i.id === 3).checks;
+  const blankCheck = item3Checks.find((c) => c.label.includes('Üres sor'));
+  assert.strictEqual(blankCheck.score, 0, 'Versszak közepén lévő üres sor 0/1 pont (T-01)');
+
+  // T-02: 3 helyes motorcsónak + 1 extra hibás motorcsonak → szócsere 2/3 pont (levonás)
+  const evExtraTypo = await evaluateTxtDocument(Buffer.from(perfect + '\r\nmotorcsonak', 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
+  assert.strictEqual(evExtraTypo.items.find((i) => i.id === 6).score, 2, 'Extra hibás motorcsonak levonást ad a szócserére (2/3, T-02)');
+  console.log('PASS [TXT, T-01, T-02] 6/01 szigorúsági, versszakhatár- és szócsere-tesztek rendben.');
 }
 
 async function testRubricVersions() {
@@ -359,7 +371,20 @@ async function testWordTabsTocPageAndCaptions() {
   const evSwapCap = await evaluateWordDocument(await zipSwapCap.generateAsync({ type: 'nodebuffer' }), 'Naprendszer és a nap.docx', 'Teszt', r704);
   assert.strictEqual(evSwapCap.items.find((i) => i.id === 6).score, 36, 'Első két kép feliratának felcserélésekor 36/40 pont');
 
-  console.log('PASS [W-06, W-07] Word tabulátorpozíció, valódi TOC/PAGE mező és pontos képaláírás rendben.');
+  // 5) W-07: Két alakzat, ahol az effektus a Napról eltávolítva és csak a közvetlen mögötte lévő másik alakzaton szerepel → 10. tétel 3/4
+  const zipTwoShapes = await JSZip.loadAsync(base704);
+  let docTwoShapes = await zipTwoShapes.file('word/document.xml').async('string');
+  docTwoShapes = docTwoShapes.replace(/<wps:wsp\b[^>]*>[\s\S]*?<\/wps:wsp>/gi, (whole) => {
+    if (!/prst="sun"/i.test(whole)) return whole;
+    const sunNoEff = whole.replace(/<a:effectLst\b[^>]*>[\s\S]*?<\/a:effectLst>/gi, '');
+    const secondShapeWithEff = '<wps:wsp><wps:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:effectLst><a:outerShdw blurRad="76200"/></a:effectLst></wps:spPr></wps:wsp>';
+    return `${sunNoEff}${secondShapeWithEff}`;
+  });
+  zipTwoShapes.file('word/document.xml', docTwoShapes);
+  const evTwoShapes = await evaluateWordDocument(await zipTwoShapes.generateAsync({ type: 'nodebuffer' }), 'Naprendszer és a nap.docx', 'Teszt', r704);
+  assert.strictEqual(evTwoShapes.items.find((i) => i.id === 10).score, 3, 'Másik alakzat effektusa nem ad pontot a Nap alakzatnak (3/4)');
+
+  console.log('PASS [W-06, W-07] Word tabulátorpozíció, valódi TOC/PAGE mező, képaláírás és Nap alakzat rendben.');
 }
 
 async function testHttpApiAndRevisionConflict() {
@@ -499,6 +524,67 @@ async function testHttpApiAndRevisionConflict() {
     const data200 = await res200.json();
     assert.strictEqual(data200.evaluation.sheetName, 'MasikLap');
     console.log('PASS [X-07 HTTP] Több nem egyező munkalap 422-t ad mentés nélkül, tanári választással 200.');
+
+    // T-04 & S-03: Tényleges fájltípus-ellenőrzés és ZIP-kibontáskorlát
+    // 1) .txt dolgozathoz .txt-re átnevezett .xlsx → 400
+    const fdFakeTxt = new FormData();
+    fdFakeTxt.append('file', new Blob([ambigBuf]), 'Szövegszerkesztés teszt.txt');
+    fdFakeTxt.append('studentId', synthStu.id);
+    fdFakeTxt.append('studentName', synthStu.name);
+    fdFakeTxt.append('forceOverwrite', 'true');
+    const resFakeTxt = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/6_01_jegyzettomb/evaluate-student`, {
+      method: 'POST',
+      body: fdFakeTxt,
+    });
+    assert.strictEqual(resFakeTxt.status, 400, 'Átnevezett ZIP/Office fájl .txt-ként elutasítva (400)');
+
+    // 2) .xlsx dolgozathoz .xlsx-re átnevezett .docx → 400 (Word érkezett Excel helyett)
+    const docxSample = fs.readFileSync(path.join(ROOT, 'src/etalon/6_02_betu_bekezdes/Megoldás.docx'));
+    const fdFakeXlsx = new FormData();
+    fdFakeXlsx.append('file', new Blob([docxSample]), 'Ki mit tud.xlsx');
+    fdFakeXlsx.append('studentId', synthStu.id);
+    fdFakeXlsx.append('studentName', synthStu.name);
+    fdFakeXlsx.append('forceOverwrite', 'true');
+    const resFakeXlsx = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${r02.id}/evaluate-student`, {
+      method: 'POST',
+      body: fdFakeXlsx,
+    });
+    assert.strictEqual(resFakeXlsx.status, 400, 'Átnevezett .docx Excel helyett elutasítva (400)');
+    const fakeXlsxData = await resFakeXlsx.json();
+    assert(/Word/.test(fakeXlsxData.error), 'Érthető hibaüzenet Word vs. Excel cserénél');
+
+    // 3) Túl sok belső elemet (> 500) tartalmazó ZIP → 413 kibontáskorlát
+    const bombZip = new JSZip();
+    for (let i = 0; i < 505; i++) bombZip.file(`f${i}.txt`, 'x');
+    const bombBuf = await bombZip.generateAsync({ type: 'nodebuffer' });
+    const fdBomb = new FormData();
+    fdBomb.append('file', new Blob([bombBuf]), 'Ki mit tud.xlsx');
+    fdBomb.append('studentId', synthStu.id);
+    fdBomb.append('studentName', synthStu.name);
+    fdBomb.append('forceOverwrite', 'true');
+    const resBomb = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${r02.id}/evaluate-student`, {
+      method: 'POST',
+      body: fdBomb,
+    });
+    assert.strictEqual(resBomb.status, 413, '500 feletti ZIP-bejegyzésszám elutasítva (413)');
+
+    // 4) Tényleges kibontott méret > 50 MB (kisméretű, erősen tömörített ZIP-bomba) → 413
+    const hugeZip = new JSZip();
+    hugeZip.file('xl/workbook.xml', '<workbook/>');
+    hugeZip.file('xl/padding.txt', '0'.repeat(52 * 1024 * 1024));
+    const hugeZipBuf = await hugeZip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+    assert(hugeZipBuf.length < 1024 * 1024, 'A tömörített próba-ZIP < 1 MB');
+    const fdHuge = new FormData();
+    fdHuge.append('file', new Blob([hugeZipBuf]), 'Ki mit tud.xlsx');
+    fdHuge.append('studentId', synthStu.id);
+    fdHuge.append('studentName', synthStu.name);
+    fdHuge.append('forceOverwrite', 'true');
+    const resHuge = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${r02.id}/evaluate-student`, {
+      method: 'POST',
+      body: fdHuge,
+    });
+    assert.strictEqual(resHuge.status, 413, '50 MB feletti tényleges kibontott méret elutasítva (413)');
+    console.log('PASS [T-04, S-03] Tényleges fájltípus-validáció és ZIP-kibontáskorlát (400/413) rendben.');
   } finally {
     server.close();
   }

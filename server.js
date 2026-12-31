@@ -25,7 +25,7 @@ const classStore = require('./src/storage/classStore');
 const sessionStore = require('./src/storage/sessionStore');
 
 const app = express();
-const PORT = 3500;
+const PORT = Number(process.env.PORT) || 3500;
 const HOST = '127.0.0.1';
 
 // S-01: Host és Origin védelem (kizárólag helyi loopback elérés engedélyezett)
@@ -46,10 +46,163 @@ app.use((req, res, next) => {
   next();
 });
 
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_TOTAL_UPLOAD_BYTES = 50 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 500;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 25 * 1024 * 1024, files: 100 },
+  limits: { fileSize: MAX_FILE_BYTES, files: 100 },
 });
+
+// S-03: Kérésenkénti összméret-ellenőrzés (Content-Length előszűrés + tényleges beérkező bájtok számolása)
+function enforceTotalUploadLimit(req, res, next) {
+  const cl = Number(req.headers['content-length'] || 0);
+  if (Number.isFinite(cl) && cl > MAX_TOTAL_UPLOAD_BYTES) {
+    return res.status(413).json({
+      error: `A feltöltési kérés összmérete meghaladja a megengedett korlátot (maximum ${Math.round(MAX_TOTAL_UPLOAD_BYTES / (1024 * 1024))} MB).`,
+    });
+  }
+  let receivedBytes = 0;
+  let aborted = false;
+  req.on('data', (chunk) => {
+    if (aborted) return;
+    receivedBytes += chunk.length;
+    if (receivedBytes > MAX_TOTAL_UPLOAD_BYTES) {
+      aborted = true;
+      req.pause();
+      if (!res.headersSent) {
+        res.status(413).json({
+          error: `A feltöltési kérés tényleges összmérete meghaladta a megengedett korlátot (maximum ${Math.round(MAX_TOTAL_UPLOAD_BYTES / (1024 * 1024))} MB).`,
+        });
+      }
+      req.destroy();
+    }
+  });
+  next();
+}
+
+function makeUploadError(message, httpStatus = 400) {
+  const err = new Error(message);
+  err.httpStatus = httpStatus;
+  return err;
+}
+
+function hasZipSignature(buf) {
+  return Buffer.isBuffer(buf) && buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07);
+}
+
+/**
+ * T-04 & S-03: Feltöltött fájl tényleges típusának (magic bytes + belső Office szerkezet)
+ * és ZIP-kibontási korlátainak ellenőrzése még a kiértékelés előtt.
+ */
+async function validateUploadedFile(buffer, originalName, expectedType) {
+  const exp = String(expectedType || 'xlsx').toLowerCase();
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    throw makeUploadError('A feltöltött fájl üres.', 400);
+  }
+  if (buffer.length > MAX_FILE_BYTES) {
+    throw makeUploadError(`A feltöltött fájl túl nagy (maximum ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB engedélyezett).`, 413);
+  }
+
+  const ext = path.extname(String(originalName || '')).toLowerCase();
+  if (ext && ext !== `.${exp}`) {
+    throw makeUploadError(`Hibás fájltípus: ehhez a dolgozathoz .${exp} fájl szükséges, de ${ext} érkezett.`, 400);
+  }
+
+  if (exp === 'txt') {
+    if (hasZipSignature(buffer)) {
+      throw makeUploadError('A feltöltött fájl nem érvényes szöveges (.txt) dokumentum (ZIP/Office formátumú állomány).', 400);
+    }
+    const isPdf = buffer.length >= 4 && buffer.slice(0, 4).toString('ascii') === '%PDF';
+    const isPng = buffer.length >= 4 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+    const isJpg = buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const isOle = buffer.length >= 4 && buffer[0] === 0xd0 && buffer[1] === 0xcf && buffer[2] === 0x11 && buffer[3] === 0xe0;
+    if (isPdf || isPng || isJpg || isOle) {
+      throw makeUploadError('A feltöltött fájl nem érvényes szöveges (.txt) dokumentum (bináris vagy régi Office fájl).', 400);
+    }
+    const isUtf16Bom = buffer.length >= 2 && ((buffer[0] === 0xff && buffer[1] === 0xfe) || (buffer[0] === 0xfe && buffer[1] === 0xff));
+    if (!isUtf16Bom) {
+      const sampleLen = Math.min(buffer.length, 4096);
+      let nulCount = 0;
+      for (let i = 0; i < sampleLen; i++) if (buffer[i] === 0x00) nulCount += 1;
+      if (nulCount > 4) {
+        throw makeUploadError('A feltöltött fájl bináris adatot tartalmaz, nem érvényes .txt dokumentum.', 400);
+      }
+    }
+    return;
+  }
+
+  // .docx vagy .xlsx: valódi ZIP-archívum, méret- és bejegyzéskorláttal + belső XML ellenőrzéssel
+  if (!hasZipSignature(buffer)) {
+    const label = exp === 'docx' ? 'Word (.docx)' : 'Excel (.xlsx)';
+    throw makeUploadError(`A feltöltött fájl nem érvényes ${label} dokumentum.`, 400);
+  }
+
+  let zip;
+  try {
+    zip = await JSZip.loadAsync(buffer);
+  } catch {
+    throw makeUploadError(`A feltöltött .${exp} fájl sérült vagy nem olvasható ZIP-archívum.`, 400);
+  }
+
+  const names = Object.keys(zip.files);
+  if (names.length > MAX_ZIP_ENTRIES) {
+    throw makeUploadError(`A feltöltött .${exp} fájl túl sok belső elemet tartalmaz (maximum ${MAX_ZIP_ENTRIES} elem engedélyezett).`, 413);
+  }
+
+  let totalDeclared = 0;
+  let totalActualUncompressed = 0;
+  const maxMb = Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024));
+  for (const name of names) {
+    const entry = zip.files[name];
+    if (entry.dir) continue;
+    const declared = entry._data && Number.isFinite(entry._data.uncompressedSize) ? entry._data.uncompressedSize : 0;
+    totalDeclared += declared;
+    if (totalDeclared > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw makeUploadError(
+        `A feltöltött .${exp} fájl kibontott mérete meghaladja a biztonsági korlátot (${maxMb} MB).`,
+        413
+      );
+    }
+    // S-03: Tényleges kibontott bájtok streamelt számolása (hamisított ZIP-fejléc ellen)
+    await new Promise((resolve, reject) => {
+      const stream = entry.nodeStream();
+      let exceeded = false;
+      stream.on('data', (chunk) => {
+        totalActualUncompressed += chunk.length;
+        if (!exceeded && totalActualUncompressed > MAX_ZIP_UNCOMPRESSED_BYTES) {
+          exceeded = true;
+          stream.destroy();
+          reject(makeUploadError(
+            `A feltöltött .${exp} fájl tényleges kibontott mérete meghaladja a biztonsági korlátot (${maxMb} MB).`,
+            413
+          ));
+        }
+      });
+      stream.on('end', () => { if (!exceeded) resolve(); });
+      stream.on('error', (e) => {
+        if (!exceeded) reject(makeUploadError(`A feltöltött .${exp} fájl kibontása sikertelen (${e.message}).`, 400));
+      });
+    });
+  }
+
+  const hasWordXml = Boolean(zip.file('word/document.xml'));
+  const hasExcelXml = Boolean(zip.file('xl/workbook.xml'));
+  if (exp === 'docx' && !hasWordXml) {
+    if (hasExcelXml) {
+      throw makeUploadError('Excel (.xlsx) munkafüzet érkezett Word (.docx) dokumentum helyett.', 400);
+    }
+    throw makeUploadError('A feltöltött fájl nem érvényes Word (.docx) dokumentum (hiányzik a word/document.xml).', 400);
+  }
+  if (exp === 'xlsx' && !hasExcelXml) {
+    if (hasWordXml) {
+      throw makeUploadError('Word (.docx) dokumentum érkezett Excel (.xlsx) munkafüzet helyett.', 400);
+    }
+    throw makeUploadError('A feltöltött fájl nem érvényes Excel (.xlsx) munkafüzet (hiányzik az xl/workbook.xml).', 400);
+  }
+}
 
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -142,11 +295,12 @@ app.delete('/api/classes/:id', (req, res) => {
   }
 });
 
-app.post('/api/classes/import-kreta', upload.single('file'), async (req, res) => {
+app.post('/api/classes/import-kreta', enforceTotalUploadLimit, upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Nem érkezett tanulokexport.xlsx fájl.' });
     }
+    await validateUploadedFile(req.file.buffer, decodeOriginalName(req.file.originalname), 'xlsx');
     const gradeFilter = req.body.gradeFilter ?? '6-8';
     const replaceExisting = req.body.replaceExisting !== 'false';
     const imported = await classStore.parseKretaExportBuffer(req.file.buffer, gradeFilter);
@@ -177,7 +331,7 @@ app.post('/api/classes/import-kreta', upload.single('file'), async (req, res) =>
 
     res.json({ classes: finalClasses, importedCount: imported.length });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Nem sikerült feldolgozni a KRÉTA exportot.' });
+    res.status(err.httpStatus || 500).json({ error: err.message || 'Nem sikerült feldolgozni a KRÉTA exportot.' });
   }
 });
 
@@ -231,7 +385,7 @@ function recomputeEvaluationServerSide(evaluation) {
   };
 }
 
-app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('file'), async (req, res) => {
+app.post('/api/sessions/:classId/:rubricId/evaluate-student', enforceTotalUploadLimit, upload.single('file'), async (req, res) => {
   try {
     const { classId, rubricId } = req.params;
     const { studentId, studentName, forceOverwrite, schoolYear, sheetName } = req.body || {};
@@ -239,6 +393,9 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('fil
     if (!rubric) return res.status(400).json({ error: 'Ismeretlen dolgozat-típus.' });
     if (!studentId) return res.status(400).json({ error: 'Hiányzik a tanuló azonosítója.' });
     if (!req.file) return res.status(400).json({ error: `Nem érkezett .${rubric.fileType || 'xlsx'} fájl.` });
+
+    const decodedName = decodeOriginalName(req.file.originalname);
+    await validateUploadedFile(req.file.buffer, decodedName, rubric.fileType || 'xlsx');
 
     // D-01: Osztály és tanuló ellenőrzése a hiteles névsorból
     const allClasses = classStore.loadClasses();
@@ -255,7 +412,6 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('fil
       });
     }
 
-    const decodedName = decodeOriginalName(req.file.originalname);
     const canonicalName = rosterStudent.name || studentName;
     const rawEval = await evaluateByRubric(req.file.buffer, decodedName, canonicalName, rubric, {
       sheetName: sheetName || undefined,
@@ -276,7 +432,7 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', upload.single('fil
         error: err.message,
       });
     }
-    res.status(500).json({ error: err.message || 'Nem sikerült kiértékelni a fájlt.' });
+    res.status(err.httpStatus || 500).json({ error: err.message || 'Nem sikerült kiértékelni a fájlt.' });
   }
 });
 
@@ -347,7 +503,7 @@ app.delete('/api/sessions/:classId/:rubricId/student/:studentId', (req, res) => 
 });
 
 // --- Szabad / tömeges kiértékelés (osztálymappa vagy tetszőleges fájlok) ---
-app.post('/api/evaluate', upload.array('files', 100), async (req, res) => {
+app.post('/api/evaluate', enforceTotalUploadLimit, upload.array('files', 100), async (req, res) => {
   try {
     const rubricId = req.body.rubricId;
     const rubric = getRubricById(rubricId);
@@ -358,6 +514,12 @@ app.post('/api/evaluate', upload.array('files', 100), async (req, res) => {
     const files = req.files || [];
     if (files.length === 0) {
       return res.status(400).json({ error: 'Nem érkezett kiértékelendő .xlsx fájl.' });
+    }
+    const totalBytes = files.reduce((s, f) => s + (f.size || (f.buffer ? f.buffer.length : 0)), 0);
+    if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
+      return res.status(413).json({
+        error: `A feltöltött fájlok összmérete meghaladja a megengedett korlátot (maximum ${Math.round(MAX_TOTAL_UPLOAD_BYTES / (1024 * 1024))} MB).`,
+      });
     }
 
     let relativePaths = [];
@@ -383,6 +545,7 @@ app.post('/api/evaluate', upload.array('files', 100), async (req, res) => {
 
       const studentName = inferStudentName(relPath, decodedName);
       try {
+        await validateUploadedFile(f.buffer, decodedName, rubric.fileType || 'xlsx');
         const evaluation = await evaluateWorkbook(f.buffer, decodedName, studentName, rubric);
         evaluation.relativePath = relPath;
         results.push(evaluation);
@@ -568,6 +731,21 @@ app.post('/api/report/summary-html', (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message || 'Nem sikerült az összesítő HTML elkészítése.' });
   }
+});
+
+// S-03: Multer és általános feltöltési hibák érthető JSON formátumban
+app.use((err, _req, res, next) => {
+  if (!err) return next();
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: `A feltöltött fájl túl nagy (maximum ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB engedélyezett).` });
+    }
+    if (err.code === 'LIMIT_FILE_COUNT') {
+      return res.status(400).json({ error: 'Egyszerre legfeljebb 100 fájl tölthető fel.' });
+    }
+    return res.status(400).json({ error: `Feltöltési hiba: ${err.message}` });
+  }
+  return res.status(err.httpStatus || 500).json({ error: err.message || 'Váratlan szerverhiba történt.' });
 });
 
 async function startServer() {
