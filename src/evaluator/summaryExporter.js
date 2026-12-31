@@ -37,6 +37,7 @@ function generateSummaryHtml(evaluations, options = {}) {
 
   const doneEvals = rows.map((r) => r.ev).filter(Boolean);
   const doneCount = doneEvals.length;
+  const provisionalCount = doneEvals.filter((e) => e.isProvisional).length;
   const totalCount = rows.length;
 
   const avgGrade = doneCount
@@ -83,13 +84,17 @@ function generateSummaryHtml(evaluations, options = {}) {
         </tr>`;
       }
       const issues = (r.ev.items || []).filter((it) => it.score < it.max).length;
+      const isProv = Boolean(r.ev.isProvisional);
+      const badgeHtml = isProv
+        ? `<span class="badge badge-provisional">Előzetes (${r.ev.pendingReviewCount || 0} vár)</span>`
+        : '<span class="badge badge-ok">Kiértékelve</span>';
       return `<tr>
         <td class="c-center">${r.idx}.</td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
-        <td class="c-center"><span class="badge badge-ok">Kiértékelve</span></td>
+        <td class="c-center">${badgeHtml}</td>
         <td class="c-center"><strong>${r.ev.score}</strong> / ${r.ev.maxScore} p</td>
         <td class="c-center">${r.ev.percent}%</td>
-        <td class="c-center"><span class="grade-pill grade-${r.ev.grade}">${r.ev.grade}</span></td>
+        <td class="c-center"><span class="grade-pill grade-${r.ev.grade}">${r.ev.grade}</span>${isProv ? '<div style="font-size:10.5px;color:#92400e;">előzetes</div>' : ''}</td>
         <td class="c-center">${issues} db</td>
       </tr>`;
     })
@@ -394,6 +399,11 @@ function generateSummaryHtml(evaluations, options = {}) {
       font-size: 13px;
       margin-bottom: 14px;
     }
+    .badge-provisional {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
     @media print {
       body { background: #ffffff; padding: 0; }
       .btn-print { display: none; }
@@ -413,6 +423,8 @@ function generateSummaryHtml(evaluations, options = {}) {
         </div>
         <button type="button" class="btn-print" onclick="window.print()">Nyomtatás / Mentés PDF-ként</button>
       </div>
+
+      ${provisionalCount > 0 ? `<div class="version-warning" style="margin-top: 14px; margin-bottom: 0;"><strong>Előzetes összesítő:</strong> ${provisionalCount} tanuló dolgozatában még vannak tanári jóváhagyásra váró tartalmi tételek.</div>` : ''}
 
       <div class="stats-grid">
         <div class="stat-box"><div class="stat-label">Kiértékelt tanulók</div><div class="stat-val">${doneCount} / ${totalCount} fő</div></div>

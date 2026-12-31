@@ -56,14 +56,23 @@ function generateStudentHtml(evaluation) {
 
   const itemsHtml = evaluation.items
     .map((item) => {
-      const status = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
-      const statusText = status === 'ok' ? 'Helyes' : status === 'partial' ? 'Részben helyes' : 'Hibás / Hiányzik';
+      const isPendingReview = Boolean(item.needsReview && item.reviewStatus === 'pending');
+      const baseStatus = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
+      const status = isPendingReview ? 'partial' : baseStatus;
+      const statusText = isPendingReview
+        ? 'Ellenőrzésre vár (előzetes)'
+        : baseStatus === 'ok'
+          ? 'Helyes'
+          : baseStatus === 'partial'
+            ? 'Részben helyes'
+            : 'Hibás / Hiányzik';
       const isOverridden = typeof item.autoScore === 'number' && item.score !== item.autoScore;
 
       const checksHtml = (item.checks || [])
         .map((ch) => {
-          const chStatus = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
-          const icon = chStatus === 'ok' ? '✓' : chStatus === 'partial' ? '!' : '✕';
+          const chBase = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
+          const chStatus = isPendingReview ? 'partial' : chBase;
+          const icon = isPendingReview ? '?' : chBase === 'ok' ? '✓' : chBase === 'partial' ? '!' : '✕';
           const previewTextHtml = ch.previewText
             ? `<pre class="check-preview-text">${escapeHtml(ch.previewText)}</pre>`
             : '';
@@ -602,7 +611,7 @@ function generateStudentHtml(evaluation) {
         </div>
         <div class="grade-box ${gradeClass(evaluation.grade)}">
           <div class="grade-num">${evaluation.grade}</div>
-          <div class="grade-sub">${escapeHtml(gradeLabel(evaluation.grade))}</div>
+          <div class="grade-sub">${escapeHtml(gradeLabel(evaluation.grade))}${evaluation.isProvisional ? ' (előzetes)' : ''}</div>
         </div>
       </div>
 

@@ -163,16 +163,20 @@ function calcGrade(score, maxScore) {
 function recalcEvaluation(ev) {
   let total = 0;
   let max = 0;
+  let pendingReviewCount = 0;
   for (const item of ev.items) {
     total += Number(item.score) || 0;
     max += Number(item.max) || 0;
     item.status = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
+    if (item.needsReview && item.reviewStatus === 'pending') pendingReviewCount += 1;
   }
   const { percent, grade } = calcGrade(total, max);
   ev.score = total;
   ev.maxScore = max;
   ev.percent = percent;
   ev.grade = grade;
+  ev.pendingReviewCount = pendingReviewCount;
+  ev.isProvisional = pendingReviewCount > 0;
 }
 
 function getSelectedClass() {
@@ -359,6 +363,7 @@ function renderRoster() {
     .filter(Boolean);
 
   const doneCount = evaluatedList.length;
+  const provisionalCount = evaluatedList.filter((e) => e.isProvisional).length;
   const remainingCount = students.length - doneCount;
   const avgGrade = doneCount
     ? (evaluatedList.reduce((sum, e) => sum + e.grade, 0) / doneCount).toFixed(2)
@@ -368,9 +373,9 @@ function renderRoster() {
     : '–';
 
   els.classStats.innerHTML = `
-    <div class="stat-card"><div class="stat-label">Kiértékelve</div><div class="stat-value">${doneCount} / ${students.length} fő</div></div>
+    <div class="stat-card"><div class="stat-label">Kiértékelve</div><div class="stat-value">${doneCount} / ${students.length} fő${provisionalCount > 0 ? ` <span class="stat-sub-provisional">(${provisionalCount} előzetes)</span>` : ''}</div></div>
     <div class="stat-card"><div class="stat-label">Hátralévő</div><div class="stat-value">${remainingCount} fő</div></div>
-    <div class="stat-card"><div class="stat-label">Osztályátlag</div><div class="stat-value">${avgGrade}</div></div>
+    <div class="stat-card"><div class="stat-label">Osztályátlag${provisionalCount > 0 ? ' (előzetes)' : ''}</div><div class="stat-value">${avgGrade}</div></div>
     <div class="stat-card"><div class="stat-label">Átlagos eredmény</div><div class="stat-value">${avgPct}</div></div>
   `;
 
@@ -402,6 +407,10 @@ function renderRoster() {
         </td>
       `;
     } else {
+      const isProv = Boolean(ev.isProvisional);
+      const statusBadgeHtml = isProv
+        ? `<span class="status-badge status-badge-provisional" title="${ev.pendingReviewCount || 0} tartalmi tétel még tanári ellenőrzésre vár">Előzetes (${ev.pendingReviewCount || 0} vár)</span>`
+        : '<span class="status-badge status-badge-done">Kiértékelve</span>';
       tr.innerHTML = `
         <td class="col-idx">${idx + 1}.</td>
         <td>
@@ -409,10 +418,10 @@ function renderRoster() {
             ✓ ${escapeHtml(stu.name)}
           </span>
         </td>
-        <td><span class="status-badge status-badge-done">Kiértékelve</span></td>
+        <td>${statusBadgeHtml}</td>
         <td><strong>${ev.score}</strong> / ${ev.maxScore} p</td>
         <td>${ev.percent}%</td>
-        <td><span class="grade-pill grade-${ev.grade}">${ev.grade}</span></td>
+        <td><span class="grade-pill grade-${ev.grade}">${ev.grade}</span>${isProv ? '<span class="provisional-tag">előzetes</span>' : ''}</td>
         <td>
           <div class="row-actions">
             <button type="button" class="btn btn-secondary btn-sm btn-detail" data-stu-id="${escapeHtml(stu.id)}">Részletek / Módosítás</button>
@@ -779,16 +788,24 @@ async function persistActiveStudentEvaluation() {
   }
 }
 
+function renderModalScoreSummary(ev) {
+  const provHtml = ev.isProvisional
+    ? `<span class="status-badge status-badge-provisional">Előzetes (${ev.pendingReviewCount || 0} vár)</span>`
+    : '';
+  els.modalScoreSummary.innerHTML = `
+    ${provHtml}
+    <span>${ev.score} / ${ev.maxScore} p (${ev.percent}%)</span>
+    <span class="grade-pill grade-${ev.grade}">${ev.grade}</span>
+  `;
+}
+
 function renderModalContent() {
   const ev = state.sessionRecords[state.activeStudentId]?.evaluation;
   if (!ev) return;
 
   els.modalStudentName.textContent = ev.studentName;
   els.modalSubtitle.textContent = `${ev.rubricTitle} · Fájl: ${ev.filename} · Munkalap: ${ev.sheetName}`;
-  els.modalScoreSummary.innerHTML = `
-    <span>${ev.score} / ${ev.maxScore} p (${ev.percent}%)</span>
-    <span class="grade-pill grade-${ev.grade}">${ev.grade}</span>
-  `;
+  renderModalScoreSummary(ev);
 
   els.modalBody.innerHTML = '';
   if (ev.slidePreviewNotice && (!Array.isArray(ev.slidePreviews) || ev.slidePreviews.length === 0)) {
@@ -832,20 +849,26 @@ function renderModalContent() {
     els.modalBody.appendChild(warnBox);
   }
   ev.items.forEach((item, itemIdx) => {
-    const status = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
-    if (state.modalFilter === 'issues' && status === 'ok') return;
+    const isPendingReview = Boolean(item.needsReview && item.reviewStatus === 'pending');
+    const baseStatus = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
+    const cardStatus = isPendingReview ? 'pending' : baseStatus;
+    if (state.modalFilter === 'issues' && cardStatus === 'ok') return;
 
     const card = document.createElement('div');
-    card.className = `detail-card status-${status}`;
+    card.className = `detail-card status-${cardStatus}`;
 
     const checksHtml = (item.checks || [])
       .map((ch) => {
-        const chStatus = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
+        const chBase = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
+        const chStatus = isPendingReview ? 'pending' : chBase;
         const previewTextHtml = ch.previewText
           ? `<pre class="check-preview-text">${escapeHtml(ch.previewText)}</pre>`
           : '';
         const previewImgHtml = ch.previewImageDataUrl
           ? `<img class="check-preview-img" src="${ch.previewImageDataUrl}" alt="${escapeHtml(ch.label)} előnézet" title="Kattints a nagyításhoz" />`
+          : '';
+        const previewNoteHtml = ch.previewNote
+          ? `<div class="check-preview-note">${escapeHtml(ch.previewNote)}</div>`
           : '';
         return `<li class="check-item ${chStatus}">
           <div>
@@ -853,11 +876,28 @@ function renderModalContent() {
             <div class="check-item-detail">${escapeHtml(ch.detail)}</div>
             ${previewTextHtml}
             ${previewImgHtml}
+            ${previewNoteHtml}
           </div>
           <div class="check-item-score"><strong>${ch.score}/${ch.max} p</strong></div>
         </li>`;
       })
       .join('');
+
+    const reviewBarHtml = item.needsReview
+      ? `<div class="review-decision-bar" data-review-status="${escapeHtml(item.reviewStatus || 'pending')}">
+          <span class="review-decision-label">${
+            item.reviewStatus === 'approved'
+              ? '✓ Tanár által elfogadva'
+              : item.reviewStatus === 'rejected'
+                ? '✕ Tanár által elutasítva'
+                : '⏳ Tanári tartalmi ellenőrzésre vár (előzetes pont)'
+          }</span>
+          <div class="review-decision-btns">
+            <button type="button" class="btn-review-approve${item.reviewStatus === 'approved' ? ' is-active' : ''}">Elfogadom (${item.max} p)</button>
+            <button type="button" class="btn-review-reject${item.reviewStatus === 'rejected' ? ' is-active' : ''}">Elutasítom (0 p)</button>
+          </div>
+        </div>`
+      : '';
 
     const slideNum =
       Number.isInteger(item.slideNumber)
@@ -888,8 +928,59 @@ function renderModalContent() {
         </div>
       </div>
       <ul class="check-items">${checksHtml}</ul>
+      ${reviewBarHtml}
       <input type="text" class="note-input" placeholder="Opcionális tanári megjegyzés a diáknak…" value="${escapeHtml(item.overrideNote || '')}" />
     `;
+
+    const applyScoreAndReview = async (newVal, explicitReviewStatus = null) => {
+      const currentEv = state.sessionRecords[state.activeStudentId]?.evaluation;
+      if (!currentEv || !currentEv.items[itemIdx]) return;
+      const currentItem = currentEv.items[itemIdx];
+      let val = parseInt(newVal, 10);
+      if (Number.isNaN(val) || val < 0) val = 0;
+      if (val > currentItem.max) val = currentItem.max;
+      const scoreInputEl = card.querySelector('.score-input');
+      if (scoreInputEl) scoreInputEl.value = val;
+      currentItem.score = val;
+      if (currentItem.needsReview) {
+        currentItem.reviewStatus = explicitReviewStatus || (val > 0 ? 'approved' : 'rejected');
+      }
+      recalcEvaluation(currentEv);
+      const newBaseStatus = currentItem.score >= currentItem.max ? 'ok' : currentItem.score > 0 ? 'partial' : 'fail';
+      const newCardStatus = currentItem.needsReview && currentItem.reviewStatus === 'pending' ? 'pending' : newBaseStatus;
+      card.className = `detail-card status-${newCardStatus}`;
+      if (Array.isArray(currentItem.checks) && currentItem.checks.length === 1) {
+        currentItem.checks[0].score = val;
+        currentItem.checks[0].status = newBaseStatus;
+        if (currentItem.needsReview) currentItem.checks[0].reviewStatus = currentItem.reviewStatus;
+        const li = card.querySelector('.check-item');
+        if (li) {
+          li.className = `check-item ${newCardStatus}`;
+          const scoreEl = li.querySelector('.check-item-score strong');
+          if (scoreEl) scoreEl.textContent = `${val}/${currentItem.checks[0].max} p`;
+        }
+      }
+      const revBar = card.querySelector('.review-decision-bar');
+      if (revBar && currentItem.needsReview) {
+        revBar.dataset.reviewStatus = currentItem.reviewStatus;
+        const lbl = revBar.querySelector('.review-decision-label');
+        if (lbl) {
+          lbl.textContent =
+            currentItem.reviewStatus === 'approved'
+              ? '✓ Tanár által elfogadva'
+              : currentItem.reviewStatus === 'rejected'
+                ? '✕ Tanár által elutasítva'
+                : '⏳ Tanári tartalmi ellenőrzésre vár (előzetes pont)';
+        }
+        const btnApp = revBar.querySelector('.btn-review-approve');
+        const btnRej = revBar.querySelector('.btn-review-reject');
+        if (btnApp) btnApp.classList.toggle('is-active', currentItem.reviewStatus === 'approved');
+        if (btnRej) btnRej.classList.toggle('is-active', currentItem.reviewStatus === 'rejected');
+      }
+      renderModalScoreSummary(currentEv);
+      renderRoster();
+      await persistActiveStudentEvaluation();
+    };
 
     const slideJumpBtn = card.querySelector('.btn-slide-jump');
     if (slideJumpBtn && matchedSlide) {
@@ -898,34 +989,17 @@ function renderModalContent() {
       });
     }
 
+    const btnApprove = card.querySelector('.btn-review-approve');
+    if (btnApprove) {
+      btnApprove.addEventListener('click', () => applyScoreAndReview(item.max, 'approved'));
+    }
+    const btnReject = card.querySelector('.btn-review-reject');
+    if (btnReject) {
+      btnReject.addEventListener('click', () => applyScoreAndReview(0, 'rejected'));
+    }
+
     card.querySelector('.score-input').addEventListener('change', async (e) => {
-      const currentEv = state.sessionRecords[state.activeStudentId]?.evaluation;
-      if (!currentEv || !currentEv.items[itemIdx]) return;
-      const currentItem = currentEv.items[itemIdx];
-      let val = parseInt(e.target.value, 10);
-      if (Number.isNaN(val) || val < 0) val = 0;
-      if (val > currentItem.max) val = currentItem.max;
-      e.target.value = val;
-      currentItem.score = val;
-      recalcEvaluation(currentEv);
-      const newStatus = currentItem.score >= currentItem.max ? 'ok' : currentItem.score > 0 ? 'partial' : 'fail';
-      card.className = `detail-card status-${newStatus}`;
-      if (Array.isArray(currentItem.checks) && currentItem.checks.length === 1) {
-        currentItem.checks[0].score = val;
-        currentItem.checks[0].status = newStatus;
-        const li = card.querySelector('.check-item');
-        if (li) {
-          li.className = `check-item ${newStatus}`;
-          const scoreEl = li.querySelector('.check-item-score strong');
-          if (scoreEl) scoreEl.textContent = `${val}/${currentItem.checks[0].max} p`;
-        }
-      }
-      els.modalScoreSummary.innerHTML = `
-        <span>${currentEv.score} / ${currentEv.maxScore} p (${currentEv.percent}%)</span>
-        <span class="grade-pill grade-${currentEv.grade}">${currentEv.grade}</span>
-      `;
-      renderRoster();
-      await persistActiveStudentEvaluation();
+      await applyScoreAndReview(e.target.value);
     });
 
     card.querySelector('.note-input').addEventListener('change', async (e) => {

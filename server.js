@@ -379,14 +379,29 @@ function recomputeEvaluationServerSide(evaluation) {
     const status = score >= max ? 'ok' : score > 0 ? 'partial' : 'fail';
     totalScore += score;
     totalMax += max;
+    const allowedReview = new Set(['pending', 'approved', 'rejected']);
+    const reviewStatus = it.needsReview
+      ? (allowedReview.has(it.reviewStatus) ? it.reviewStatus : 'pending')
+      : undefined;
     return {
       ...it,
       score,
       max,
       status,
+      ...(it.needsReview ? { needsReview: true, reviewStatus } : {}),
       overrideNote: typeof it.overrideNote === 'string' ? it.overrideNote.slice(0, 1000) : '',
     };
   });
+  const pendingReviewCount = cleanItems.filter((it) => it.needsReview && it.reviewStatus === 'pending').length;
+  const isProvisional = pendingReviewCount > 0;
+  const existingWarnings = Array.isArray(evaluation.warnings)
+    ? evaluation.warnings.filter((w) => !/^Előzetes értékelés:/.test(String(w || '')))
+    : [];
+  if (isProvisional) {
+    existingWarnings.unshift(
+      `Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`
+    );
+  }
   const { percent, grade } = calculateGrade(totalScore, totalMax);
   return {
     ...evaluation,
@@ -396,6 +411,9 @@ function recomputeEvaluationServerSide(evaluation) {
     maxScore: totalMax,
     percent,
     grade,
+    isProvisional,
+    pendingReviewCount,
+    warnings: existingWarnings,
     thresholds: buildThresholds(totalMax),
   };
 }
@@ -479,6 +497,7 @@ app.put('/api/sessions/:classId/:rubricId/student/:studentId', (req, res) => {
     }
 
     const incomingById = new Map(evaluation.items.map((it) => [String(it.id), it]));
+    const allowedReview = new Set(['pending', 'approved', 'rejected']);
     const mergedItems = existingRecord.evaluation.items.map((baseItem) => {
       const inc = incomingById.get(String(baseItem.id));
       if (!inc) return baseItem;
@@ -486,9 +505,23 @@ app.put('/api/sessions/:classId/:rubricId/student/:studentId', (req, res) => {
       const boundedScore = Number.isFinite(rawScore)
         ? Math.max(0, Math.min(baseItem.max, Math.round(rawScore)))
         : baseItem.score;
+      const reviewStatus = baseItem.needsReview
+        ? (allowedReview.has(inc.reviewStatus) ? inc.reviewStatus : (baseItem.reviewStatus || 'pending'))
+        : undefined;
+      const newStatus = boundedScore >= baseItem.max ? 'ok' : boundedScore > 0 ? 'partial' : 'fail';
+      const syncedChecks = Array.isArray(baseItem.checks) && baseItem.checks.length === 1
+        ? [{
+            ...baseItem.checks[0],
+            score: boundedScore,
+            status: newStatus,
+            ...(baseItem.needsReview ? { reviewStatus } : {}),
+          }]
+        : baseItem.checks;
       return {
         ...baseItem,
         score: boundedScore,
+        ...(baseItem.needsReview ? { needsReview: true, reviewStatus } : {}),
+        checks: syncedChecks,
         overrideNote: typeof inc.overrideNote === 'string' ? inc.overrideNote.slice(0, 1000) : (baseItem.overrideNote || ''),
       };
     });

@@ -860,6 +860,9 @@ async function testGrade5ZipAndPptx() {
   assert.strictEqual(evGoodZip.maxScore, 32, '5/01 maximum 32 pont (32 atomi tétel)');
   assert.strictEqual(evGoodZip.items.length, 32, '5/01 pontosan 32 atomi tétel');
   assert.strictEqual(evGoodZip.score, 32, `5/01 tökéletes ZIP 32/32 kell legyen (kapott: ${evGoodZip.score})`);
+  assert.strictEqual(evGoodZip.rubricVersion, '2026.4', '5/01 rubrikaverzió 2026.4');
+  assert.strictEqual(evGoodZip.isProvisional, true, '5-Z01: 9 tartalmi tétel miatt előzetes állapot');
+  assert.strictEqual(evGoodZip.pendingReviewCount, 9, '5-Z01: pontosan 9 tartalmi tétel vár jóváhagyásra');
   const txtCheck = evGoodZip.items.find((i) => i.id === 3).checks[0];
   assert(txtCheck.previewText && txtCheck.previewText.includes('operációs rendszer'), '5/01 .txt előnézet hiányzik');
   const bmpCheck = evGoodZip.items.find((i) => i.id === 12).checks[0];
@@ -867,6 +870,125 @@ async function testGrade5ZipAndPptx() {
   const htmlGoodZip = generateStudentHtml(evGoodZip);
   assert(htmlGoodZip.includes('data:image/png;base64,'), 'Tanulói HTML-riportba be kell ágyazódnia a PNG rajznak');
   assert(htmlGoodZip.includes('Az operációs rendszer a számítógép alapvető szoftvere.'), 'Tanulói HTML-riportba be kell ágyazódnia a .txt szövegnek');
+  assert(htmlGoodZip.includes('(előzetes)') && htmlGoodZip.includes('Ellenőrzésre vár (előzetes)'), '5-Z01: tanulói HTML jelezze az előzetes állapotot');
+  const summaryProv = generateSummaryHtml([evGoodZip], { className: '5.a', rubricTitle: r501.title });
+  assert(summaryProv.includes('Előzetes összesítő:') && summaryProv.includes('Előzetes (9 vár)'), '5-Z01: osztályösszesítő jelezze az előzetes állapotot');
+
+  // 1/a. 5-Z02 & 5-Z03: Eltérő tartalmú Monitor másolat (0/1), átnevezett 64 bájtos szövegfájl és 24 bájtos, képadat nélküli PNG (0/1 + nincs hamis preview)
+  const tinyBmpAlt = Buffer.from(tinyBmp);
+  tinyBmpAlt[tinyBmpAlt.length - 1] = 0x11; // eltérő bájtú, de érvényes BMP
+  const fakeBmpText = Buffer.from('Ez csak egy 64 bájtnál hosszabb sima szövegfájl, nem valódi BMP képfájl!', 'utf8');
+  const fakePng24 = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10,
+  ]); // 24 bájtos, képadat (IDAT) és IEND nélküli PNG
+  const fakeJpg22 = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9,
+  ]); // 22 bájtos, képadat (SOF/SOS) nélküli JPEG
+  const zFakeAndDiff = new JSZip();
+  zFakeAndDiff.file('Informatika/Monitor.bmp', tinyBmp);
+  zFakeAndDiff.file('Informatika/Monitor/Monitor.bmp', tinyBmpAlt); // eltérő tartalom -> #13 = 0/1
+  zFakeAndDiff.file('Informatika/Számítógépház/Számítógépház.bmp', fakeBmpText); // hamis BMP -> #14 = 0/1
+  zFakeAndDiff.file('Informatika/Szoftver és hardver/Szoftver/Lakat.png', fakePng24); // 24 bájtos üres PNG -> #25 = 0/1
+  const evFakeDiff = await evaluateZipFolderSubmission(await zFakeAndDiff.generateAsync({ type: 'nodebuffer' }), 'fake.zip', 'Teszt', r501);
+  assert.strictEqual(evFakeDiff.items.find((i) => i.id === 13).score, 0, '5-Z02: eltérő tartalmú Monitor másolat = 0/1 p');
+  assert.strictEqual(evFakeDiff.items.find((i) => i.id === 14).score, 0, '5-Z03: megnyithatatlan hamis BMP rajz = 0/1 p');
+  assert.strictEqual(evFakeDiff.items.find((i) => i.id === 25).score, 0, '5-Z03: 24 bájtos, képadat nélküli PNG = 0/1 p');
+  assert(!evFakeDiff.items.find((i) => i.id === 14).checks[0].previewImageDataUrl, '5-Z03: sérült BMP-ből ne készüljön hamis image data URL');
+  assert(!evFakeDiff.items.find((i) => i.id === 25).checks[0].previewImageDataUrl, '5-Z03: 24 bájtos PNG-ből ne készüljön hamis image data URL');
+  assert(Boolean(evFakeDiff.items.find((i) => i.id === 25).checks[0].previewNote), '5-Z03: 24 bájtos PNG-nél legyen previewNote magyarázat');
+
+  const realJpg = fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/forgalom.jpg'));
+  const sosIdx = realJpg.indexOf(Buffer.from([0xff, 0xda]));
+  const sosLen = realJpg.readUInt16BE(sosIdx + 2);
+  // 20%-ra csonkított nagy fotó + EOI (régi bájthossz-becslésen átcsúszhatott volna, valódi MCU-dekódoláson elbukik!)
+  const truncatedJpg = Buffer.concat([
+    realJpg.slice(0, sosIdx + 2 + sosLen + Math.floor((realJpg.length - sosIdx) * 0.2)),
+    Buffer.from([0xff, 0xd9]),
+  ]);
+  // Szabványos, teljesen ép 1x1 pixeles baseline JPEG (mindössze 1 MCU, néhány bájt scan adat)
+  const validTinyJpg1x1 = Buffer.from(
+    '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+    'base64'
+  );
+  // Kiegészítve érvényes DQT+DHT+SOF0+SOS+EOI 1x1 JPEG-re: szabványos 1x1 fekete baseline JPEG
+  const valid1x1Jpg = Buffer.from(
+    '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==',
+    'base64'
+  );
+  const zFakeJpg = new JSZip();
+  zFakeJpg.file('Informatika/Monitor.jpg', valid1x1Jpg); // ép 1x1 JPEG -> #12 = 1/1
+  zFakeJpg.file('Informatika/Számítógépház/Számítógépház.jpg', realJpg); // valódi nagy JPEG -> #14 = 1/1
+  zFakeJpg.file('Informatika/Szoftver és hardver/Szoftver/Lakat.jpg', truncatedJpg); // 20%-ra csonkított fotó -> #25 = 0/1
+  const evFakeJpg = await evaluateZipFolderSubmission(await zFakeJpg.generateAsync({ type: 'nodebuffer' }), 'fakejpg.zip', 'Teszt', r501);
+  assert.strictEqual(evFakeJpg.items.find((i) => i.id === 12).score, 1, '5-Z03: ép 1x1 pixeles JPEG elfogadva = 1/1 p');
+  assert.strictEqual(evFakeJpg.items.find((i) => i.id === 14).score, 1, '5-Z03: valódi nagy JPEG elfogadva = 1/1 p');
+  assert(evFakeJpg.items.find((i) => i.id === 14).checks[0].previewImageDataUrl.startsWith('data:image/jpeg;base64,'), '5-Z03: valódi JPEG előnézet készül');
+  assert.strictEqual(evFakeJpg.items.find((i) => i.id === 25).score, 0, '5-Z03: 20%-ra csonkított nagy JPEG elutasítva = 0/1 p');
+  assert(!evFakeJpg.items.find((i) => i.id === 25).checks[0].previewImageDataUrl, '5-Z03: csonkított JPEG-ből ne készüljön hamis előnézet');
+  void validTinyJpg1x1;
+
+  // Progresszív (SOF2) JPEG próba: ép Audi.jpg (1/1) vs 1334 bájtra és 50%-ra csonkított Audi.jpg + EOI (0/1)
+  const progAudi = fs.readFileSync(path.join(ROOT, 'src/etalon/5_03_ppt_gyakorlat_2/Audi.jpg'));
+  const progAudiCut1334 = Buffer.concat([progAudi.slice(0, 1332), Buffer.from([0xff, 0xd9])]);
+  const progAudiCutHalf = Buffer.concat([progAudi.slice(0, Math.floor(progAudi.length * 0.5)), Buffer.from([0xff, 0xd9])]);
+  const zProgJpg = new JSZip();
+  zProgJpg.file('Informatika/Monitor.jpg', progAudi); // ép progresszív JPEG -> #12 = 1/1
+  zProgJpg.file('Informatika/Számítógépház/Számítógépház.jpg', progAudiCut1334); // 1334 bájtos csonka -> #14 = 0/1
+  zProgJpg.file('Informatika/Szoftver és hardver/Szoftver/Lakat.jpg', progAudiCutHalf); // 50%-os csonka -> #25 = 0/1
+  const evProgJpg = await evaluateZipFolderSubmission(await zProgJpg.generateAsync({ type: 'nodebuffer' }), 'progjpg.zip', 'Teszt', r501);
+  assert.strictEqual(evProgJpg.items.find((i) => i.id === 12).score, 1, '5-Z03: ép progresszív Audi.jpg elfogadva = 1/1 p');
+  assert.strictEqual(evProgJpg.items.find((i) => i.id === 14).score, 0, '5-Z03: 1334 bájtra csonkított progresszív JPEG = 0/1 p');
+  assert(!evProgJpg.items.find((i) => i.id === 14).checks[0].previewImageDataUrl, '5-Z03: csonka progresszív JPEG-nél nincs hamis előnézet');
+  assert.strictEqual(evProgJpg.items.find((i) => i.id === 25).score, 0, '5-Z03: 50%-ra csonkított progresszív JPEG = 0/1 p');
+
+  // 1/a2. 5-Z01 HTTP PUT + GET visszaolvasás: elutasított + jóváhagyott tanári döntés megmarad, és az értékelés véglegessé válik
+  const { classObj: cls5Rev } = classStore.upsertClass({ name: '5.rev', studentNames: ['Teszt Dóra'] });
+  const stu5Rev = cls5Rev.students[0];
+  sessionStore.setStudentEvaluation(cls5Rev.id, '5_01_mappa_fajlkezeles', stu5Rev.id, evGoodZip, '2026-2027');
+  const revServer = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  try {
+    const revBase = `http://127.0.0.1:${revServer.address().port}`;
+    const updatedEv = JSON.parse(JSON.stringify(evGoodZip));
+    for (const it of updatedEv.items) {
+      if (it.needsReview) {
+        if (it.id === 3) {
+          it.score = 0;
+          it.reviewStatus = 'rejected';
+          it.overrideNote = 'Hiányos fogalom';
+        } else {
+          it.score = it.max;
+          it.reviewStatus = 'approved';
+        }
+      }
+    }
+    const putRes = await fetch(
+      `${revBase}/api/sessions/${encodeURIComponent(cls5Rev.id)}/5_01_mappa_fajlkezeles/student/${encodeURIComponent(stu5Rev.id)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ evaluation: updatedEv, expectedRevision: 1, schoolYear: '2026-2027' }),
+      }
+    );
+    assert.strictEqual(putRes.status, 200, '5-Z01 PUT mentés HTTP 200');
+    const getRes = await fetch(
+      `${revBase}/api/sessions/${encodeURIComponent(cls5Rev.id)}/5_01_mappa_fajlkezeles?schoolYear=2026-2027`
+    );
+    const getData = await getRes.json();
+    const reopened = getData.session.records[stu5Rev.id].evaluation;
+    assert.strictEqual(reopened.isProvisional, false, '5-Z01: minden tétel elbírálása után végleges (isProvisional=false)');
+    assert.strictEqual(reopened.pendingReviewCount, 0, '5-Z01: pendingReviewCount=0 visszanyitáskor');
+    assert.strictEqual(reopened.score, 31, '5-Z01: 1 elutasított tétel után 31/32 p');
+    assert.strictEqual(reopened.items.find((i) => i.id === 3).reviewStatus, 'rejected', '5-Z01: elutasított tétel reviewStatus megmarad');
+    assert.strictEqual(reopened.items.find((i) => i.id === 3).checks[0].score, 0, '5-Z01: elutasított tétel check pontja is 0');
+    assert.strictEqual(reopened.items.find((i) => i.id === 12).reviewStatus, 'approved', '5-Z01: elfogadott tétel reviewStatus megmarad');
+  } finally {
+    await new Promise((resolve) => revServer.close(resolve));
+  }
 
   // 1/b. Nagy (~2,24 MB-os, 1152x648-as 24 bites Windows Paint) BMP -> kicsi (< 50 KB) PNG előnézet
   const makeBigBmp = (w, h) => {
@@ -926,7 +1048,7 @@ async function testGrade5ZipAndPptx() {
   const evNoLakat = await evaluateZipFolderSubmission(await zNoLakat.generateAsync({ type: 'nodebuffer' }), 'nolakat.zip', 'Teszt', r501);
   assert.strictEqual(evNoLakat.items.find((i) => i.id === 29).score, 0, 'Lakat.bmp nélkül nincs ajándék törlés-pont: 0/1 p');
 
-  // 2/b. 5/01 Windows Intéző CP852 (magyar OEM) ékezetes ZIP fájlnév-dekódolás és üres ZIP (0/31) próba
+  // 2/b. 5/01 Windows Intéző CP852 (magyar OEM) ékezetes ZIP fájlnév-dekódolás és üres ZIP (0/32) próba
   const encodeCp852 = (str) => {
     const map = {
       'ü': 0x81, 'é': 0x82, 'Ő': 0x8a, 'ő': 0x8b, 'É': 0x90, 'ö': 0x94, 'Ö': 0x99, 'Ü': 0x9a,

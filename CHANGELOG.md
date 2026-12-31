@@ -1,5 +1,13 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.1] – 2026-12-31
+
+### 5. évfolyamos audit 1. kör (`5-Z01`, `5-Z02`, `5-Z03`)
+* **Tanári tartalmi jóváhagyás és előzetes értékelési állapot (`5-Z01`, P0)**: a `5/01` Mappa- és fájlkezelés 9 tartalmi tétele (`#3, #12, #14, #17, #19, #21, #25, #28, #32`) előzetes `1 p` mellett `needsReview: true, reviewStatus: "pending"` állapotot kap. A *Részletek / Módosítás* ablakban sárga ellenőrzési kártyán 1-kattintásos **Elfogadom (1 p)** / **Elutasítom (0 p)** gombokkal rögzíthető a döntés, amely a `PUT /api/sessions/.../student/...` mentéskor és visszanyitáskor is megmarad. Amíg van elbírálatlan tétel, az osztálylista, a statisztika, a modal fejléce, a tanulói HTML-riport és az osztályösszesítő egységesen **Előzetes** jelölést mutat; az utolsó döntés után az értékelés automatikusan véglegessé válik.
+* **Bájtazonos `Monitor.bmp` másolás (`5-Z02`, P1)**: a 13. tétel kizárólag akkor ér `1 p`-ot, ha mindkét helyen megvan a fájl, bájtszinten azonos (`src.sha1 === dst.sha1`) és érvényes képfájl; eltérő tartalmú fájlokra `0/1 p`.
+* **Valódi BMP, PNG és baseline/progresszív JPEG képadat-validáció (`5-Z03`, P1)**: a [zipFolderEngine.js](src/evaluator/zipFolderEngine.js) `validateImageFile()` ellenőrzi a BMP fejlécet és adatkeretet, a PNG teljes `IHDR`/`IDAT` (`zlib.inflateSync`)/`IEND` szerkezetét, valamint a baseline (`SOF0`/`SOF1`) és progresszív (`SOF2`) JPEG teljes Huffman MCU- és `SOS`-menet dekódolását `EOI`-ig. A csonkított, sérült vagy átnevezett fájlok `0/1 p`-ot kapnak hamis előnézet nélkül (`previewNote` jelzi az okot).
+* **Rubrikaverzió (`5_01_mappa_fajlkezeles`: `2026.4`)**: a szigorított `5/01` rubrika `2026.4` verziót kapott (a [PONTOZASI_MEGFELELTETES.md](PONTOZASI_MEGFELELTETES.md) frissítve), és mind a **17 regressziós tesztcsoport** (`npm test`) sikeres.
+
 ## [2.5.0] – 2026-12-31
 
 ### 5. évfolyam teljes beépítése (Fájlkezelés `.zip` és PowerPoint `.pptx`)

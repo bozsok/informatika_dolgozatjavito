@@ -253,15 +253,652 @@ function bmpToPngPreviewBuffer(bmpBuf, maxDim = 640) {
   ]);
 }
 
+function buildHuffmanTable(counts, symbols) {
+  // Kanonikus JPEG Huffman-tábla: hossz -> Map(kód -> szimbólum)
+  const byLen = Array.from({ length: 17 }, () => new Map());
+  let code = 0;
+  let symIdx = 0;
+  for (let len = 1; len <= 16; len++) {
+    for (let i = 0; i < counts[len - 1]; i++) {
+      if (symIdx >= symbols.length) return null;
+      byLen[len].set(code, symbols[symIdx++]);
+      code += 1;
+    }
+    code <<= 1;
+  }
+  return byLen;
+}
+
+function validateBaselineJpegScan(buf, scanStart, eoiPos, sof, sosComps, dcTables, acTables, restartInterval) {
+  const maxH = Math.max(...sof.comps.map((c) => c.h));
+  const maxV = Math.max(...sof.comps.map((c) => c.v));
+  if (maxH <= 0 || maxV <= 0) return false;
+
+  const isInterleaved = sosComps.length > 1;
+  const totalMcu = isInterleaved
+    ? Math.ceil(sof.width / (maxH * 8)) * Math.ceil(sof.height / (maxV * 8))
+    : (() => {
+        const sc = sof.comps.find((c) => c.id === sosComps[0].id);
+        if (!sc) return 0;
+        return Math.ceil((sof.width * sc.h) / (maxH * 8)) * Math.ceil((sof.height * sc.v) / (maxV * 8));
+      })();
+  if (totalMcu <= 0 || totalMcu > 4000000) return false;
+
+  const compPlan = sosComps.map((sc) => {
+    const def = sof.comps.find((c) => c.id === sc.id);
+    return {
+      blocks: isInterleaved ? (def ? def.h * def.v : 0) : 1,
+      dc: dcTables[sc.td],
+      ac: acTables[sc.ta],
+    };
+  });
+  if (compPlan.some((p) => p.blocks <= 0 || !p.dc || !p.ac)) return false;
+
+  let pos = scanStart;
+  let bitBuf = 0;
+  let bitCount = 0;
+  let eof = false;
+
+  const nextByte = () => {
+    if (pos >= eoiPos) {
+      eof = true;
+      return -1;
+    }
+    const b = buf[pos++];
+    if (b === 0xff) {
+      if (pos >= eoiPos) {
+        eof = true;
+        return -1;
+      }
+      const next = buf[pos++];
+      if (next === 0x00) return 0xff; // byte-stuffed 0xFF adat
+      // Váratlan marker a scan közepén (pl. idő előtti EOI)
+      eof = true;
+      return -1;
+    }
+    return b;
+  };
+
+  const readBit = () => {
+    if (bitCount === 0) {
+      const nb = nextByte();
+      if (nb < 0) return -1;
+      bitBuf = nb;
+      bitCount = 8;
+    }
+    bitCount -= 1;
+    return (bitBuf >> bitCount) & 1;
+  };
+
+  const skipBits = (n) => {
+    for (let i = 0; i < n; i++) {
+      if (readBit() < 0) return false;
+    }
+    return true;
+  };
+
+  const decodeHuff = (table) => {
+    let code = 0;
+    for (let len = 1; len <= 16; len++) {
+      const bit = readBit();
+      if (bit < 0) return -1;
+      code = (code << 1) | bit;
+      const sym = table[len].get(code);
+      if (sym !== undefined) return sym;
+    }
+    return -1;
+  };
+
+  const consumeRestartMarker = () => {
+    bitBuf = 0;
+    bitCount = 0;
+    while (pos < eoiPos && buf[pos] === 0xff) pos += 1;
+    if (pos >= eoiPos) return false;
+    const m = buf[pos++];
+    return m >= 0xd0 && m <= 0xd7;
+  };
+
+  for (let mcu = 0; mcu < totalMcu; mcu++) {
+    if (restartInterval > 0 && mcu > 0 && mcu % restartInterval === 0) {
+      if (!consumeRestartMarker()) return false;
+    }
+    for (const cp of compPlan) {
+      for (let b = 0; b < cp.blocks; b++) {
+        // DC együttható
+        const s = decodeHuff(cp.dc);
+        if (s < 0 || s > 15 || !skipBits(s)) return false;
+        // AC együtthatók (1..63)
+        let k = 1;
+        while (k < 64) {
+          const rs = decodeHuff(cp.ac);
+          if (rs < 0) return false;
+          if (rs === 0x00) break; // EOB
+          if (rs === 0xf0) {
+            k += 16;
+            if (k > 64) return false;
+            continue;
+          }
+          const run = rs >> 4;
+          const size = rs & 0x0f;
+          k += run;
+          if (k >= 64 || !skipBits(size)) return false;
+          k += 1;
+        }
+        if (eof) return false;
+      }
+    }
+  }
+  return !eof;
+}
+
+function createJpegBitReader(buf, scanStart, limitPos) {
+  let pos = scanStart;
+  let bitBuf = 0;
+  let bitCount = 0;
+  let eof = false;
+
+  const nextByte = () => {
+    if (pos >= limitPos) {
+      eof = true;
+      return -1;
+    }
+    const b = buf[pos++];
+    if (b === 0xff) {
+      if (pos >= limitPos) {
+        eof = true;
+        return -1;
+      }
+      const next = buf[pos++];
+      if (next === 0x00) return 0xff; // byte-stuffed 0xFF adat
+      // Markerbe ütköztünk (pl. idő előtti EOI vagy következő SOS)
+      pos -= 2;
+      eof = true;
+      return -1;
+    }
+    return b;
+  };
+
+  const readBit = () => {
+    if (bitCount === 0) {
+      const nb = nextByte();
+      if (nb < 0) return -1;
+      bitBuf = nb;
+      bitCount = 8;
+    }
+    bitCount -= 1;
+    return (bitBuf >> bitCount) & 1;
+  };
+
+  const readBits = (n) => {
+    let val = 0;
+    for (let i = 0; i < n; i++) {
+      const bit = readBit();
+      if (bit < 0) return -1;
+      val = (val << 1) | bit;
+    }
+    return val;
+  };
+
+  const skipBits = (n) => {
+    for (let i = 0; i < n; i++) {
+      if (readBit() < 0) return false;
+    }
+    return true;
+  };
+
+  const decodeHuff = (table) => {
+    let code = 0;
+    for (let len = 1; len <= 16; len++) {
+      const bit = readBit();
+      if (bit < 0) return -1;
+      code = (code << 1) | bit;
+      const sym = table[len].get(code);
+      if (sym !== undefined) return sym;
+    }
+    return -1;
+  };
+
+  const consumeRestartMarker = () => {
+    bitBuf = 0;
+    bitCount = 0;
+    while (pos < limitPos && buf[pos] === 0xff) pos += 1;
+    if (pos >= limitPos) return false;
+    const m = buf[pos++];
+    return m >= 0xd0 && m <= 0xd7;
+  };
+
+  const alignToNextMarker = () => {
+    bitBuf = 0;
+    bitCount = 0;
+    // A scan adat lezáró padding 0xFF-je után a következő marker (0xFF + nem-0x00) következik
+    while (pos + 1 < limitPos) {
+      if (buf[pos] === 0xff) {
+        if (buf[pos + 1] === 0x00) {
+          pos += 2;
+          continue;
+        }
+        return pos;
+      }
+      pos += 1;
+    }
+    return limitPos;
+  };
+
+  return {
+    readBit,
+    readBits,
+    skipBits,
+    decodeHuff,
+    consumeRestartMarker,
+    alignToNextMarker,
+    isEof: () => eof,
+    getPos: () => pos,
+  };
+}
+
+function validateProgressiveJpegScan(buf, scanStart, limitPos, sof, sosComps, ss, se, ah, al, dcTables, acTables, restartInterval, compNonZero) {
+  const maxH = Math.max(...sof.comps.map((c) => c.h));
+  const maxV = Math.max(...sof.comps.map((c) => c.v));
+  if (maxH <= 0 || maxV <= 0) return null;
+
+  const isInterleaved = sosComps.length > 1;
+  const reader = createJpegBitReader(buf, scanStart, limitPos);
+
+  if (ss === 0) {
+    // DC scan (first: ah === 0, refine: ah > 0)
+    if (se !== 0) return null;
+    const totalMcu = isInterleaved
+      ? Math.ceil(sof.width / (maxH * 8)) * Math.ceil(sof.height / (maxV * 8))
+      : (() => {
+          const def = sof.comps.find((c) => c.id === sosComps[0].id);
+          if (!def) return 0;
+          return Math.ceil((sof.width * def.h) / (maxH * 8)) * Math.ceil((sof.height * def.v) / (maxV * 8));
+        })();
+    if (totalMcu <= 0 || totalMcu > 4000000) return null;
+    const plan = sosComps.map((sc) => {
+      const def = sof.comps.find((c) => c.id === sc.id);
+      return {
+        blocks: isInterleaved ? (def ? def.h * def.v : 0) : 1,
+        dc: dcTables[sc.td],
+      };
+    });
+    if (plan.some((p) => p.blocks <= 0 || (ah === 0 && !p.dc))) return null;
+
+    for (let mcu = 0; mcu < totalMcu; mcu++) {
+      if (restartInterval > 0 && mcu > 0 && mcu % restartInterval === 0) {
+        if (!reader.consumeRestartMarker()) return null;
+      }
+      for (const cp of plan) {
+        for (let b = 0; b < cp.blocks; b++) {
+          if (ah === 0) {
+            const s = reader.decodeHuff(cp.dc);
+            if (s < 0 || s > 15 || !reader.skipBits(s)) return null;
+          } else {
+            if (reader.readBit() < 0) return null;
+          }
+          if (reader.isEof()) return null;
+        }
+      }
+    }
+    return reader.alignToNextMarker();
+  }
+
+  // AC scan (mindig 1 komponens)
+  if (sosComps.length !== 1 || ss > se || se > 63) return null;
+  const sc = sosComps[0];
+  const def = sof.comps.find((c) => c.id === sc.id);
+  const acTbl = acTables[sc.ta];
+  if (!def || !acTbl) return null;
+
+  const blkCols = Math.ceil((sof.width * def.h) / (maxH * 8));
+  const blkRows = Math.ceil((sof.height * def.v) / (maxV * 8));
+  const totalBlocks = blkCols * blkRows;
+  if (totalBlocks <= 0 || totalBlocks > 4000000) return null;
+
+  if (!compNonZero[sc.id]) {
+    compNonZero[sc.id] = new Uint8Array(totalBlocks * 64);
+  }
+  const nz = compNonZero[sc.id];
+  if (nz.length < totalBlocks * 64) return null;
+
+  let eobRun = 0;
+  for (let blk = 0; blk < totalBlocks; blk++) {
+    if (restartInterval > 0 && blk > 0 && blk % restartInterval === 0) {
+      eobRun = 0;
+      if (!reader.consumeRestartMarker()) return null;
+    }
+    const base = blk * 64;
+    if (ah === 0) {
+      // AC first scan
+      if (eobRun > 0) {
+        eobRun -= 1;
+        continue;
+      }
+      let k = ss;
+      while (k <= se) {
+        const rs = reader.decodeHuff(acTbl);
+        if (rs < 0) return null;
+        const r = rs >> 4;
+        const s = rs & 0x0f;
+        if (s === 0) {
+          if (r === 15) {
+            k += 16;
+          } else {
+            eobRun = 1 << r;
+            if (r > 0) {
+              const extra = reader.readBits(r);
+              if (extra < 0) return null;
+              eobRun += extra;
+            }
+            eobRun -= 1;
+            break;
+          }
+        } else {
+          k += r;
+          if (k > se) return null;
+          if (!reader.skipBits(s)) return null;
+          nz[base + k] = 1;
+          k += 1;
+        }
+      }
+    } else {
+      // AC refinement scan (Ah > 0)
+      let k = ss;
+      if (eobRun === 0) {
+        while (k <= se) {
+          const rs = reader.decodeHuff(acTbl);
+          if (rs < 0) return null;
+          let r = rs >> 4;
+          const s = rs & 0x0f;
+          let newNonZero = false;
+          if (s === 0) {
+            if (r !== 15) {
+              eobRun = 1 << r;
+              if (r > 0) {
+                const extra = reader.readBits(r);
+                if (extra < 0) return null;
+                eobRun += extra;
+              }
+              break;
+            }
+          } else {
+            if (s !== 1) return null; // AC refinementnél új nem-nulla együttható mérete mindig 1 bit (előjel)
+            if (reader.readBit() < 0) return null;
+            newNonZero = true;
+          }
+          // r darab nulla együttható átugrása, közben minden korábban nem-nulla együtthatónál 1 finomító bit
+          while (k <= se) {
+            if (nz[base + k]) {
+              if (reader.readBit() < 0) return null;
+            } else {
+              if (r === 0) {
+                if (newNonZero) nz[base + k] = 1;
+                k += 1;
+                break;
+              }
+              r -= 1;
+            }
+            k += 1;
+          }
+          if (newNonZero && k > se + 1) return null;
+        }
+      }
+      if (eobRun > 0) {
+        while (k <= se) {
+          if (nz[base + k]) {
+            if (reader.readBit() < 0) return null;
+          }
+          k += 1;
+        }
+        eobRun -= 1;
+      }
+    }
+    if (reader.isEof()) return null;
+  }
+  return reader.alignToNextMarker();
+}
+
+function validateImageFile(fileObj) {
+  if (!fileObj || !Buffer.isBuffer(fileObj.buf) || fileObj.buf.length === 0) {
+    return { valid: false, reason: 'üres fájl (0 bájt)' };
+  }
+  const buf = fileObj.buf;
+  // BMP ellenőrzés ("BM" magic + DIB fejléc + méret- és adatkeret)
+  if (buf.length >= 54 && buf[0] === 0x42 && buf[1] === 0x4d) {
+    const pixelOffset = buf.readUInt32LE(10);
+    const dibSize = buf.readUInt32LE(14);
+    const width = buf.readInt32LE(18);
+    const height = Math.abs(buf.readInt32LE(22));
+    const bpp = buf.readUInt16LE(28);
+    const compression = buf.readUInt32LE(30);
+    const validBpp = [1, 4, 8, 16, 24, 32].includes(bpp);
+    if (dibSize < 12 || width <= 0 || height <= 0 || width > 16384 || height > 16384 || !validBpp) {
+      return { valid: false, reason: 'sérült vagy érvénytelen BMP fejléc' };
+    }
+    if (pixelOffset < 54 || pixelOffset >= buf.length) {
+      return { valid: false, reason: 'érvénytelen BMP adateltolás' };
+    }
+    if (compression === 0) {
+      const rowStride = Math.floor((bpp * width + 31) / 32) * 4;
+      if (pixelOffset + rowStride * height > buf.length) {
+        return { valid: false, reason: 'csonka vagy sérült BMP képadat' };
+      }
+    }
+    return { valid: true, kind: 'bmp', width, height };
+  }
+  // PNG ellenőrzés (8 bájtos szignatúra + IHDR + ténylegesen dekódolható IDAT képadat + IEND)
+  if (
+    buf.length >= 33 &&
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    let offset = 8;
+    let width = 0;
+    let height = 0;
+    let bitDepth = 0;
+    let colorType = 0;
+    let hasIhdr = false;
+    let hasIend = false;
+    const idatChunks = [];
+    while (offset + 12 <= buf.length) {
+      const chunkLen = buf.readUInt32BE(offset);
+      const chunkType = buf.slice(offset + 4, offset + 8).toString('ascii');
+      const dataStart = offset + 8;
+      const dataEnd = dataStart + chunkLen;
+      if (dataEnd + 4 > buf.length) {
+        return { valid: false, reason: 'csonka PNG chunk-szerkezet' };
+      }
+      if (chunkType === 'IHDR') {
+        if (chunkLen !== 13) return { valid: false, reason: 'érvénytelen PNG IHDR fejléc' };
+        width = buf.readUInt32BE(dataStart);
+        height = buf.readUInt32BE(dataStart + 4);
+        bitDepth = buf[dataStart + 8];
+        colorType = buf[dataStart + 9];
+        hasIhdr = true;
+      } else if (chunkType === 'IDAT' && chunkLen > 0) {
+        idatChunks.push(buf.slice(dataStart, dataEnd));
+      } else if (chunkType === 'IEND') {
+        hasIend = true;
+        break;
+      }
+      offset = dataEnd + 4;
+    }
+    const channelsByColor = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+    const channels = channelsByColor[colorType];
+    if (!hasIhdr || width <= 0 || height <= 0 || width > 16384 || height > 16384 || !channels || ![1, 2, 4, 8, 16].includes(bitDepth)) {
+      return { valid: false, reason: 'érvénytelen PNG fejléc vagy képméret' };
+    }
+    if (idatChunks.length === 0 || !hasIend) {
+      return { valid: false, reason: 'hiányzó PNG képadat (IDAT) vagy lezárás (IEND)' };
+    }
+    try {
+      const inflated = zlib.inflateSync(Buffer.concat(idatChunks));
+      const minExpectedBytes = height * (1 + Math.ceil((width * channels * bitDepth) / 8));
+      if (inflated.length < minExpectedBytes) {
+        return { valid: false, reason: 'hiányos PNG képadat' };
+      }
+    } catch {
+      return { valid: false, reason: 'sérült, nem kibontható PNG képadat' };
+    }
+    return { valid: true, kind: 'png', width, height };
+  }
+  // JPEG ellenőrzés (SOI FF D8 + DQT/DHT + SOF + SOS + teljes baseline VAGY progresszív Huffman MCU-dekódolás + EOI FF D9)
+  if (buf.length >= 16 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    let offset = 2;
+    let sof = null;
+    let hasDqt = false;
+    let hasDht = false;
+    let hasValidBaselineScan = false;
+    let progScanCount = 0;
+    let hitEoi = false;
+    let restartInterval = 0;
+    const dcTables = {};
+    const acTables = {};
+    const compNonZero = {};
+    const progDcDone = new Set();
+    const progAcDone = new Set();
+    const sofMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    const eoiPos = buf.lastIndexOf(Buffer.from([0xff, 0xd9]));
+    if (eoiPos < 16) {
+      return { valid: false, reason: 'csonka JPEG fájl (hiányzó EOI lezárás)' };
+    }
+    while (offset + 1 <= eoiPos + 1 && offset + 1 < buf.length) {
+      if (buf[offset] !== 0xff) break;
+      while (offset < buf.length && buf[offset] === 0xff) offset += 1;
+      if (offset >= buf.length) break;
+      const marker = buf[offset];
+      offset += 1;
+      if (marker === 0xd9) {
+        hitEoi = true;
+        break;
+      }
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > buf.length) break;
+      const segLen = buf.readUInt16BE(offset);
+      if (segLen < 2 || offset + segLen > buf.length) {
+        return { valid: false, reason: 'sérült vagy csonka JPEG szegmens' };
+      }
+      if (marker === 0xdb) {
+        hasDqt = true;
+      } else if (marker === 0xdd && segLen >= 4) {
+        restartInterval = buf.readUInt16BE(offset + 2);
+      } else if (marker === 0xc4) {
+        hasDht = true;
+        let p = offset + 2;
+        const end = offset + segLen;
+        while (p + 17 <= end) {
+          const tcTh = buf[p++];
+          const tc = tcTh >> 4;
+          const th = tcTh & 0x0f;
+          const counts = [];
+          let totalSyms = 0;
+          for (let i = 0; i < 16; i++) {
+            const c = buf[p++];
+            counts.push(c);
+            totalSyms += c;
+          }
+          if (p + totalSyms > end) return { valid: false, reason: 'sérült JPEG Huffman-tábla' };
+          const syms = buf.slice(p, p + totalSyms);
+          p += totalSyms;
+          const tbl = buildHuffmanTable(counts, syms);
+          if (!tbl) return { valid: false, reason: 'érvénytelen JPEG Huffman-tábla' };
+          if (tc === 0) dcTables[th] = tbl;
+          else acTables[th] = tbl;
+        }
+      } else if (sofMarkers.has(marker) && segLen >= 8) {
+        const height = buf.readUInt16BE(offset + 3);
+        const width = buf.readUInt16BE(offset + 5);
+        const numComp = buf[offset + 7];
+        if (width > 0 && height > 0 && width <= 16384 && height <= 16384 && segLen >= 8 + numComp * 3) {
+          const comps = [];
+          for (let i = 0; i < numComp; i++) {
+            const id = buf[offset + 8 + i * 3];
+            const hv = buf[offset + 9 + i * 3];
+            comps.push({ id, h: hv >> 4, v: hv & 0x0f });
+          }
+          sof = { marker, width, height, comps };
+        }
+      } else if (marker === 0xda) {
+        if (!sof || !hasDqt || !hasDht) {
+          return { valid: false, reason: 'hiányzó JPEG fejléc vagy tábla' };
+        }
+        const ns = buf[offset + 2];
+        if (segLen < 3 + ns * 2 + 3) {
+          return { valid: false, reason: 'sérült JPEG SOS szegmens' };
+        }
+        const sosComps = [];
+        for (let i = 0; i < ns; i++) {
+          const id = buf[offset + 3 + i * 2];
+          const tdta = buf[offset + 4 + i * 2];
+          sosComps.push({ id, td: tdta >> 4, ta: tdta & 0x0f });
+        }
+        const ss = buf[offset + 3 + ns * 2];
+        const se = buf[offset + 4 + ns * 2];
+        const ahAl = buf[offset + 5 + ns * 2];
+        const ah = ahAl >> 4;
+        const al = ahAl & 0x0f;
+        const scanStart = offset + segLen;
+        if (sof.marker === 0xc0 || sof.marker === 0xc1) {
+          hasValidBaselineScan = validateBaselineJpegScan(buf, scanStart, eoiPos, sof, sosComps, dcTables, acTables, restartInterval);
+          if (!hasValidBaselineScan) {
+            return { valid: false, reason: 'csonkított vagy sérült JPEG képadat (hiányos MCU-blokkok)' };
+          }
+          hitEoi = true;
+          break;
+        }
+        if (sof.marker === 0xc2) {
+          const nextPos = validateProgressiveJpegScan(
+            buf, scanStart, eoiPos + 2, sof, sosComps, ss, se, ah, al, dcTables, acTables, restartInterval, compNonZero
+          );
+          if (nextPos == null) {
+            return { valid: false, reason: 'csonkított vagy sérült progresszív JPEG képadat' };
+          }
+          progScanCount += 1;
+          if (ss === 0 && se === 0 && al === 0) {
+            for (const sc of sosComps) progDcDone.add(sc.id);
+          }
+          if (ss > 0 && se === 63 && al === 0) {
+            for (const sc of sosComps) progAcDone.add(sc.id);
+          }
+          offset = nextPos;
+          continue;
+        }
+        return { valid: false, reason: 'nem támogatott JPEG kódolási mód' };
+      }
+      offset += segLen;
+    }
+    if (sof && hasDqt && hasDht && hitEoi) {
+      if (sof.marker === 0xc0 || sof.marker === 0xc1) {
+        if (hasValidBaselineScan) return { valid: true, kind: 'jpeg', width: sof.width, height: sof.height };
+      } else if (sof.marker === 0xc2) {
+        const allDcComplete = sof.comps.every((c) => progDcDone.has(c.id));
+        const allAcComplete = sof.comps.every((c) => progAcDone.has(c.id));
+        if (progScanCount > 0 && allDcComplete && allAcComplete) {
+          return { valid: true, kind: 'jpeg', width: sof.width, height: sof.height };
+        }
+        return { valid: false, reason: 'hiányos progresszív JPEG (nem teljesültek a záró DC/AC menetek)' };
+      }
+    }
+    return { valid: false, reason: 'hiányzó JPEG fejléc/tábla vagy csonka képadat' };
+  }
+  return { valid: false, reason: 'nem érvényes, megnyitható képfájl (hibás formátum vagy átnevezett szövegfájl)' };
+}
+
 function buildPreview(fileObj, previewKind) {
   if (!fileObj || !previewKind) return {};
   if (previewKind === 'text') {
     const text = decodeTextBuffer(fileObj.buf).trim();
     return { previewText: text.slice(0, 1200) };
   }
-  if (previewKind === 'image' && fileObj.size > 0 && fileObj.size <= 15 * 1024 * 1024) {
-    const ext = fileObj.path.split('.').pop().toLowerCase();
-    if (ext === 'bmp') {
+  if (previewKind === 'image') {
+    const imgCheck = validateImageFile(fileObj);
+    if (!imgCheck.valid) {
+      return { previewNote: `Előnézet nem készíthető: ${imgCheck.reason}.` };
+    }
+    if (fileObj.size > 15 * 1024 * 1024) {
+      return { previewNote: 'Előnézet nem készíthető: a képfájl meghaladja a 15 MB-os előnézeti korlátot.' };
+    }
+    if (imgCheck.kind === 'bmp') {
       const pngBuf = bmpToPngPreviewBuffer(fileObj.buf, 640);
       if (pngBuf) {
         return { previewImageDataUrl: `data:image/png;base64,${pngBuf.toString('base64')}` };
@@ -269,23 +906,25 @@ function buildPreview(fileObj, previewKind) {
       if (fileObj.size <= 4 * 1024 * 1024) {
         return { previewImageDataUrl: `data:image/bmp;base64,${fileObj.buf.toString('base64')}` };
       }
-      return {};
+      return { previewNote: 'Előnézet nem készíthető: nem támogatott BMP színmélység vagy túl nagy fájl.' };
     }
     if (fileObj.size <= 5 * 1024 * 1024) {
-      const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
+      const mime = imgCheck.kind === 'png' ? 'image/png' : 'image/jpeg';
       return { previewImageDataUrl: `data:${mime};base64,${fileObj.buf.toString('base64')}` };
     }
+    return { previewNote: 'Előnézet nem készíthető: a képfájl meghaladja az 5 MB-os korlátot.' };
   }
   return {};
 }
 
 function isNonEmptyFile(fileObj, kind) {
-  if (!fileObj) return false;
+  if (!fileObj) return { ok: false, reason: 'hiányzó fájl' };
   if (kind === 'text') {
-    return decodeTextBuffer(fileObj.buf).trim().length > 0;
+    const hasText = decodeTextBuffer(fileObj.buf).trim().length > 0;
+    return hasText ? { ok: true } : { ok: false, reason: 'üres szöveges fájl (nincs benne tartalom)' };
   }
-  // .bmp / kép: a Windows új üres bitkép 0 bájt; Paint mentés után > 54 bájt
-  return fileObj.size > 54;
+  const imgCheck = validateImageFile(fileObj);
+  return imgCheck.valid ? { ok: true } : { ok: false, reason: imgCheck.reason };
 }
 
 function evaluateZipCheck(check, ctx) {
@@ -334,14 +973,14 @@ function evaluateZipCheck(check, ctx) {
       const preview = buildPreview(fileObj, check.preview);
       const locNote = usedFallback ? ` (másodlagos helyen megtalálva: „${fileObj.path}”)` : '';
       if (check.requireNonEmpty) {
-        const hasContent = isNonEmptyFile(fileObj, check.preview === 'image' ? 'image' : 'text');
-        if (!hasContent) {
+        const contentRes = isNonEmptyFile(fileObj, check.preview === 'image' ? 'image' : 'text');
+        if (!contentRes.ok) {
           return {
             label: check.label,
             score: 0,
             max,
             status: 'fail',
-            detail: `A(z) „${fileObj.path}” fájl létezik, de üres (nincs benne tartalom/rajz).`,
+            detail: `A(z) „${fileObj.path}” fájl nem fogadható el: ${contentRes.reason}.`,
             ...preview,
           };
         }
@@ -350,7 +989,9 @@ function evaluateZipCheck(check, ctx) {
           score: max,
           max,
           status: 'ok',
-          detail: `A(z) „${fileObj.path}” fájl létezik és tartalmaz adatot (${fileObj.size} bájt)${locNote} – tanári tartalmi ellenőrzésre előkészítve.`,
+          needsReview: true,
+          reviewStatus: 'pending',
+          detail: `A(z) „${fileObj.path}” fájl érvényes (${fileObj.size} bájt)${locNote} – előzetes pont, tanári tartalmi jóváhagyásra vár.`,
           ...preview,
         };
       }
@@ -367,19 +1008,32 @@ function evaluateZipCheck(check, ctx) {
     case 'zip_file_copied': {
       const src = findFile(submission, check.sourcePath, check.acceptedExts);
       const dst = findFile(submission, check.copyPath, check.acceptedExts);
-      const ok = Boolean(src && dst);
-      const same = ok && src.sha1 === dst.sha1;
+      const bothExist = Boolean(src && dst);
+      const same = bothExist && src.sha1 === dst.sha1;
+      const isImageCopy = Array.isArray(check.acceptedExts) && check.acceptedExts.some((e) => ['bmp', 'png', 'jpg', 'jpeg'].includes(e));
+      const srcImg = isImageCopy && src ? validateImageFile(src) : { valid: true };
+      const dstImg = isImageCopy && dst ? validateImageFile(dst) : { valid: true };
+      const validContent = isImageCopy ? (srcImg.valid && dstImg.valid) : Boolean(src && src.size > 0);
+      const ok = Boolean(bothExist && same && validContent);
       const preview = buildPreview(dst || src, check.preview);
+      let detail;
+      if (ok) {
+        detail = 'A másolás rendben: mindkét helyen megvan, bájtszinten azonos és érvényes fájl.';
+      } else if (!dst) {
+        detail = `Hiányzik a másolat innen: „${check.copyPath}”.`;
+      } else if (!src) {
+        detail = `Hiányzik az eredeti példány innen: „${check.sourcePath}” (másolás helyett valószínűleg áthelyezte).`;
+      } else if (!same) {
+        detail = 'Mindkét helyen szerepel a fájl, de a tartalmuk eltérő (nem azonos másolat).';
+      } else {
+        detail = `Mindkét fájl megvan, de nem érvényes képfájl (${!srcImg.valid ? srcImg.reason : dstImg.reason}).`;
+      }
       return {
         label: check.label,
         score: ok ? max : 0,
         max,
         status: ok ? 'ok' : 'fail',
-        detail: ok
-          ? `A másolás rendben: mindkét helyen megvan (${same ? 'azonos tartalom' : 'eltérő tartalom'}).`
-          : !dst
-            ? `Hiányzik a másolat innen: „${check.copyPath}”.`
-            : `Hiányzik az eredeti példány innen: „${check.sourcePath}” (másolás helyett valószínűleg áthelyezte).`,
+        detail,
         ...preview,
       };
     }
@@ -474,6 +1128,7 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
     }
 
     const status = itemScore === itemMax ? 'ok' : itemScore > 0 ? 'partial' : 'fail';
+    const itemNeedsReview = subResults.some((r) => r.needsReview);
     items.push({
       id: item.id,
       title: item.title,
@@ -481,6 +1136,7 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
       autoScore: itemScore,
       max: itemMax,
       status,
+      ...(itemNeedsReview ? { needsReview: true, reviewStatus: 'pending' } : {}),
       overrideNote: '',
       checks: subResults,
     });
@@ -489,6 +1145,7 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
     totalMax += itemMax;
   }
 
+  const pendingReviewCount = items.filter((it) => it.needsReview && it.reviewStatus === 'pending').length;
   const { percent, grade } = h.calculateGrade(totalScore, totalMax);
 
   return {
@@ -503,8 +1160,12 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
     maxScore: totalMax,
     percent,
     grade,
+    isProvisional: pendingReviewCount > 0,
+    pendingReviewCount,
     thresholds: h.buildThresholds(totalMax),
-    warnings: ['A fogalom-meghatározások (.txt) és a Paint rajzok (.bmp) tartalmi minőségét kérjük a részletezőben megjelenő előnézet alapján ellenőrizd!'],
+    warnings: pendingReviewCount > 0
+      ? [`Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`]
+      : [],
     items,
   };
 }

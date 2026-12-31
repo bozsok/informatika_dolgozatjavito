@@ -1,10 +1,10 @@
-# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2` / `5/01–5/04` és `6/01`: `2026.3`)
+# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2` / `5/02–5/04`, `6/01`: `2026.3` / `5/01`: `2026.4`)
 
 Ez a dokumentum rögzíti a 16 dolgozat eredeti (`Source/`) tanári megoldókulcsai és a programban aktív, **érvényes** atomi pontozású rubrikái közötti eltéréseket, azok pedagógiai indoklását, valamint a nem automatizálható (kézzel ellenőrizendő) elemeket.
 
-- **Érvényes pontozás**: Mind a 16 dolgozatnál az **aktív programbeli rubrika** az irányadó (`5/01–5/04` és `6/01`: `2026.3`, a többi 11 dolgozat: `2026.2`).
+- **Érvényes pontozás**: Mind a 16 dolgozatnál az **aktív programbeli rubrika** az irányadó (`5/01`: `2026.4`, `5/02–5/04` és `6/01`: `2026.3`, a többi 11 dolgozat: `2026.2`).
 - **Érdemjegy-szabály**: Szigorú százalékos ponthatár (`90–100%` → 5, `75–89%` → 4, `55–74%` → 3, `30–54%` → 2, `0–29%` → 1), felfelé kerekített (`Math.ceil`) minimumpontokkal.
-- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a saját dolgozata aktuális `rubricVersion` mezőjét (`"2026.3"` az 5. évfolyamnál és a `6/01` Jegyzettömbnél, `"2026.2"` a többi 11 dolgozatnál); a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak. Eltérő rubrikaverziók keveredésekor az osztályösszesítő figyelmeztet.
+- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a saját dolgozata aktuális `rubricVersion` mezőjét (`"2026.4"` az `5/01`-nél, `"2026.3"` az `5/02–5/04` és `6/01` dolgozatoknál, `"2026.2"` a többi 11 dolgozatnál); a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak. Eltérő rubrikaverziók keveredésekor az osztályösszesítő figyelmeztet.
 
 ---
 
@@ -12,7 +12,7 @@ Ez a dokumentum rögzíti a 16 dolgozat eredeti (`Source/`) tanári megoldókulc
 
 | Dolgozat | Rubrika ID | Verzió | Eredeti kulcs | Érvényes | Eltérés | Státusz |
 |---|---|---|---:|---:|---:|---|
-| 5/01 Mappa- és fájlkezelés (témazáró) | `5_01_mappa_fajlkezeles` | `2026.3` | 30 p | **32 p** | +2 p | Jóváhagyott (aktív atomi rubrika érvényes) |
+| 5/01 Mappa- és fájlkezelés (témazáró) | `5_01_mappa_fajlkezeles` | `2026.4` | 30 p | **32 p** | +2 p | Jóváhagyott (aktív atomi rubrika érvényes) |
 | 5/02 PowerPoint 1. gyakorlat | `5_02_ppt_gyakorlat_1` | `2026.3` | – | **23 p** | új | Jóváhagyott (aktív atomi rubrika érvényes) |
 | 5/03 PowerPoint 2. gyakorlat | `5_03_ppt_gyakorlat_2` | `2026.3` | – | **46 p** | új | Jóváhagyott (aktív atomi rubrika érvényes) |
 | 5/04 PowerPoint témazáró | `5_04_ppt_temazaro` | `2026.3` | 45 p | **62 p** | +17 p | Jóváhagyott (aktív atomi rubrika érvényes) |
@@ -35,7 +35,7 @@ Ez a dokumentum rögzíti a 16 dolgozat eredeti (`Source/`) tanári megoldókulc
 
 ### 5. évfolyam
 
-#### 5/01 – Mappa- és fájlkezelés témazáró (`5_01_mappa_fajlkezeles`, `rubricVersion: 2026.3`, 30 p → **32 p**)
+#### 5/01 – Mappa- és fájlkezelés témazáró (`5_01_mappa_fajlkezeles`, `rubricVersion: 2026.4`, 30 p → **32 p**)
 - **Eltérés (+2 p)**: 32 különálló, 1 pontos atomi tételre bontva (10 mappa, 6 `.txt` létrehozás + 6 `.txt` tartalom, 3 Paint rajz létrehozás + 3 rajz + 4 fájlművelet). Dupla büntetés elleni `fallbackPaths` védelem és `requireAnyExisting` törlés-ellenőrzés.
 - **Kézzel ellenőrizendő**: A 6 `.txt` fogalom-meghatározás és a 3 Paint rajz tartalmi minősége a részletezőben megjelenő szöveg- és PNG előnézet alapján.
 
