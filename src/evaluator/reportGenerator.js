@@ -64,6 +64,14 @@ function generateStudentHtml(evaluation) {
         .map((ch) => {
           const chStatus = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
           const icon = chStatus === 'ok' ? '✓' : chStatus === 'partial' ? '!' : '✕';
+          const previewTextHtml = ch.previewText
+            ? `<pre class="check-preview-text">${escapeHtml(ch.previewText)}</pre>`
+            : '';
+          const isSafeImg = typeof ch.previewImageDataUrl === 'string' &&
+            /^data:image\/(png|jpeg|bmp);base64,[A-Za-z0-9+/=]+$/.test(ch.previewImageDataUrl);
+          const previewImgHtml = isSafeImg
+            ? `<img class="check-preview-img" src="${ch.previewImageDataUrl}" alt="${escapeHtml(ch.label)} előnézet" />`
+            : '';
           return `<li class="check-row check-${chStatus}">
             <span class="check-icon">${icon}</span>
             <div class="check-body">
@@ -72,6 +80,8 @@ function generateStudentHtml(evaluation) {
                 <span class="check-pts">${ch.score} / ${ch.max} p</span>
               </div>
               <div class="check-detail">${escapeHtml(ch.detail)}</div>
+              ${previewTextHtml}
+              ${previewImgHtml}
             </div>
           </li>`;
         })
@@ -85,6 +95,24 @@ function generateStudentHtml(evaluation) {
           </div>`
         : '';
 
+      const slideNum =
+        Number.isInteger(item.slideNumber)
+          ? item.slideNumber
+          : (() => {
+              const m = String(item.title || '').match(/^(\d+)\.\s*dia\b/i);
+              return m ? parseInt(m[1], 10) : null;
+            })();
+      const hasSlidePrev =
+        slideNum &&
+        Array.isArray(evaluation.slidePreviews) &&
+        evaluation.slidePreviews.some((sl) => Number(sl.slideNumber) === slideNum);
+      const slideJumpBtnHtml = hasSlidePrev
+        ? `<button type="button" class="btn-slide-jump" data-slide-num="${slideNum}" data-slide-caption="${escapeHtml(`${slideNum}. dia – ${item.id}. ${item.title}`)}" title="${slideNum}. dia megtekintése nagyban">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>${slideNum}. dia</span>
+          </button>`
+        : '';
+
       return `<article class="item-card item-${status}" data-status="${status}">
         <div class="item-head">
           <div class="item-title-wrap">
@@ -92,6 +120,7 @@ function generateStudentHtml(evaluation) {
             <h3 class="item-title">${escapeHtml(item.title)}</h3>
           </div>
           <div class="item-badges">
+            ${slideJumpBtnHtml}
             <span class="badge badge-${status}">${statusText}</span>
             <span class="score-pill">${item.score} / ${item.max} pont</span>
           </div>
@@ -360,10 +389,43 @@ function generateStudentHtml(evaluation) {
       gap: 10px;
       font-weight: 600;
     }
+    .check-pts {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
     .check-detail {
       color: #334155;
       margin-top: 2px;
       font-size: 13px;
+    }
+    .check-preview-text {
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #1e293b;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .check-preview-img {
+      display: block;
+      margin-top: 8px;
+      max-width: 360px;
+      max-height: 260px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      object-fit: contain;
+      cursor: zoom-in;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .check-preview-img:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
     }
     .teacher-note {
       margin-top: 10px;
@@ -415,9 +477,112 @@ function generateStudentHtml(evaluation) {
       margin: 0;
       padding-left: 18px;
     }
+    .slide-previews-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+    .slide-previews-card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+    .slide-previews-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .slide-preview-fig {
+      margin: 0;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+      break-inside: avoid;
+    }
+    .slide-preview-fig img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      background: #ffffff;
+      cursor: zoom-in;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .slide-preview-fig img:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    }
+    .slide-preview-fig figcaption {
+      margin-top: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .img-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 12px;
+    }
+    .img-lightbox-head {
+      width: min(960px, 94vw);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .img-lightbox-close {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .img-lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .img-lightbox-img {
+      max-width: 92vw;
+      max-height: 82vh;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      object-fit: contain;
+    }
+    .btn-slide-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-slide-jump:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
     @media print {
       body { background: #fff; padding: 0; }
-      .toolbar { display: none; }
+      .toolbar, .img-lightbox, .btn-slide-jump { display: none; }
       .item-card { break-inside: avoid; }
     }
   </style>
@@ -466,6 +631,22 @@ function generateStudentHtml(evaluation) {
       </ul>
     </section>` : ''}
 
+    ${Array.isArray(evaluation.slidePreviews) && evaluation.slidePreviews.length > 0 ? `
+    <section class="slide-previews-card">
+      <h2>Beküldött diák előnézete <span style="font-weight: 400; font-size: 13px; color: var(--muted);">(kattints egy diára a nagyításhoz)</span></h2>
+      <div class="slide-previews-grid">
+        ${evaluation.slidePreviews
+          .filter((sl) => typeof sl.dataUrl === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(sl.dataUrl))
+          .map(
+            (sl) => `<figure class="slide-preview-fig">
+              <img src="${sl.dataUrl}" data-slide-num="${sl.slideNumber}" alt="${sl.slideNumber}. dia előnézete" title="Kattints a nagyításhoz" />
+              <figcaption>${sl.slideNumber}. dia</figcaption>
+            </figure>`
+          )
+          .join('')}
+      </div>
+    </section>` : ''}
+
     <div class="toolbar">
       <h2 style="margin: 0; font-size: 18px;">Részletes kiértékelés</h2>
       <div class="filter-btns">
@@ -499,6 +680,55 @@ function generateStudentHtml(evaluation) {
         }
       });
     }
+
+    function openLightbox(src, caption) {
+      var overlay = document.createElement('div');
+      overlay.className = 'img-lightbox';
+      var head = document.createElement('div');
+      head.className = 'img-lightbox-head';
+      var title = document.createElement('span');
+      title.textContent = caption || 'Előnézet';
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'img-lightbox-close';
+      closeBtn.textContent = 'Bezárás (Esc)';
+      head.appendChild(title);
+      head.appendChild(closeBtn);
+      var bigImg = document.createElement('img');
+      bigImg.className = 'img-lightbox-img';
+      bigImg.src = src;
+      bigImg.alt = caption || 'Előnézet';
+      overlay.appendChild(head);
+      overlay.appendChild(bigImg);
+      function close() {
+        document.removeEventListener('keydown', onKey);
+        overlay.remove();
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') close();
+      }
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay || e.target === closeBtn) close();
+      });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(overlay);
+    }
+
+    document.querySelectorAll('.slide-preview-fig img, .check-preview-img').forEach(function(img) {
+      img.addEventListener('click', function() {
+        openLightbox(img.src, img.alt || 'Előnézet');
+      });
+    });
+
+    document.querySelectorAll('.btn-slide-jump').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var num = btn.getAttribute('data-slide-num');
+        var img = document.querySelector('.slide-preview-fig img[data-slide-num="' + num + '"]');
+        if (img) {
+          openLightbox(img.src, btn.getAttribute('data-slide-caption') || (num + '. dia'));
+        }
+      });
+    });
   </script>
 </body>
 </html>`;

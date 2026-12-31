@@ -1,0 +1,27 @@
+1. Készíts egy öt diából álló bemutatót!
+2. Az első dia Címdia lesz, a címe legyen: Gyakorlati feladat, alcím legyen: Készítette: [sajátneved].
+3. Mentsd el a most készült bemutatódat: Mentés gomb -> Tallózás gomb -> TANULÓ meghajtó -> OSZTÁLYOD mappa -> SAJÁT mappa.
+4. Készítsd el a második-harmadik-negyedik-ötödik diát, amely üres dia legyen!
+5. A második diára szúrd be a forgalom nevű képet (forgalom.jpg), a képet megtalálod a TANULÓ/#5. osztály - PowerPoint mappában!
+6. A képet nagyítsd meg annyira, hogy teljesen befedje a diát, ne legyen üres fehér csík a két szélén!
+7. Ha kész, akkor szúrj be egy szövegdobozt! Gépeld bele: Utcai forgalom a naplementében.
+8. A szövegdoboz betűtípusa legyen: Arial Black, a betűmérete: 20pt és a betűszíne: fehér!
+9. Állíts be a szövegnek fekete színű hátteret és 50% áttetszőséget!
+10. Igazítsd a szövegdobozt a dia bal felső sarkához!
+11. A harmadik diára ismét szúrj be egy képet (forgalom 2.jpg), de az internetről keress egyet! A kereső kifejezése legyen: forgalom!
+12. A beillesztett képet nagyítsd itt is annyira nagyra, hogy lefedje teljesen a fehér diádat!
+13. Az előző diáról másold át a feliratot, cseréld ki benne a szöveget erre: Utcakép egy forgalmas helyen!
+14. Helyezd a feliratot egy jól látható helyre! Ha kell, változtass a felírat betűszínén vagy háttérszínén is!
+15. A negyedik diára rajzold meg a mellékelt alakzatot (Audi.jpg), amely egy Audi jelet és egy feliratot ábrázol!
+16. A logó négy szabályos körből álljon, amelyeknek NINCS kitöltőszínük!
+17. A körvonaluk szürke színűek, vastagságuk 16pt legyen! A négy szabályos kör legyen eltolva egymáshoz képest a képen látható módon!
+18. Helyezzed el az Audi jel alá a mintán látható feliratot szövegdobozzal, a szöveg Arial Black betűtípusú, 96pt betűméretű, betűszíne piros legyen!
+19. Legyen középre igazított az Audi jel és a felirat is!
+20. Az ötödik diára szintén rajzolj alakzatokat, egy KRESZ-táblát kell elkészítened (Stop.jpg)!
+21. Rajzolj először egy nyolcszög alakzatot!
+22. A nyolcszög kitöltőszíne piros színű legyen! A körvonala fehér színű, vastagsága 16pt legyen!
+23. Helyezz el benne egy STOP szöveget szövegdobozzal!
+24. A szöveg betűtípusa Arial Narrow, betűmérete 120pt, betűszíne fehér legyen!
+25. Rajzold meg a KRESZ-tábla oszlopát egy álló téglalapból, amelynek színe sötétebb szürke legyen! 26. Körvonala ne legyen a téglalapnak!
+27. Állíts be a dia hátterének egy világosszürke színt, hogy jól látszódjon a tábla és az oszlopa!
+28. Minden elvégzett feladat után mentsél!

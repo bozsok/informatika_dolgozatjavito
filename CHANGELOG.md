@@ -1,5 +1,18 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.0] – 2026-12-31
+
+### 5. évfolyam teljes beépítése (Fájlkezelés `.zip` és PowerPoint `.pptx`)
+* **Mappa- és fájlkezelés témazáró (`5_01_mappa_fajlkezeles`, `.zip`, `32` atomi tétel / `32 p`, `rubricVersion: 2026.3`)**: új [zipFolderEngine.js](src/evaluator/zipFolderEngine.js) értékelőmotor Windows Intéző **CP852 (IBM852)** + UTF-8 ékezetes ZIP fájlnév-dekódolással, külső tanulói burkolómappa automatikus lehántásával, kettős kiterjesztés (`.txt.txt`) felismeréssel, dupla büntetés elleni `fallbackPaths` védelemmel és `requireAnyExisting` törlés-ellenőrzéssel. A `.zip` dolgozatok kibontási biztonsági korlátja `100 MB`-ra bővült a nagy Paint `.bmp` fájlokhoz.
+* **Beépített BMP → PNG tömörített előnézet és képnagyító**: a 24/32 bites Windows Paint `.bmp` rajzok (akár 15 MB-ig) külső csomag nélkül, Node.js `zlib` tömörítéssel ~10–40 KB-os PNG előnézetté alakulnak, kattintásra teljes nagyításban (lightbox) megnyithatók, és a `.txt` szövegekkel együtt a letöltött tanulói HTML-riportba is beágyazódnak.
+* **PowerPoint értékelőmotor és 3 atomi dolgozat (`rubricVersion: 2026.3`)**: új [pptxHelpers.js](src/evaluator/pptxHelpers.js) és [pptxEngine.js](src/evaluator/pptxEngine.js) motor `<a:t xml:space="preserve">` szövegfutás-támogatással, `<p:grpSp>` csoportosított alakzatok koordináta-transzformációjával, szigorú `findTextShapeOnSlide` szűréssel, 50%-os áttetszőség-, háttéreltávolítás-, rétegrend- és animációellenőrzéssel:
+  * `5_02_ppt_gyakorlat_1` – *Képeket kísérő szövegek* (`22` atomi tétel, **23 p**),
+  * `5_03_ppt_gyakorlat_2` – *Gyakorlati feladat (Audi logó + STOP KRESZ-tábla)* (`45` atomi tétel, **46 p**),
+  * `5_04_ppt_temazaro` – *A szabadság madarai* (`61` atomi tétel, **62 p**).
+* **PowerPoint diánkénti előnézet és tételenkénti ugrógomb**: új [pptxPreview.js](src/evaluator/pptxPreview.js) (sorbaállított Windows PowerPoint COM JPG-exporttal, a tanár nyitott prezentációinak megőrzésével); telepített PowerPoint hiányában tájékoztató csík jelenik meg. A *Részletek / Módosítás* ablakban és a letöltött tanulói HTML-riportban is megjelenik a kattintásra nagyítható diacsík, valamint minden diához tartozó kártyán a közvetlen **`X. dia`** lightbox gomb.
+* **Felületi és kézi javítási finomhangolások**: az **5. évfolyam** fül az első helyen és alapértelmezetten aktív induláskor; a KRÉTA alapértelmezett szűrő `5–8. évfolyam`-ra bővült (`5.a–5.c` névsorok betöltve); javítva a kézi pontmódosítás fel-le léptetése (élő objektumreferencia, helybeni frissítés és sorbaállított mentés tanulóváltásnál is), az 1-check-es kártyák belső szín- és pontszinkronja, valamint a `.check-item-score` egysoros megjelenítése.
+* **Tesztelés**: a [tests/regression.test.js](tests/regression.test.js) **17 tesztcsoportja** (16 etalon, 1294 ponthatáreset, CP852 ZIP, 2,24 MB Paint BMP→PNG, PowerPoint COM előnézet és HTML-beágyazás) sikeresen fut.
+
 ## [2.4.2] – 2026-12-31
 
 ### Osztályösszesítő és Jegyzettömb-szigorítás

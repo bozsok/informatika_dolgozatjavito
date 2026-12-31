@@ -23,12 +23,12 @@ Helyi, internetkapcsolat nélkül működő böngészős alkalmazás általános
 * **Dolgozat anyagai (Etalon) ablak**: minden dolgozathoz 4 fülön elérhető a másolható *Feladatkiírás*, az élőben generált *Megoldókulcs* (százalékos ponthatárokkal), a letölthető *Minta / Fájlok*, valamint a dolgozat-specifikus *Pontozási elvek* (`0 p` és levonási feltételekkel).
 * **Osztálynévsor alapú munkafolyamat**: évfolyamfülek és osztályválasztó (`6.a–8.c` vagy saját osztályok), névre kattintós fájltallózás, automatikus lezárás kiértékelés után és megerősítéshez kötött *Újraolvasás* felülbírálás.
 * **KRÉTA tanulóexport import**: a KRÉTA `tanulokexport.xlsx` fájljából (A és G oszlop, évfolyamszűrővel) egy kattintással létrehozhatók az osztálynévsorok.
-* **Automatikus munkamenet-mentés**: minden javítási állapot és kézi pontmódosítás elmentődik a `data/sessions/` mappába (`osztály + dolgozat` páronként).
+* **Automatikus munkamenet-mentés és tanévválasztó**: minden javítási állapot és kézi pontmódosítás atomikusan elmentődik a `data/sessions/` mappába, **tanév, osztály és dolgozat** szerint elkülönítve (`<tanév>__<osztályId>__<dolgozatId>.json`). A fejlécben lévő tanévválasztóval a korábbi és az aktuális tanévek külön kezelhetők és exportálhatók.
 * **Önálló HTML- és ZIP-riportok**:
   * **Tanulói riport (`.html`)**: hibaszűrővel, magyar nyelvű indoklással, internet nélkül megnyitható.
   * **Tanári összesítő (`.html`)**: osztálystatisztika, jegyeloszlás, ABC-sorrendű táblázat, feladatonkénti osztály-elemzés és egykattintásos *Nyomtatás / Mentés PDF-ként* gomb.
   * **ZIP export (`.zip`)**: az osztály összes tanulói riportja + tanári összesítő egy csomagban.
-* **Hordozható működés**: a `runtime\node.exe` fájlnak köszönhetően telepítés és rendszergazdai jog nélkül fut bármely 64 bites Windows gépen (akár pendrive-ról).
+* **Hordozható működés**: a `runtime\node.exe` fájlnak köszönhetően telepítés és rendszergazdai jog nélkül fut (ténylegesen kipróbált környezet: **Windows 10 Pro, 22H2, 19045.6466**, pendrive-os indítás).
 
 ## Indítás
 
@@ -42,3 +42,9 @@ A futáshoz szükséges fájlok és mappák:
 `inditas.bat`, `server.js`, `package.json`, `runtime\`, `node_modules\`, `src\`, `public\`, `data\`.
 
 A `Source\` mappa (amely a teljes iskolai KRÉTA exportot és a nyers forrásanyagokat tartalmazza) **nem szükséges** a futáshoz, és adatvédelmi okból érdemes kihagyni a pendrive-ról.
+
+## Adatmentés és visszaállítás (éles használati rend)
+
+* A program sérült vagy hibás szerkezetű JSON-fájl észlelésekor `.corrupt.<időbélyeg>.bak` másolatot készít — ez **a sérült fájl másolata** hibaelemzéshez, nem ép biztonsági mentés.
+* Éles használatban ezért minden javítási alkalom után (rendszeresen) készíts külön másolatot az utolsó ép `data\` mappáról (`data\classes.json` és `data\sessions\`) az iskola kijelölt, biztonságos tárolójára.
+* Sérülés esetén a szerver leállítása után az utolsó ép mentésből másold vissza az érintett fájlt a `data\` mappába, majd indítsd újra az alkalmazást.

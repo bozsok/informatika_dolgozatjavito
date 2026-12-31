@@ -14,6 +14,8 @@ const { getAllRubrics, getRubricById } = require('../src/rubrics');
 const { calculateGrade, buildThresholds, isPercentFormat, hasTwoDecimals, isDottedStyle, hasCustomUnit, isCurrencyFt } = require('../src/evaluator/helpers');
 const { evaluateTxtDocument } = require('../src/evaluator/txtEngine');
 const { evaluateWordDocument } = require('../src/evaluator/wordEngine');
+const { evaluatePptxDocument } = require('../src/evaluator/pptxEngine');
+const { evaluateZipFolderSubmission } = require('../src/evaluator/zipFolderEngine');
 const { parseDocx } = require('../src/evaluator/wordHelpers');
 const { evaluateWorkbook } = require('../src/evaluator/engine');
 const { generateSummaryHtml } = require('../src/evaluator/summaryExporter');
@@ -41,6 +43,9 @@ async function testGradeThresholdsConsistency() {
 
 async function testAllEtalons() {
   const etalons = [
+    ['5_02_ppt_gyakorlat_1', 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx', 'Képeket kísérő szövegek.pptx', 23],
+    ['5_03_ppt_gyakorlat_2', 'src/etalon/5_03_ppt_gyakorlat_2/Megoldás.pptx', 'Gyakorlati feladat.pptx', 46],
+    ['5_04_ppt_temazaro', 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx', 'A szabadság madarai.pptx', 62],
     ['6_01_jegyzettomb', 'src/etalon/6_01_jegyzettomb/Megoldás.txt', 'Szövegszerkesztés teszt.txt', 17],
     ['6_02_betu_bekezdes', 'src/etalon/6_02_betu_bekezdes/Megoldás.docx', 'Betű- és bekezdésformázások.docx', 64],
     ['6_03_csillagasz', 'src/etalon/6_03_csillagasz/Megoldás.docx', 'Csillagászszakkör.docx', 28],
@@ -62,6 +67,7 @@ async function testAllEtalons() {
     let ev;
     if (rubric.fileType === 'txt') ev = await evaluateTxtDocument(buf, fn, 'Teszt', rubric);
     else if (rubric.fileType === 'docx') ev = await evaluateWordDocument(buf, fn, 'Teszt', rubric);
+    else if (rubric.fileType === 'pptx') ev = await evaluatePptxDocument(buf, fn, 'Teszt', rubric, { skipPreview: true });
     else ev = await evaluateWorkbook(buf, fn, 'Teszt', rubric);
 
     assert.strictEqual(ev.maxScore, cards[id], `Maximum eltérés (${id}): motor=${ev.maxScore}, kártya=${cards[id]}`);
@@ -827,11 +833,226 @@ async function testExcelCacheBordersAndNumFmt() {
   console.log('PASS [X-03, X-04, X-05] Excel cache-jelzés, szegély- és számformátum-szigorítás rendben.');
 }
 
+async function testGrade5ZipAndPptx() {
+  // 1. 5/01 Mappa- és fájlkezelés (.zip) – tökéletes beküldés külső tanulói burkolómappával
+  const r501 = getRubricById('5_01_mappa_fajlkezeles');
+  const tinyBmp = Buffer.from(
+    '424d3a0000000000000036000000280000000100000001000000010018000000000004000000130b0000130b000000000000000000000000ff00',
+    'hex'
+  );
+  const buildGoodZip = async () => {
+    const z = new JSZip();
+    const root = 'Kovács Anna';
+    z.file(`${root}/Informatika/Operációs rendszer.txt`, 'Az operációs rendszer a számítógép alapvető szoftvere.');
+    z.file(`${root}/Informatika/Szoftver és hardver/Hardver/Hardver jelentése.txt`, 'A hardver a kézzel fogható részek összessége.');
+    z.file(`${root}/Informatika/Szoftver és hardver/Tálca/Tálca jelentése.txt`, 'A tálca a képernyő alján található sáv.');
+    z.file(`${root}/Informatika/Szoftver és hardver/Szoftver/Szoftver jelentése.txt`, 'A szoftver a programok összessége.');
+    z.file(`${root}/Informatika/Szoftver és hardver/Szoftver/Lakat.bmp`, tinyBmp);
+    z.file(`${root}/Informatika/Monitor.bmp`, tinyBmp);
+    z.file(`${root}/Informatika/Monitor/Monitor.bmp`, tinyBmp);
+    z.file(`${root}/Informatika/Számítógépház/Számítógépház.bmp`, tinyBmp);
+    z.file(`${root}/Informatika/Fájl és mappa/Fájl és mappa.txt`, 'A fájl adat, a mappa tároló.');
+    z.folder(`${root}/Billentyűzet`);
+    z.file(`${root}/Egér/Egérműveletek.txt`, '1. Kattintás 2. Dupla kattintás 3. Jobb kattintás 4. Húzás 5. Görgetés');
+    return z.generateAsync({ type: 'nodebuffer' });
+  };
+  const evGoodZip = await evaluateZipFolderSubmission(await buildGoodZip(), 'Kovacs_Anna.zip', 'Kovács Anna', r501);
+  assert.strictEqual(evGoodZip.maxScore, 32, '5/01 maximum 32 pont (32 atomi tétel)');
+  assert.strictEqual(evGoodZip.items.length, 32, '5/01 pontosan 32 atomi tétel');
+  assert.strictEqual(evGoodZip.score, 32, `5/01 tökéletes ZIP 32/32 kell legyen (kapott: ${evGoodZip.score})`);
+  const txtCheck = evGoodZip.items.find((i) => i.id === 3).checks[0];
+  assert(txtCheck.previewText && txtCheck.previewText.includes('operációs rendszer'), '5/01 .txt előnézet hiányzik');
+  const bmpCheck = evGoodZip.items.find((i) => i.id === 12).checks[0];
+  assert(bmpCheck.previewImageDataUrl && bmpCheck.previewImageDataUrl.startsWith('data:image/png;base64,'), '5/01 .bmp -> PNG előnézet hiányzik');
+  const htmlGoodZip = generateStudentHtml(evGoodZip);
+  assert(htmlGoodZip.includes('data:image/png;base64,'), 'Tanulói HTML-riportba be kell ágyazódnia a PNG rajznak');
+  assert(htmlGoodZip.includes('Az operációs rendszer a számítógép alapvető szoftvere.'), 'Tanulói HTML-riportba be kell ágyazódnia a .txt szövegnek');
+
+  // 1/b. Nagy (~2,24 MB-os, 1152x648-as 24 bites Windows Paint) BMP -> kicsi (< 50 KB) PNG előnézet
+  const makeBigBmp = (w, h) => {
+    const stride = Math.floor((24 * w + 31) / 32) * 4;
+    const buf = Buffer.alloc(54 + stride * h, 0xff);
+    buf[0] = 0x42; buf[1] = 0x4d;
+    buf.writeUInt32LE(buf.length, 2);
+    buf.writeUInt32LE(54, 10);
+    buf.writeUInt32LE(40, 14);
+    buf.writeInt32LE(w, 18);
+    buf.writeInt32LE(h, 22);
+    buf.writeUInt16LE(1, 26);
+    buf.writeUInt16LE(24, 28);
+    buf.writeUInt32LE(0, 30);
+    // Egy piros átlós vonal a vászon közepén
+    for (let i = 100; i < 400; i++) {
+      const off = 54 + i * stride + i * 3;
+      buf[off] = 0x00; buf[off + 1] = 0x00; buf[off + 2] = 0xff;
+    }
+    return buf;
+  };
+  const bigBmp = makeBigBmp(1152, 648);
+  assert(bigBmp.length > 2 * 1024 * 1024, 'A próba Paint BMP > 2 MB legyen');
+  const zBig = new JSZip();
+  zBig.file('Informatika/Monitor.bmp', bigBmp);
+  const evBigBmp = await evaluateZipFolderSubmission(await zBig.generateAsync({ type: 'nodebuffer' }), 'big.zip', 'Teszt', r501);
+  const bigPreview = evBigBmp.items.find((i) => i.id === 12).checks[0].previewImageDataUrl;
+  assert(bigPreview && bigPreview.startsWith('data:image/png;base64,'), '2,24 MB-os Paint BMP-ből PNG előnézet készül');
+  assert(bigPreview.length < 50 * 1024, `Tömörített PNG előnézet legyen < 50 KB (lett: ${bigPreview.length} bájt)`);
+
+  // 2. 5/01 Hibás ZIP: üres Operációs rendszer.txt, Monitor.bmp kivágva másolás helyett, Számítógépház.bmp másolva, Lakat.bmp nincs törölve Billentyűzetből
+  const zBad = new JSZip();
+  zBad.file('Informatika/Operációs rendszer.txt', '   ');
+  zBad.file('Informatika/Szoftver és hardver/Hardver/Hardver jelentése.txt', 'OK');
+  zBad.file('Informatika/Szoftver és hardver/Tálca/Tálca jelentése.txt', 'OK');
+  zBad.file('Informatika/Szoftver és hardver/Szoftver/Szoftver jelentése.txt', 'OK');
+  zBad.file('Informatika/Szoftver és hardver/Szoftver/Lakat.bmp', tinyBmp);
+  zBad.file('Informatika/Monitor/Monitor.bmp', tinyBmp); // kivágta másolás helyett -> #8 és #12 marad 1 p, csak #13 = 0 p!
+  zBad.file('Informatika/Számítógépház.bmp', tinyBmp);
+  zBad.file('Informatika/Számítógépház/Számítógépház.bmp', tinyBmp);
+  zBad.file('Informatika/Fájl és mappa/Fájl és mappa.txt', 'OK');
+  zBad.file('Billentyűzet/Lakat.bmp', tinyBmp);
+  zBad.file('Egér/Egérműveletek.txt', 'OK');
+  const evBadZip = await evaluateZipFolderSubmission(await zBad.generateAsync({ type: 'nodebuffer' }), 'hibas.zip', 'Teszt', r501);
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 2).score, 1, 'Operációs rendszer.txt létezik: 1/1 p');
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 3).score, 0, 'Üres Operációs rendszer.txt tartalma: 0/1 p');
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 8).score, 1, 'Monitor.bmp kivágva is létezik (nincs dupla büntetés): 1/1 p');
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 12).score, 1, 'Monitor.bmp rajz előnézete kivágva is pontozható: 1/1 p');
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 13).score, 0, 'Monitor.bmp másolás bukik, mert az eredeti eltűnt: 0/1 p');
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 15).score, 0, 'Számítógépház.bmp eredeti is maradt (másolta): 0/1 p');
+  assert.strictEqual(evBadZip.items.find((i) => i.id === 29).score, 0, 'Billentyűzet/Lakat.bmp nem lett törölve: 0/1 p');
+
+  // 2/a. Lakat.bmp egyáltalán nem létezik sehol -> #29 törlésre nem jár ajándék pont (0/1)
+  const zNoLakat = new JSZip();
+  zNoLakat.folder('Informatika/Szoftver és hardver/Szoftver');
+  zNoLakat.folder('Billentyűzet');
+  const evNoLakat = await evaluateZipFolderSubmission(await zNoLakat.generateAsync({ type: 'nodebuffer' }), 'nolakat.zip', 'Teszt', r501);
+  assert.strictEqual(evNoLakat.items.find((i) => i.id === 29).score, 0, 'Lakat.bmp nélkül nincs ajándék törlés-pont: 0/1 p');
+
+  // 2/b. 5/01 Windows Intéző CP852 (magyar OEM) ékezetes ZIP fájlnév-dekódolás és üres ZIP (0/31) próba
+  const encodeCp852 = (str) => {
+    const map = {
+      'ü': 0x81, 'é': 0x82, 'Ő': 0x8a, 'ő': 0x8b, 'É': 0x90, 'ö': 0x94, 'Ö': 0x99, 'Ü': 0x9a,
+      'á': 0xa0, 'í': 0xa1, 'ó': 0xa2, 'ú': 0xa3, 'Á': 0xb5, 'Í': 0xd6, 'Ó': 0xe0, 'Ú': 0xe9, 'Ű': 0xeb, 'ű': 0xfb,
+    };
+    return Buffer.from(Array.from(str).map((ch) => (ch.charCodeAt(0) < 0x80 ? ch.charCodeAt(0) : (map[ch] || 0x3f))));
+  };
+  const buildCp852Zip = (entries) => {
+    // Minimális szabványos STORE ZIP UTF-8 flag (0x800) nélkül, CP852 fájlnevekkel (mint a Windows Intéző)
+    const locals = [];
+    const centrals = [];
+    let offset = 0;
+    for (const { name, data } of entries) {
+      const nameBuf = encodeCp852(name);
+      const body = data || Buffer.alloc(0);
+      const loc = Buffer.alloc(30);
+      loc.writeUInt32LE(0x04034b50, 0);
+      loc.writeUInt16LE(20, 4);
+      loc.writeUInt16LE(0, 6); // nincs 0x800 UTF-8 bit -> OEM CP852
+      loc.writeUInt16LE(0, 8);
+      loc.writeUInt32LE(body.length, 18);
+      loc.writeUInt32LE(body.length, 22);
+      loc.writeUInt16LE(nameBuf.length, 26);
+      locals.push(loc, nameBuf, body);
+
+      const cen = Buffer.alloc(46);
+      cen.writeUInt32LE(0x02014b50, 0);
+      cen.writeUInt16LE(20, 4);
+      cen.writeUInt16LE(20, 6);
+      cen.writeUInt16LE(0, 8);
+      cen.writeUInt16LE(0, 10);
+      cen.writeUInt32LE(body.length, 20);
+      cen.writeUInt32LE(body.length, 24);
+      cen.writeUInt16LE(nameBuf.length, 28);
+      cen.writeUInt32LE(offset, 42);
+      centrals.push(cen, nameBuf);
+      offset += loc.length + nameBuf.length + body.length;
+    }
+    const cdSize = centrals.reduce((s, b) => s + b.length, 0);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(entries.length, 8);
+    eocd.writeUInt16LE(entries.length, 10);
+    eocd.writeUInt32LE(cdSize, 12);
+    eocd.writeUInt32LE(offset, 16);
+    return Buffer.concat([...locals, ...centrals, eocd]);
+  };
+  const cp852Buf = buildCp852Zip([
+    { name: 'Krisztián bácsi/Informatika/Operációs rendszer.txt', data: Buffer.from('OS fogalom', 'utf8') },
+    { name: 'Krisztián bácsi/Informatika/Szoftver és hardver/Hardver/Hardver jelentése.txt', data: Buffer.from('HW', 'utf8') },
+    { name: 'Krisztián bácsi/Informatika/Szoftver és hardver/Tálca/Tálca jelentése.txt', data: Buffer.from('Tálca', 'utf8') },
+    { name: 'Krisztián bácsi/Informatika/Szoftver és hardver/Szoftver/Szoftver jelentése.txt', data: Buffer.from('SW', 'utf8') },
+    { name: 'Krisztián bácsi/Informatika/Szoftver és hardver/Szoftver/Lakat.bmp', data: tinyBmp },
+    { name: 'Krisztián bácsi/Informatika/Monitor.bmp', data: tinyBmp },
+    { name: 'Krisztián bácsi/Informatika/Monitor/Monitor.bmp', data: tinyBmp },
+    { name: 'Krisztián bácsi/Informatika/Számítógépház/Számítógépház.bmp', data: tinyBmp },
+    { name: 'Krisztián bácsi/Informatika/Fájl és mappa/Fájl és mappa.txt', data: Buffer.from('FM', 'utf8') },
+    { name: 'Krisztián bácsi/Billentyűzet/' },
+    { name: 'Krisztián bácsi/Egér/Egérműveletek.txt', data: Buffer.from('5 db', 'utf8') },
+  ]);
+  const evCp852 = await evaluateZipFolderSubmission(cp852Buf, 'Krisztián bácsi.zip', 'Teszt', r501);
+  assert.strictEqual(evCp852.score, 32, `Windows CP852 ékezetes ZIP 32/32 kell legyen (kapott: ${evCp852.score})`);
+
+  const zEmpty = new JSZip();
+  zEmpty.file('masvalami.txt', 'x');
+  const evEmptyZip = await evaluateZipFolderSubmission(await zEmpty.generateAsync({ type: 'nodebuffer' }), 'ures.zip', 'Teszt', r501);
+  assert.strictEqual(evEmptyZip.score, 0, `Üres/idegen ZIP 0/32 kell legyen (kapott: ${evEmptyZip.score})`);
+
+  // 3. 5/02 PowerPoint negatív próba: Készítette: előtag eltávolítása
+  const r502 = getRubricById('5_02_ppt_gyakorlat_1');
+  const z502 = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx')));
+  const s1Xml = await z502.file('ppt/slides/slide1.xml').async('string');
+  z502.file('ppt/slides/slide1.xml', s1Xml.replace(/Készítette:/gi, ''));
+  const ev502NoPrefix = await evaluatePptxDocument(
+    await z502.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert(ev502NoPrefix.score < 23, `5/02 Készítette: hiánya pontlevonást kell okozzon (${ev502NoPrefix.score}/23)`);
+
+  // 4. 5/04 PowerPoint negatív próba: 4. dia animáció időtartam elrontása
+  const r504 = getRubricById('5_04_ppt_temazaro');
+  const z504 = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/5_04_ppt_temazaro/Megoldás.pptx')));
+  const s4Xml = await z504.file('ppt/slides/slide4.xml').async('string');
+  z504.file('ppt/slides/slide4.xml', s4Xml.replace(/dur="1000"/g, 'dur="250"'));
+  const ev504BadAnim = await evaluatePptxDocument(
+    await z504.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert(ev504BadAnim.score < 62, `5/04 hibás animáció-időtartam pontlevonást kell okozzon (${ev504BadAnim.score}/62)`);
+
+  // 5. Üres PPTX stabilitás minden PPTX rubrikán
+  const zEmptyPptx = new JSZip();
+  zEmptyPptx.file('ppt/presentation.xml', '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>');
+  const emptyPptxBuf = await zEmptyPptx.generateAsync({ type: 'nodebuffer' });
+  for (const r of getAllRubrics().filter((x) => x.fileType === 'pptx')) {
+    const ev = await evaluatePptxDocument(emptyPptxBuf, 'ures.pptx', 'Teszt', getRubricById(r.id), { skipPreview: true });
+    assert(Number.isFinite(ev.score) && Number.isFinite(ev.maxScore) && Number.isFinite(ev.percent), `PPTX NaN hiba: ${r.id}`);
+    assert.strictEqual(ev.maxScore, r.maxScore, `Üres PPTX maximum elcsúszott: ${r.id}`);
+  }
+
+  // 6. Valódi PowerPoint COM dia-előnézet és HTML-riportba beágyazás teszt (5/02 etalon)
+  const buf502 = fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/Megoldás.pptx'));
+  const ev502Prev = await evaluatePptxDocument(buf502, 'Képeket kísérő szövegek.pptx', 'Teszt', r502);
+  if (Array.isArray(ev502Prev.slidePreviews) && ev502Prev.slidePreviews.length > 0) {
+    assert.strictEqual(ev502Prev.slidePreviews.length, 3, '5/02 bemutatóhoz 3 dia-előnézet kell');
+    assert(ev502Prev.slidePreviews[0].dataUrl.startsWith('data:image/jpeg;base64,'), 'Dia-előnézet JPG data URL formátumú');
+    const html502 = generateStudentHtml(ev502Prev);
+    assert(html502.includes('Beküldött diák előnézete') && html502.includes('data:image/jpeg;base64,'), 'HTML-riportba be kell ágyazódnia a diák előnézetének');
+  } else {
+    assert(typeof ev502Prev.slidePreviewNotice === 'string' && ev502Prev.slidePreviewNotice.length > 0, 'Hiányzó PowerPoint esetén tájékoztató csík szükséges');
+  }
+  console.log('PASS [5. évfolyam] ZIP mappa-/fájlkezelés és PowerPoint motorok, előnézetek és negatív próbák rendben.');
+}
+
 (async () => {
   try {
     await testGradeThresholdsConsistency();
     await testAllEtalons();
     await testEmptyWordStability();
+    await testGrade5ZipAndPptx();
     await testExcelIfBoundaryAndLiterals();
     await testExcelFormulaStructureAndOrder();
     await testTxtStrictness();

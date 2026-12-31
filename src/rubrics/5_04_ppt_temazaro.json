@@ -1,0 +1,440 @@
+{
+  "id": "5_04_ppt_temazaro",
+  "rubricVersion": "2026.3",
+  "gradeLevel": 5,
+  "subject": "PowerPoint",
+  "fileType": "pptx",
+  "exportShortName": "5.o PowerPoint Témazáró",
+  "title": "5. osztály PowerPoint témazáró – A szabadság madarai",
+  "shortTitle": "Témazáró – PowerPoint (.pptx)",
+  "description": "4 diás fecskék bemutató: címformázás, háttéreltávolított képek, egységes háttér és 1 mp-es animációk sorrenddel.",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (A szabadság madarai.pptx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: A szabadság madarai.pptx", "expected": "A szabadság madarai", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Pontos diaszám (4 dia)",
+      "checks": [
+        { "type": "pptx_slide_count", "label": "Pontos diaszám (4 dia)", "expected": 4, "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "1. dia elrendezése: Címdia",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "1. dia elrendezése: Címdia", "slideIndex": 0, "acceptedLayouts": ["címdia", "title slide"], "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "2. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "2. dia elrendezése: Üres", "slideIndex": 1, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "3. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "3. dia elrendezése: Üres", "slideIndex": 2, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "4. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "4. dia elrendezése: Üres", "slideIndex": 3, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "1. dia címe: A szabadság madarai",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia cím pontos szövege", "slideIndex": 0, "phType": "ctrTitle", "parts": [{ "kind": "exactText", "value": "A szabadság madarai", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "1. dia cím betűtípusa: Bodoni MT Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia cím betűtípusa: Bodoni MT Black", "slideIndex": 0, "phType": "ctrTitle", "parts": [{ "kind": "font", "value": "Bodoni MT Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "1. dia cím betűmérete: 66 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia cím betűmérete: 66 pt", "slideIndex": 0, "phType": "ctrTitle", "parts": [{ "kind": "sizePt", "value": 66, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "1. dia cím háttérszíne: halványzöld",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia cím halványzöld kitöltése", "slideIndex": 0, "phType": "ctrTitle", "parts": [{ "kind": "fillColor", "value": "lightgreen", "colorName": "halványzöld", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "1. dia alcíme: Készítette: [saját név]",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia alcím: Készítette: + név", "slideIndex": 0, "phType": "subTitle", "parts": [{ "kind": "startsWithAndHasName", "prefix": "Készítette:", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "1. dia alcím betűmérete: 28 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia alcím betűmérete: 28 pt", "slideIndex": 0, "phType": "subTitle", "parts": [{ "kind": "sizePt", "value": 28, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "1. dia: fecskek.png beszúrása",
+      "checks": [
+        { "type": "pptx_image", "label": "1. dia: kép beszúrása", "slideIndex": 0, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "1. dia: eredeti fecskek.png használata",
+      "checks": [
+        { "type": "pptx_image", "label": "1. dia: eredeti fecskek.png", "slideIndex": 0, "imageIndex": 0, "parts": [{ "kind": "correctMedia", "sha1": ["f2e247a653b3"], "points": 1 }] }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "1. dia: fecskek.png a jobb oldalon",
+      "checks": [
+        { "type": "pptx_image", "label": "1. dia: kép elhelyezése jobb oldalon", "slideIndex": 0, "imageIndex": 0, "parts": [{ "kind": "side", "value": "right", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "1. dia: fecskek.png a dia teljes magasságában",
+      "checks": [
+        { "type": "pptx_image", "label": "1. dia: kép kitölti a dia magasságát", "slideIndex": 0, "imageIndex": 0, "parts": [{ "kind": "fillsHeight", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "1. dia: fecskek.png hátraküldve a cím mögé",
+      "checks": [
+        { "type": "pptx_image", "label": "1. dia: kép hátraküldése a szöveg mögé", "slideIndex": 0, "imageIndex": 0, "parts": [{ "kind": "behindText", "textContains": "szabadság", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "1. dia halvány háttérszín",
+      "checks": [
+        { "type": "pptx_slide_bg", "label": "1. dia halvány háttérszín", "slideIndex": 0, "colorCategory": "light", "points": 1 }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "2. dia címe: Füstifecske",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia cím pontos szövege", "slideIndex": 1, "exactText": "Füstifecske", "parts": [{ "kind": "exactText", "value": "Füstifecske", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "2. dia cím betűtípusa: Bodoni MT Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia cím betűtípusa: Bodoni MT Black", "slideIndex": 1, "exactText": "Füstifecske", "parts": [{ "kind": "font", "value": "Bodoni MT Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "2. dia cím betűmérete: 66 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia cím betűmérete: 66 pt", "slideIndex": 1, "exactText": "Füstifecske", "parts": [{ "kind": "sizePt", "value": 66, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "2. dia cím halványzöld hátterének eltávolítása",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia cím kitöltés nélkül", "slideIndex": 1, "exactText": "Füstifecske", "parts": [{ "kind": "noFill", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "2. dia leírás (füsti fecske szöveg)",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia pontos leíró szöveg", "slideIndex": 1, "containsText": "nyílt vidék madara", "parts": [{ "kind": "exactText", "value": "A füsti fecske a nyílt vidék madara, mely főleg ember alkotta szerkezetekre építi fészkét, és szinte mindenütt elterjedt, ahol emberek élnek.", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "2. dia: Füstifecske kép beszúrása",
+      "checks": [
+        { "type": "pptx_image", "label": "2. dia: kép beszúrása", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "2. dia: Füstifecske kép a bal oldalon",
+      "checks": [
+        { "type": "pptx_image", "label": "2. dia: kép elhelyezése bal oldalon", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "side", "value": "left", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "2. dia: Füstifecske kép háttéreltávolítása",
+      "checks": [
+        { "type": "pptx_image", "label": "2. dia: háttéreltávolítás", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "bgRemoved", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "2. dia háttere egyezik az 1. diával",
+      "checks": [
+        { "type": "pptx_slide_bg", "label": "2. dia egységes háttérszín", "slideIndex": 1, "matchSlideIndex": 0, "points": 1 }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "3. dia címe: Molnárfecske",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia cím pontos szövege", "slideIndex": 2, "exactText": "Molnárfecske", "parts": [{ "kind": "exactText", "value": "Molnárfecske", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "3. dia cím betűtípusa: Bodoni MT Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia cím betűtípusa: Bodoni MT Black", "slideIndex": 2, "exactText": "Molnárfecske", "parts": [{ "kind": "font", "value": "Bodoni MT Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "3. dia cím betűmérete: 66 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia cím betűmérete: 66 pt", "slideIndex": 2, "exactText": "Molnárfecske", "parts": [{ "kind": "sizePt", "value": 66, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "3. dia leírás (Molnárfecske szöveg)",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia pontos leíró szöveg", "slideIndex": 2, "containsText": "Mandzsúriáig", "parts": [{ "kind": "exactText", "value": "Nyáron szinte mindenütt előfordul Európában és Ázsiában egészen India északkeleti csücskéig és Mandzsúriáig. Télen Afrikában és Ázsia délkeleti területein tartózkodik.", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 32,
+      "title": "3. dia: Molnárfecske kép beszúrása",
+      "checks": [
+        { "type": "pptx_image", "label": "3. dia: kép beszúrása", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 33,
+      "title": "3. dia: Molnárfecske kép a jobb oldalon",
+      "checks": [
+        { "type": "pptx_image", "label": "3. dia: kép elhelyezése jobb oldalon", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "side", "value": "right", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 34,
+      "title": "3. dia: Molnárfecske kép háttéreltávolítása",
+      "checks": [
+        { "type": "pptx_image", "label": "3. dia: háttéreltávolítás", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "bgRemoved", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 35,
+      "title": "3. dia háttere egyezik az 1. diával",
+      "checks": [
+        { "type": "pptx_slide_bg", "label": "3. dia egységes háttérszín", "slideIndex": 2, "matchSlideIndex": 0, "points": 1 }
+      ]
+    },
+    {
+      "id": 36,
+      "title": "4. dia címe: Partifecske",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "4. dia cím pontos szövege", "slideIndex": 3, "exactText": "Partifecske", "parts": [{ "kind": "exactText", "value": "Partifecske", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 37,
+      "title": "4. dia cím betűtípusa: Bodoni MT Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "4. dia cím betűtípusa: Bodoni MT Black", "slideIndex": 3, "exactText": "Partifecske", "parts": [{ "kind": "font", "value": "Bodoni MT Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 38,
+      "title": "4. dia cím betűmérete: 66 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "4. dia cím betűmérete: 66 pt", "slideIndex": 3, "exactText": "Partifecske", "parts": [{ "kind": "sizePt", "value": 66, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 39,
+      "title": "4. dia leírás (Partifecske szöveg)",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "4. dia pontos leíró szöveg", "slideIndex": 3, "containsText": "folyók vonalát", "parts": [{ "kind": "exactText", "value": "Európában, Ázsia és Amerika északi részén fészkel, a hideg időszak elől délre vándorol. Elterjedési területe követi a folyók vonalát.", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 40,
+      "title": "4. dia: Partifecske kép beszúrása",
+      "checks": [
+        { "type": "pptx_image", "label": "4. dia: kép beszúrása", "slideIndex": 3, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 41,
+      "title": "4. dia: Partifecske kép a jobb oldalon",
+      "checks": [
+        { "type": "pptx_image", "label": "4. dia: kép elhelyezése jobb oldalon", "slideIndex": 3, "imageIndex": 0, "parts": [{ "kind": "side", "value": "right", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 42,
+      "title": "4. dia: Partifecske kép háttéreltávolítása",
+      "checks": [
+        { "type": "pptx_image", "label": "4. dia: háttéreltávolítás", "slideIndex": 3, "imageIndex": 0, "parts": [{ "kind": "bgRemoved", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 43,
+      "title": "4. dia háttere egyezik az 1. diával",
+      "checks": [
+        { "type": "pptx_slide_bg", "label": "4. dia egységes háttérszín", "slideIndex": 3, "matchSlideIndex": 0, "points": 1 }
+      ]
+    },
+    {
+      "id": 44,
+      "title": "2. dia animáció: kép Elhalványulás",
+      "checks": [
+        { "type": "pptx_animations", "label": "2. dia kép: Elhalványulás animáció", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "picFade", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 45,
+      "title": "2. dia animáció: kép 1 mp időtartam",
+      "checks": [
+        { "type": "pptx_animations", "label": "2. dia kép: 1 mp időtartam", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "picDur1s", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 46,
+      "title": "2. dia animáció: szövegek Beúszás",
+      "checks": [
+        { "type": "pptx_animations", "label": "2. dia szövegek: Beúszás animáció", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 47,
+      "title": "2. dia animáció: szövegek 1 mp időtartam",
+      "checks": [
+        { "type": "pptx_animations", "label": "2. dia szövegek: 1 mp időtartam", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 48,
+      "title": "2. dia animáció: szövegek irány (jobbról)",
+      "checks": [
+        { "type": "pptx_animations", "label": "2. dia szövegek: beúszás jobbról", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "textsDirection", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 49,
+      "title": "2. dia animáció: sorrend (kép → cím → leírás)",
+      "checks": [
+        { "type": "pptx_animations", "label": "2. dia animációs sorrend: kép → cím → leírás", "slideIndex": 1, "titleText": "Füstifecske", "expectedTextSide": "right", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 50,
+      "title": "3. dia animáció: kép Elhalványulás",
+      "checks": [
+        { "type": "pptx_animations", "label": "3. dia kép: Elhalványulás animáció", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "picFade", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 51,
+      "title": "3. dia animáció: kép 1 mp időtartam",
+      "checks": [
+        { "type": "pptx_animations", "label": "3. dia kép: 1 mp időtartam", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "picDur1s", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 52,
+      "title": "3. dia animáció: szövegek Beúszás",
+      "checks": [
+        { "type": "pptx_animations", "label": "3. dia szövegek: Beúszás animáció", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 53,
+      "title": "3. dia animáció: szövegek 1 mp időtartam",
+      "checks": [
+        { "type": "pptx_animations", "label": "3. dia szövegek: 1 mp időtartam", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 54,
+      "title": "3. dia animáció: szövegek irány (balról)",
+      "checks": [
+        { "type": "pptx_animations", "label": "3. dia szövegek: beúszás balról", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDirection", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 55,
+      "title": "3. dia animáció: sorrend (kép → cím → leírás)",
+      "checks": [
+        { "type": "pptx_animations", "label": "3. dia animációs sorrend: kép → cím → leírás", "slideIndex": 2, "titleText": "Molnárfecske", "expectedTextSide": "left", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 56,
+      "title": "4. dia animáció: kép Elhalványulás",
+      "checks": [
+        { "type": "pptx_animations", "label": "4. dia kép: Elhalványulás animáció", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "picFade", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 57,
+      "title": "4. dia animáció: kép 1 mp időtartam",
+      "checks": [
+        { "type": "pptx_animations", "label": "4. dia kép: 1 mp időtartam", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "picDur1s", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 58,
+      "title": "4. dia animáció: szövegek Beúszás",
+      "checks": [
+        { "type": "pptx_animations", "label": "4. dia szövegek: Beúszás animáció", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "textsFlyIn", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 59,
+      "title": "4. dia animáció: szövegek 1 mp időtartam",
+      "checks": [
+        { "type": "pptx_animations", "label": "4. dia szövegek: 1 mp időtartam", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDur1s", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 60,
+      "title": "4. dia animáció: szövegek irány (balról)",
+      "checks": [
+        { "type": "pptx_animations", "label": "4. dia szövegek: beúszás balról", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "textsDirection", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 61,
+      "title": "4. dia animáció: sorrend (kép → cím → leírás)",
+      "checks": [
+        { "type": "pptx_animations", "label": "4. dia animációs sorrend: kép → cím → leírás", "slideIndex": 3, "titleText": "Partifecske", "expectedTextSide": "left", "parts": [{ "kind": "orderPicTitleSub", "points": 1 }] }
+      ]
+    }
+  ]
+}

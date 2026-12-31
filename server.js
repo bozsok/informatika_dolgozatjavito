@@ -7,6 +7,8 @@ const { getAllRubrics, getRubricById, getRubricEtalon, getRubricAssetPath } = re
 const { evaluateWorkbook } = require('./src/evaluator/engine');
 const { evaluateWordDocument } = require('./src/evaluator/wordEngine');
 const { evaluateTxtDocument } = require('./src/evaluator/txtEngine');
+const { evaluatePptxDocument } = require('./src/evaluator/pptxEngine');
+const { evaluateZipFolderSubmission } = require('./src/evaluator/zipFolderEngine');
 const { calculateGrade, buildThresholds } = require('./src/evaluator/helpers');
 const { generateStudentHtml } = require('./src/evaluator/reportGenerator');
 
@@ -17,6 +19,12 @@ async function evaluateByRubric(buffer, filename, studentName, rubric, options =
   }
   if (ft === 'docx') {
     return evaluateWordDocument(buffer, filename, studentName, rubric);
+  }
+  if (ft === 'pptx') {
+    return evaluatePptxDocument(buffer, filename, studentName, rubric);
+  }
+  if (ft === 'zip') {
+    return evaluateZipFolderSubmission(buffer, filename, studentName, rubric);
   }
   return evaluateWorkbook(buffer, filename, studentName, rubric, options);
 }
@@ -50,6 +58,7 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_TOTAL_UPLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 500;
 const MAX_ZIP_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+const MAX_ZIP_SUBMISSION_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -134,10 +143,10 @@ async function validateUploadedFile(buffer, originalName, expectedType) {
     return;
   }
 
-  // .docx vagy .xlsx: valódi ZIP-archívum, méret- és bejegyzéskorláttal + belső XML ellenőrzéssel
+  // .docx, .xlsx, .pptx vagy .zip: valódi ZIP-archívum, méret- és bejegyzéskorláttal + belső XML ellenőrzéssel
   if (!hasZipSignature(buffer)) {
-    const label = exp === 'docx' ? 'Word (.docx)' : 'Excel (.xlsx)';
-    throw makeUploadError(`A feltöltött fájl nem érvényes ${label} dokumentum.`, 400);
+    const labels = { docx: 'Word (.docx)', xlsx: 'Excel (.xlsx)', pptx: 'PowerPoint (.pptx)', zip: 'ZIP (.zip)' };
+    throw makeUploadError(`A feltöltött fájl nem érvényes ${labels[exp] || `.${exp}`} állomány.`, 400);
   }
 
   let zip;
@@ -154,13 +163,14 @@ async function validateUploadedFile(buffer, originalName, expectedType) {
 
   let totalDeclared = 0;
   let totalActualUncompressed = 0;
-  const maxMb = Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024));
+  const maxUncompressedBytes = exp === 'zip' ? MAX_ZIP_SUBMISSION_UNCOMPRESSED_BYTES : MAX_ZIP_UNCOMPRESSED_BYTES;
+  const maxMb = Math.round(maxUncompressedBytes / (1024 * 1024));
   for (const name of names) {
     const entry = zip.files[name];
     if (entry.dir) continue;
     const declared = entry._data && Number.isFinite(entry._data.uncompressedSize) ? entry._data.uncompressedSize : 0;
     totalDeclared += declared;
-    if (totalDeclared > MAX_ZIP_UNCOMPRESSED_BYTES) {
+    if (totalDeclared > maxUncompressedBytes) {
       throw makeUploadError(
         `A feltöltött .${exp} fájl kibontott mérete meghaladja a biztonsági korlátot (${maxMb} MB).`,
         413
@@ -172,7 +182,7 @@ async function validateUploadedFile(buffer, originalName, expectedType) {
       let exceeded = false;
       stream.on('data', (chunk) => {
         totalActualUncompressed += chunk.length;
-        if (!exceeded && totalActualUncompressed > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        if (!exceeded && totalActualUncompressed > maxUncompressedBytes) {
           exceeded = true;
           stream.destroy();
           reject(makeUploadError(
@@ -190,17 +200,21 @@ async function validateUploadedFile(buffer, originalName, expectedType) {
 
   const hasWordXml = Boolean(zip.file('word/document.xml'));
   const hasExcelXml = Boolean(zip.file('xl/workbook.xml'));
+  const hasPptxXml = Boolean(zip.file('ppt/presentation.xml'));
   if (exp === 'docx' && !hasWordXml) {
-    if (hasExcelXml) {
-      throw makeUploadError('Excel (.xlsx) munkafüzet érkezett Word (.docx) dokumentum helyett.', 400);
-    }
+    if (hasExcelXml) throw makeUploadError('Excel (.xlsx) munkafüzet érkezett Word (.docx) dokumentum helyett.', 400);
+    if (hasPptxXml) throw makeUploadError('PowerPoint (.pptx) bemutató érkezett Word (.docx) dokumentum helyett.', 400);
     throw makeUploadError('A feltöltött fájl nem érvényes Word (.docx) dokumentum (hiányzik a word/document.xml).', 400);
   }
   if (exp === 'xlsx' && !hasExcelXml) {
-    if (hasWordXml) {
-      throw makeUploadError('Word (.docx) dokumentum érkezett Excel (.xlsx) munkafüzet helyett.', 400);
-    }
+    if (hasWordXml) throw makeUploadError('Word (.docx) dokumentum érkezett Excel (.xlsx) munkafüzet helyett.', 400);
+    if (hasPptxXml) throw makeUploadError('PowerPoint (.pptx) bemutató érkezett Excel (.xlsx) munkafüzet helyett.', 400);
     throw makeUploadError('A feltöltött fájl nem érvényes Excel (.xlsx) munkafüzet (hiányzik az xl/workbook.xml).', 400);
+  }
+  if (exp === 'pptx' && !hasPptxXml) {
+    if (hasWordXml) throw makeUploadError('Word (.docx) dokumentum érkezett PowerPoint (.pptx) bemutató helyett.', 400);
+    if (hasExcelXml) throw makeUploadError('Excel (.xlsx) munkafüzet érkezett PowerPoint (.pptx) bemutató helyett.', 400);
+    throw makeUploadError('A feltöltött fájl nem érvényes PowerPoint (.pptx) bemutató (hiányzik a ppt/presentation.xml).', 400);
   }
 }
 
@@ -301,7 +315,7 @@ app.post('/api/classes/import-kreta', enforceTotalUploadLimit, upload.single('fi
       return res.status(400).json({ error: 'Nem érkezett tanulokexport.xlsx fájl.' });
     }
     await validateUploadedFile(req.file.buffer, decodeOriginalName(req.file.originalname), 'xlsx');
-    const gradeFilter = req.body.gradeFilter ?? '6-8';
+    const gradeFilter = req.body.gradeFilter ?? '5-8';
     const replaceExisting = req.body.replaceExisting !== 'false';
     const imported = await classStore.parseKretaExportBuffer(req.file.buffer, gradeFilter);
     if (imported.length === 0) {
@@ -312,6 +326,7 @@ app.post('/api/classes/import-kreta', enforceTotalUploadLimit, upload.single('fi
     const filterNorm = String(gradeFilter || '').trim().toLowerCase();
     const matchesFilter = (className) => {
       if (!filterNorm || filterNorm === 'all') return true;
+      if (filterNorm === '5-8') return /^[5678]\./i.test(className);
       if (filterNorm === '6-8') return /^[678]\./i.test(className);
       return String(className || '').trim().toLowerCase().startsWith(filterNorm);
     };

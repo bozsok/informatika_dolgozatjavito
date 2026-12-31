@@ -1,0 +1,328 @@
+{
+  "id": "5_03_ppt_gyakorlat_2",
+  "rubricVersion": "2026.3",
+  "gradeLevel": 5,
+  "subject": "PowerPoint",
+  "fileType": "pptx",
+  "exportShortName": "5.o PowerPoint Gyakorlati 02",
+  "title": "5. osztály PowerPoint 2. gyakorlati feladat – Gyakorlati feladat",
+  "shortTitle": "03 – PowerPoint 2. (.pptx)",
+  "description": "5 diás bemutató: képek, szövegdobozok, Audi logó és STOP KRESZ-tábla rajzolása alakzatokkal.",
+  "items": [
+    {
+      "id": 1,
+      "title": "Fájlnév (Gyakorlati feladat.pptx)",
+      "checks": [
+        { "type": "filename_exact", "label": "Fájlnév: Gyakorlati feladat.pptx", "expected": "Gyakorlati feladat", "points": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Pontos diaszám (5 dia)",
+      "checks": [
+        { "type": "pptx_slide_count", "label": "Pontos diaszám (5 dia)", "expected": 5, "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "1. dia elrendezése: Címdia",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "1. dia elrendezése: Címdia", "slideIndex": 0, "acceptedLayouts": ["címdia", "title slide"], "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "2. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "2. dia elrendezése: Üres", "slideIndex": 1, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "3. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "3. dia elrendezése: Üres", "slideIndex": 2, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "4. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "4. dia elrendezése: Üres", "slideIndex": 3, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "5. dia elrendezése: Üres",
+      "checks": [
+        { "type": "pptx_slide_layout", "label": "5. dia elrendezése: Üres", "slideIndex": 4, "acceptedLayouts": ["üres", "blank"], "points": 1 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "1. dia címe: Gyakorlati feladat",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia címe: Gyakorlati feladat", "slideIndex": 0, "phType": "ctrTitle", "parts": [{ "kind": "exactText", "value": "Gyakorlati feladat", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "1. dia alcíme: Készítette: [saját név]",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "1. dia alcíme: Készítette: [saját név]", "slideIndex": 0, "phType": "subTitle", "parts": [{ "kind": "startsWithAndHasName", "prefix": "Készítette:", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "2. dia: kép beszúrása",
+      "checks": [
+        { "type": "pptx_image", "label": "2. dia: kép beszúrása", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "2. dia: eredeti forgalom.jpg kép használata",
+      "checks": [
+        { "type": "pptx_image", "label": "2. dia: eredeti forgalom.jpg kép", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "correctMedia", "sha1": ["27b14083984a"], "points": 1 }] }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "2. dia: kép teljes diát lefedő méretezése",
+      "checks": [
+        { "type": "pptx_image", "label": "2. dia: kép teljes dia lefedése", "slideIndex": 1, "imageIndex": 0, "parts": [{ "kind": "coversSlide", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "2. dia felirat szövege: Utcai forgalom a naplementében",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat pontos szövege", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "exactText", "value": "Utcai forgalom a naplementében", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "2. dia felirat betűtípusa: Arial Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat betűtípusa: Arial Black", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "font", "value": "Arial Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "2. dia felirat betűmérete: 20 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat betűmérete: 20 pt", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "sizePt", "value": 20, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "2. dia felirat betűszíne: fehér",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat betűszíne: fehér", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "textColor", "value": "white", "colorName": "fehér", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "2. dia felirat háttérszíne: fekete",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat háttérszíne: fekete", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "fillColor", "value": "black", "colorName": "fekete", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "2. dia felirat hátterének 50%-os áttetszősége",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat háttere 50%-ban áttetsző", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "fillAlpha50", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "2. dia felirat elhelyezése: bal felső sarok",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "2. dia felirat pozíciója: bal felső sarok", "slideIndex": 1, "containsText": "Utcai forgalom", "parts": [{ "kind": "position", "value": "topLeft", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "3. dia: kép beszúrása",
+      "checks": [
+        { "type": "pptx_image", "label": "3. dia: kép beszúrása", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "exists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "3. dia: kép teljes diát lefedő méretezése",
+      "checks": [
+        { "type": "pptx_image", "label": "3. dia: kép teljes dia lefedése", "slideIndex": 2, "imageIndex": 0, "parts": [{ "kind": "coversSlide", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "3. dia felirat szövege: Utcakép egy forgalmas helyen",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia felirat pontos szövege", "slideIndex": 2, "containsText": "Utcakép", "parts": [{ "kind": "exactText", "value": "Utcakép egy forgalmas helyen", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "3. dia felirat betűtípusa: Arial Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia felirat betűtípusa: Arial Black", "slideIndex": 2, "containsText": "Utcakép", "parts": [{ "kind": "font", "value": "Arial Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "3. dia felirat betűmérete: 20 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "3. dia felirat betűmérete: 20 pt", "slideIndex": 2, "containsText": "Utcakép", "parts": [{ "kind": "sizePt", "value": 20, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "4. dia Audi logó: 4 szabályos kör",
+      "checks": [
+        { "type": "pptx_audi_logo", "label": "4 szabályos kör alakzat", "slideIndex": 3, "parts": [{ "kind": "fourCircles", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "4. dia Audi logó: körök kitöltés nélkül",
+      "checks": [
+        { "type": "pptx_audi_logo", "label": "Körök kitöltése: nincs kitöltés", "slideIndex": 3, "parts": [{ "kind": "noFill", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "4. dia Audi logó: szürke körvonal",
+      "checks": [
+        { "type": "pptx_audi_logo", "label": "Körök szürke körvonala", "slideIndex": 3, "parts": [{ "kind": "grayOutline", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "4. dia Audi logó: 16 pt körvonalvastagság",
+      "checks": [
+        { "type": "pptx_audi_logo", "label": "Körök 16 pt körvonalvastagsága", "slideIndex": 3, "parts": [{ "kind": "outlineWidth16", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "4. dia Audi logó: körök eltolása és átfedése",
+      "checks": [
+        { "type": "pptx_audi_logo", "label": "Körök egymásba kapcsolódó eltolása", "slideIndex": 3, "parts": [{ "kind": "offsetOverlap", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "4. dia Audi logó: vízszintesen középre igazítva",
+      "checks": [
+        { "type": "pptx_audi_logo", "label": "Logó középre igazítása", "slideIndex": 3, "parts": [{ "kind": "centered", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "4. dia Audi felirat szövege: Audi",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "Audi felirat pontos szövege", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "exactText", "value": "Audi", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 32,
+      "title": "4. dia Audi felirat betűtípusa: Arial Black",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "Audi felirat betűtípusa: Arial Black", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "font", "value": "Arial Black", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 33,
+      "title": "4. dia Audi felirat betűmérete: 96 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "Audi felirat betűmérete: 96 pt", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "sizePt", "value": 96, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 34,
+      "title": "4. dia Audi felirat betűszíne: piros",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "Audi felirat betűszíne: piros", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "textColor", "value": "red", "colorName": "piros", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 35,
+      "title": "4. dia Audi felirat elhelyezése: középen",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "Audi felirat vízszintesen középen", "slideIndex": 3, "exactText": "Audi", "parts": [{ "kind": "position", "value": "centerX", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 36,
+      "title": "5. dia STOP tábla: nyolcszög alakzat",
+      "checks": [
+        { "type": "pptx_stop_sign", "label": "Nyolcszög alakzat létezése", "slideIndex": 4, "parts": [{ "kind": "octagonExists", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 37,
+      "title": "5. dia STOP tábla: nyolcszög piros kitöltése",
+      "checks": [
+        { "type": "pptx_stop_sign", "label": "Nyolcszög piros kitöltése", "slideIndex": 4, "parts": [{ "kind": "octagonRedFill", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 38,
+      "title": "5. dia STOP tábla: nyolcszög fehér 16 pt körvonala",
+      "checks": [
+        { "type": "pptx_stop_sign", "label": "Nyolcszög fehér 16 pt körvonala", "slideIndex": 4, "parts": [{ "kind": "octagonWhiteOutline16", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 39,
+      "title": "5. dia STOP tábla: sötétszürke oszlop",
+      "checks": [
+        { "type": "pptx_stop_sign", "label": "Sötétszürke tartóoszlop", "slideIndex": 4, "parts": [{ "kind": "postExistsGray", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 40,
+      "title": "5. dia STOP tábla: oszlop körvonal nélkül",
+      "checks": [
+        { "type": "pptx_stop_sign", "label": "Oszlop körvonal nélkül", "slideIndex": 4, "parts": [{ "kind": "postNoOutline", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 41,
+      "title": "5. dia STOP felirat szövege: STOP",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "STOP felirat pontos szövege", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "exactText", "value": "STOP", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 42,
+      "title": "5. dia STOP felirat betűtípusa: Arial Narrow",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "STOP felirat betűtípusa: Arial Narrow", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "font", "value": "Arial Narrow", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 43,
+      "title": "5. dia STOP felirat betűmérete: 120 pt",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "STOP felirat betűmérete: 120 pt", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "sizePt", "value": 120, "tolerancePt": 0, "points": 1 }] }
+      ]
+    },
+    {
+      "id": 44,
+      "title": "5. dia STOP felirat betűszíne: fehér",
+      "checks": [
+        { "type": "pptx_text_shape", "label": "STOP felirat betűszíne: fehér", "slideIndex": 4, "exactText": "STOP", "parts": [{ "kind": "textColor", "value": "white", "colorName": "fehér", "points": 1 }] }
+      ]
+    },
+    {
+      "id": 45,
+      "title": "5. dia háttérszíne: világosszürke",
+      "checks": [
+        { "type": "pptx_slide_bg", "label": "5. dia világosszürke háttérszín", "slideIndex": 4, "colorCategory": "lightgray", "points": 1 }
+      ]
+    }
+  ]
+}

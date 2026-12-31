@@ -752,6 +752,11 @@ body:has(.modal-backdrop:not(.hidden)) {
   margin-top: 2px;
 }
 
+.check-item-score {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* Osztályok kezelése ablak */
 .manage-box {
   border: 1px solid var(--border);
@@ -944,8 +949,182 @@ body:has(.modal-backdrop:not(.hidden)) {
 /* Évfolyam-választó fülek */
 .grade-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .grade-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Előnézeti dobozok (pl. 5/01 .txt és .bmp fájlokhoz) */
+.check-preview-text {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #1e293b;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.check-preview-img {
+  display: block;
+  margin-top: 6px;
+  max-width: 240px;
+  max-height: 180px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  object-fit: contain;
+  cursor: zoom-in;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.check-preview-img:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+  transform: scale(1.02);
+}
+
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.82);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  gap: 12px;
+}
+
+.img-lightbox-head {
+  width: min(920px, 94vw);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f8fafc;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.img-lightbox-close {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.img-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.img-lightbox-img {
+  max-width: 92vw;
+  max-height: 82vh;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  object-fit: contain;
+}
+
+/* PowerPoint diánkénti előnézet a Részletek ablakban */
+.slide-preview-notice {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e40af;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.slide-previews-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.slide-previews-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.slide-previews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.slide-preview-card {
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  text-align: center;
+}
+
+.slide-preview-card figcaption {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.slide-preview-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #f1f5f9;
+  border-radius: 4px;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.slide-preview-img:hover {
+  transform: scale(1.03);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+}
+
+.btn-slide-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  margin-right: 6px;
+  border-radius: 6px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-slide-jump:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
 }
 
 .grade-tab {

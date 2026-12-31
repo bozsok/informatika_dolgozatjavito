@@ -1,0 +1,32 @@
+1. Készíts egy négy diából álló bemutatót!
+2. Az első dia Címdia lesz, címe legyen: A szabadság madarai, alcím legyen: Készítette: [sajátneved]!
+3. A cím betűtípusa legyen Bodoni MT Black, betűmérete 66pt!
+4. Állíts be a címnek halványzöld hátteret!
+5. Az alcím betűtípusa legyen tetszőleges, betűmérete 28pt.
+6. Igazítsd a feliratokat a mintának megfelelően!
+7. Szúrd be a fecskék nevű képet (fecskek.png) a TANULÓ/#5. osztály - Powerpoint mappából és igazítsd a dia jobb oldalára!
+8. Nagyítsd a képet a dia magasságáig, majd küldd hátra, hogy a cím végig látszódjon!
+9. A dia hátterének állíts be egy szép halvány színt!
+10. Készíts egy új üres diát! A diára másold át a címdia címét és alcímét!
+11. A cím szövege legyen Füstifecske, majd vedd le róla a halvány zöld színt!
+12. Az alcím legyen "A füsti fecske a nyílt vidék madara, mely főleg ember alkotta szerkezetekre építi fészkét, és szinte mindenütt elterjedt, ahol emberek élnek."
+13. Igazítsd a szövegeket a mintának megfelelően!
+14. Szúrd be a füstifecske nevű képet (fustifecske.jpg) a TANULÓ/#5. osztály - Powerpoint mappából és igazítsd a dia bal oldalára!
+15. A képről távolítsd el a hátteret!
+16. Állítsd be a dia hátterének ugyanazt a halvány színt, mint az első dia esetében!
+17. Készíts egy új üres diát! A diára másold át az előző dia címét és alcímét!
+18. A cím szövege legyen Molnárfecske!
+19. Az alcím legyen "Nyáron szinte mindenütt előfordul Európában és Ázsiában egészen India északkeleti csücskéig és Mandzsúriáig. Télen Afrikában és Ázsia délkeleti területein tartózkodik."
+20. Igazítsd a szövegeket a mintának megfelelően!
+21. Szúrd be a molnárfecske nevű képet (molnarfecske.jpg) a TANULÓ/#5. osztály - Powerpoint mappából és igazítsd a dia jobb oldalára!
+22. A képről távolítsd el a hátteret! Állítsd be a dia hátterének ugyanazt a halvány színt, mint az első dia esetében!
+23. Készíts egy új üres diát! A diára másold át az előző dia címét és alcímét!
+24. A cím szövege legyen Partifecske!
+25. Az alcím legyen "Európában, Ázsia és Amerika északi részén fészkel, a hideg időszak elől délre vándorol. Elterjedési területe követi a folyók vonalát."
+26. Igazítsd a szövegeket a mintának megfelelően!
+27. Szúrd be a partifecske nevű képet (partifecske.jpg) a TANULÓ/#5. osztály - Powerpoint mappából és igazítsd a dia jobb oldalára!
+A képről távolítsd el a hátteret! Állítsd be a dia hátterének ugyanazt a halvány színt, mint az első dia esetében!
+28. Készíts animációkat a 2-3-4. diákon lévő elemekre!
+29. A képek legyenek Elhalványulás animációjúak, időtartamuk 1 mp legyen!
+30. A feliratok animációja legyen Beúszás, időtartamuk szintén 1 mp, a beúszás iránya pedig a dián lévő felirat helyzetével (bal, jobb) egyező legyen!
+31. A sorrend: először a kép jelenik meg, majd a cím és a leírás (alcím) a madárról! 

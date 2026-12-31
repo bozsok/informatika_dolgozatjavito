@@ -1,5 +1,5 @@
 const state = {
-  selectedGradeLevel: 6,
+  selectedGradeLevel: 5,
   selectedSchoolYear: '',
   schoolYears: [],
   rubrics: [],
@@ -387,7 +387,7 @@ function renderRoster() {
       tr.innerHTML = `
         <td class="col-idx">${idx + 1}.</td>
         <td>
-          <button type="button" class="student-name-btn" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Kattints a tanuló .xlsx fájljának betallózásához">
+          <button type="button" class="student-name-btn" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Kattints a tanuló dolgozatfájljának betallózásához">
             ${escapeHtml(stu.name)}
           </button>
         </td>
@@ -417,7 +417,7 @@ function renderRoster() {
           <div class="row-actions">
             <button type="button" class="btn btn-secondary btn-sm btn-detail" data-stu-id="${escapeHtml(stu.id)}">Részletek / Módosítás</button>
             <button type="button" class="btn btn-primary btn-sm btn-html" data-stu-id="${escapeHtml(stu.id)}">HTML</button>
-            <button type="button" class="btn btn-warning btn-sm btn-reupload" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Felülbírálás: új .xlsx fájl beolvasása">Újraolvasás</button>
+            <button type="button" class="btn btn-warning btn-sm btn-reupload" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Felülbírálás: új dolgozatfájl beolvasása">Újraolvasás</button>
             <button type="button" class="btn btn-danger-ghost btn-sm btn-delete-eval" data-stu-id="${escapeHtml(stu.id)}" data-stu-name="${escapeHtml(stu.name)}" title="Értékelés törlése">✕</button>
           </div>
         </td>
@@ -439,7 +439,7 @@ function renderRoster() {
       const name = btn.dataset.stuName;
       const ok = await showConfirmModal({
         title: 'Értékelés felülbírálása',
-        message: `Biztosan felülbírálod ${name} eddigi értékelését és új .xlsx fájlt olvasol be hozzá?`,
+        message: `Biztosan felülbírálod ${name} eddigi értékelését és új fájlt olvasol be hozzá?`,
         confirmText: 'Igen, új fájl beolvasása',
         tone: 'warning',
       });
@@ -676,6 +676,7 @@ function renderModalSaveBar() {
 function openDetailModal(studentId) {
   state.activeStudentId = studentId;
   state.modalFilter = 'all';
+  modalSaveQueued = false;
   const rec = state.sessionRecords[studentId];
   state.lastSavedSnapshot = rec ? JSON.parse(JSON.stringify(rec)) : null;
   state.modalSaveState = 'idle';
@@ -689,7 +690,15 @@ function openDetailModal(studentId) {
   els.modal.classList.remove('hidden');
 }
 
+let modalSaveInFlight = false;
+let modalSaveQueued = false;
+
 async function persistActiveStudentEvaluation() {
+  if (modalSaveInFlight) {
+    modalSaveQueued = true;
+    return;
+  }
+
   const cls = getSelectedClass();
   const rub = getSelectedRubric();
   const stuId = state.activeStudentId;
@@ -702,6 +711,8 @@ async function persistActiveStudentEvaluation() {
   const targetSchoolYear = state.selectedSchoolYear;
   const expectedRevision = Number.isInteger(rec.revision) ? rec.revision : 0;
 
+  modalSaveInFlight = true;
+  modalSaveQueued = false;
   state.modalSaveState = 'saving';
   state.modalSaveMessage = '';
   state.modalConflictData = null;
@@ -739,22 +750,32 @@ async function persistActiveStudentEvaluation() {
       return;
     }
     if (data.evaluation && state.sessionRecords[stuId]) {
-      state.sessionRecords[stuId].evaluation = data.evaluation;
       if (Number.isInteger(data.revision)) {
         state.sessionRecords[stuId].revision = data.revision;
       }
-      state.lastSavedSnapshot = JSON.parse(JSON.stringify(state.sessionRecords[stuId]));
-      renderRoster();
+      if (!modalSaveQueued) {
+        state.sessionRecords[stuId].evaluation = data.evaluation;
+        state.lastSavedSnapshot = JSON.parse(JSON.stringify(state.sessionRecords[stuId]));
+        renderRoster();
+      }
     }
-    state.modalSaveState = 'saved';
-    state.modalSaveMessage = '';
-    renderModalSaveBar();
+    if (!modalSaveQueued) {
+      state.modalSaveState = 'saved';
+      state.modalSaveMessage = '';
+      renderModalSaveBar();
+    }
   } catch (err) {
     if (!isStillSameContext()) return;
     state.modalSaveState = 'error';
     state.modalSaveMessage = `Mentési hiba (${err.message}). A módosítás piszkozatként megmaradt.`;
     renderModalSaveBar();
     setStatus(state.modalSaveMessage, true);
+  } finally {
+    modalSaveInFlight = false;
+    if (modalSaveQueued && !els.modal.classList.contains('hidden') && state.activeStudentId) {
+      modalSaveQueued = false;
+      persistActiveStudentEvaluation();
+    }
   }
 }
 
@@ -770,6 +791,35 @@ function renderModalContent() {
   `;
 
   els.modalBody.innerHTML = '';
+  if (ev.slidePreviewNotice && (!Array.isArray(ev.slidePreviews) || ev.slidePreviews.length === 0)) {
+    const noticeBox = document.createElement('div');
+    noticeBox.className = 'slide-preview-notice';
+    noticeBox.textContent = ev.slidePreviewNotice;
+    els.modalBody.appendChild(noticeBox);
+  }
+  if (Array.isArray(ev.slidePreviews) && ev.slidePreviews.length > 0) {
+    const galleryBox = document.createElement('div');
+    galleryBox.className = 'slide-previews-box';
+    galleryBox.innerHTML = `
+      <div class="slide-previews-title">Diák előnézete (kattints egy diára a nagyításhoz):</div>
+      <div class="slide-previews-grid">
+        ${ev.slidePreviews
+          .map(
+            (sl) => `<figure class="slide-preview-card">
+              <img class="slide-preview-img" src="${sl.dataUrl}" alt="${sl.slideNumber}. dia előnézete" data-slide-num="${sl.slideNumber}" title="Kattints a nagyításhoz" />
+              <figcaption>${sl.slideNumber}. dia</figcaption>
+            </figure>`
+          )
+          .join('')}
+      </div>
+    `;
+    galleryBox.querySelectorAll('.slide-preview-img').forEach((imgEl) => {
+      imgEl.addEventListener('click', () => {
+        openImageLightbox(imgEl.src, `${ev.studentName} – ${imgEl.dataset.slideNum}. dia`);
+      });
+    });
+    els.modalBody.appendChild(galleryBox);
+  }
   if (Array.isArray(ev.warnings) && ev.warnings.length > 0) {
     const warnBox = document.createElement('div');
     warnBox.className = 'eval-warnings-box';
@@ -791,20 +841,47 @@ function renderModalContent() {
     const checksHtml = (item.checks || [])
       .map((ch) => {
         const chStatus = ch.score >= ch.max ? 'ok' : ch.score > 0 ? 'partial' : 'fail';
+        const previewTextHtml = ch.previewText
+          ? `<pre class="check-preview-text">${escapeHtml(ch.previewText)}</pre>`
+          : '';
+        const previewImgHtml = ch.previewImageDataUrl
+          ? `<img class="check-preview-img" src="${ch.previewImageDataUrl}" alt="${escapeHtml(ch.label)} előnézet" title="Kattints a nagyításhoz" />`
+          : '';
         return `<li class="check-item ${chStatus}">
           <div>
             <div><strong>${escapeHtml(ch.label)}</strong></div>
             <div class="check-item-detail">${escapeHtml(ch.detail)}</div>
+            ${previewTextHtml}
+            ${previewImgHtml}
           </div>
-          <div><strong>${ch.score}/${ch.max} p</strong></div>
+          <div class="check-item-score"><strong>${ch.score}/${ch.max} p</strong></div>
         </li>`;
       })
       .join('');
+
+    const slideNum =
+      Number.isInteger(item.slideNumber)
+        ? item.slideNumber
+        : (() => {
+            const m = String(item.title || '').match(/^(\d+)\.\s*dia\b/i);
+            return m ? parseInt(m[1], 10) : null;
+          })();
+    const matchedSlide =
+      slideNum && Array.isArray(ev.slidePreviews)
+        ? ev.slidePreviews.find((sl) => Number(sl.slideNumber) === slideNum)
+        : null;
+    const slideJumpBtnHtml = matchedSlide
+      ? `<button type="button" class="btn-slide-jump" title="${slideNum}. dia megtekintése nagyban">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          <span>${slideNum}. dia</span>
+        </button>`
+      : '';
 
     card.innerHTML = `
       <div class="detail-card-head">
         <div class="detail-title">${item.id}. ${escapeHtml(item.title)}</div>
         <div class="override-controls">
+          ${slideJumpBtnHtml}
           <label>Pont:</label>
           <input type="number" class="score-input" min="0" max="${item.max}" step="1" value="${item.score}" />
           <span>/ ${item.max} p</span>
@@ -814,25 +891,80 @@ function renderModalContent() {
       <input type="text" class="note-input" placeholder="Opcionális tanári megjegyzés a diáknak…" value="${escapeHtml(item.overrideNote || '')}" />
     `;
 
+    const slideJumpBtn = card.querySelector('.btn-slide-jump');
+    if (slideJumpBtn && matchedSlide) {
+      slideJumpBtn.addEventListener('click', () => {
+        openImageLightbox(matchedSlide.dataUrl, `${slideNum}. dia – ${item.id}. ${item.title}`);
+      });
+    }
+
     card.querySelector('.score-input').addEventListener('change', async (e) => {
+      const currentEv = state.sessionRecords[state.activeStudentId]?.evaluation;
+      if (!currentEv || !currentEv.items[itemIdx]) return;
+      const currentItem = currentEv.items[itemIdx];
       let val = parseInt(e.target.value, 10);
       if (Number.isNaN(val) || val < 0) val = 0;
-      if (val > item.max) val = item.max;
+      if (val > currentItem.max) val = currentItem.max;
       e.target.value = val;
-      ev.items[itemIdx].score = val;
-      recalcEvaluation(ev);
-      renderModalContent();
+      currentItem.score = val;
+      recalcEvaluation(currentEv);
+      const newStatus = currentItem.score >= currentItem.max ? 'ok' : currentItem.score > 0 ? 'partial' : 'fail';
+      card.className = `detail-card status-${newStatus}`;
+      if (Array.isArray(currentItem.checks) && currentItem.checks.length === 1) {
+        currentItem.checks[0].score = val;
+        currentItem.checks[0].status = newStatus;
+        const li = card.querySelector('.check-item');
+        if (li) {
+          li.className = `check-item ${newStatus}`;
+          const scoreEl = li.querySelector('.check-item-score strong');
+          if (scoreEl) scoreEl.textContent = `${val}/${currentItem.checks[0].max} p`;
+        }
+      }
+      els.modalScoreSummary.innerHTML = `
+        <span>${currentEv.score} / ${currentEv.maxScore} p (${currentEv.percent}%)</span>
+        <span class="grade-pill grade-${currentEv.grade}">${currentEv.grade}</span>
+      `;
       renderRoster();
       await persistActiveStudentEvaluation();
     });
 
     card.querySelector('.note-input').addEventListener('change', async (e) => {
-      ev.items[itemIdx].overrideNote = e.target.value;
+      const currentEv = state.sessionRecords[state.activeStudentId]?.evaluation;
+      if (!currentEv || !currentEv.items[itemIdx]) return;
+      currentEv.items[itemIdx].overrideNote = e.target.value;
       await persistActiveStudentEvaluation();
+    });
+
+    card.querySelectorAll('.check-preview-img').forEach((imgEl) => {
+      imgEl.addEventListener('click', () => openImageLightbox(imgEl.src, `${item.id}. ${item.title}`));
     });
 
     els.modalBody.appendChild(card);
   });
+}
+
+function openImageLightbox(src, caption) {
+  const overlay = document.createElement('div');
+  overlay.className = 'img-lightbox';
+  overlay.innerHTML = `
+    <div class="img-lightbox-head">
+      <span>${escapeHtml(caption || 'Kép előnézete')}</span>
+      <button type="button" class="img-lightbox-close">Bezárás (Esc)</button>
+    </div>
+    <img class="img-lightbox-img" src="${src}" alt="${escapeHtml(caption || 'Előnézet')}" />
+  `;
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.closest('.img-lightbox-close')) close();
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(overlay);
 }
 
 // --- Exportálás ---
@@ -1021,6 +1153,119 @@ function formatRubricKeyPlainText(etalon) {
 }
 
 const SCORING_PRINCIPLES_BY_RUBRIC = {
+  '5_01_mappa_fajlkezeles': [
+    {
+      title: 'Beküldési forma (.zip) és atomi pontozás (32 × 1 p = 32 p)',
+      items: [
+        'A tanuló teljes dolgozatmappáját (amelyben az „Informatika”, a „Billentyűzet” és az „Egér” mappa található) .zip archívumba tömörítve kell betallózni; a program az esetleges külső tanulói burkolómappát és a Windows Intéző CP852 ékezetes fájlneveit automatikusan kezeli.',
+        'Minden egyes ellenőrzési pont önálló, 1 pontos atomi tételként jelenik meg (összesen 32 tétel), így a tanár pontosan az érintett tételnél tudja módosítani a pontszámot vagy megjegyzést fűzni hozzá.',
+      ],
+    },
+    {
+      title: 'Mappafa kialakítása (10 × 1 p = 10 p)',
+      items: [
+        'Informatika (1 p), Szoftver és hardver (1 p), Hardver (1 p), Tálca (1 p), Szoftver (1 p), Monitor (1 p), Számítógépház (1 p), Billentyűzet (1 p), Egér (1 p), Fájl és mappa (1 p).',
+        'Hiányzó vagy elírt nevű mappa = 0 p az adott tételnél.',
+      ],
+    },
+    {
+      title: 'Szöveges dokumentumok (.txt, 6 × 2 külön tétel = 12 p)',
+      items: [
+        'Mind a 6 .txt fájlnál (Operációs rendszer, Hardver jelentése, Tálca jelentése, Szoftver jelentése, Egérműveletek, Fájl és mappa) külön 1 pontos tétel a fájl létrehozása, és külön 1 pontos tétel a nem-üres tartalom (szöveg-előnézettel a tanári ellenőrzéshez).',
+        'Hiányzó vagy kettős kiterjesztésű (.txt.txt) fájl = 0 p; üres fájl esetén a létrehozás 1 p, a tartalom 0 p.',
+      ],
+    },
+    {
+      title: 'Paint rajzok (.bmp), másolás, kivágás és törlés (10 × 1 p = 10 p)',
+      items: [
+        'Monitor.bmp (1 + 1 + 1 p): létrehozás (1 p), rajz előnézettel (1 p), átmásolás a Monitor mappába úgy, hogy az eredeti is megmarad (1 p). Ha másolás helyett kivágta, a létrehozás és a rajz pontja megmarad, csak a másolás = 0 p.',
+        'Számítógépház.bmp (1 + 1 + 1 p): létrehozás (1 p), rajz előnézettel (1 p), kivágás/áthelyezés az Informatika mappából a Számítógépház mappába (1 p). Ha másolta (eredeti ott maradt), csak az áthelyezés = 0 p.',
+        'Lakat.bmp (1 + 1 + 1 + 1 p): létrehozás (1 p), áthúzott okostelefon rajz előnézettel (1 p), átmásolás a Szoftver mappába (1 p), törlés a Billentyűzet mappából (1 p – csak akkor jár, ha a Billentyűzet mappa és a Szoftver/Lakat.bmp is létezik).',
+      ],
+    },
+  ],
+  '5_02_ppt_gyakorlat_1': [
+    {
+      title: 'Fájlnév és szerkezet (2 + 4 p – atomi tételek)',
+      items: [
+        'Pontos fájlnév („Képeket kísérő szövegek.pptx”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
+        'Pontos diaszám (3 dia) = 1 p; elrendezések külön-külön 1–1 p: 1. dia Címdia, 2–3. dia Üres.',
+      ],
+    },
+    {
+      title: '1. dia – Cím és alcím (1 + 1 p)',
+      items: [
+        '1. dia címe pontosan „Képeket kísérő szövegek” = 1 p; hiányzó/eltérő cím = 0 p.',
+        '1. dia alcíme kötelezően „Készítette:” előtag + tanuló neve = 1 p; hiányzó előtag vagy név = 0 p.',
+      ],
+    },
+    {
+      title: '2. dia – Kép és felirat (3 + 7 külön atomi tétel)',
+      items: [
+        'Kép (3 × 1 p): beszúrás (1 p), eredeti forgalom.jpg (1 p), teljes dia lefedése (1 p).',
+        'Felirat (7 × 1 p): pontos szöveg („Utcai forgalom a naplementében”), Arial Black, 20 pt, fehér betűszín, fekete háttérszín, 50%-os áttetszőség, bal felső sarok pozíció.',
+      ],
+    },
+    {
+      title: '3. dia – Kép és felirat (2 + 3 külön atomi tétel)',
+      items: [
+        'Kép (2 × 1 p): beszúrás (1 p), teljes dia lefedése (1 p).',
+        'Felirat (3 × 1 p): pontos szöveg („Utcakép egy forgalmas helyen”), Arial Black, 20 pt.',
+      ],
+    },
+  ],
+  '5_03_ppt_gyakorlat_2': [
+    {
+      title: 'Fájlnév, szerkezet és 1–3. dia (25 p – atomi tételek)',
+      items: [
+        'Pontos fájlnév („Gyakorlati feladat.pptx”) = 2 p; pontos diaszám (5 dia) = 1 p; 1. dia Címdia, 2–5. dia Üres elrendezés (5 × 1 p).',
+        '1. dia: „Gyakorlati feladat” cím (1 p), „Készítette: [név]” alcím (1 p). 2. és 3. dia: az 1. gyakorlathoz hasonlóan külön 1 pontos atomi tételek (10 + 5 p).',
+      ],
+    },
+    {
+      title: '4. dia – Audi logó és felirat (6 + 5 külön atomi tétel)',
+      items: [
+        'Audi logó (6 × 1 p): 4 szabályos kör, kitöltés nélkül, szürke körvonal, 16 pt körvonalvastagság, egymásba kapcsolódó eltolás, vízszintesen középre igazítva.',
+        'Audi felirat (5 × 1 p): pontos „Audi” szöveg, Arial Black, 96 pt, piros betűszín, középre igazítva.',
+      ],
+    },
+    {
+      title: '5. dia – STOP KRESZ-tábla és háttér (5 + 4 + 1 külön atomi tétel)',
+      items: [
+        'Alakzatok (5 × 1 p): nyolcszög alakzat, piros kitöltés, fehér 16 pt körvonal, sötétszürke tartóoszlop, oszlop körvonal nélkül.',
+        'STOP felirat (4 × 1 p): „STOP” szöveg, Arial Narrow, 120 pt, fehér betűszín. 5. dia világosszürke háttérszín (1 p).',
+      ],
+    },
+  ],
+  '5_04_ppt_temazaro': [
+    {
+      title: 'Fájlnév és szerkezet (2 + 5 p – 61 külön atomi tétel, 62 p)',
+      items: [
+        'Pontos fájlnév („A szabadság madarai.pptx”) = 2 p; pontos diaszám (4 dia) = 1 p; 1. dia Címdia, 2–4. dia Üres elrendezés (4 × 1 p).',
+        'Minden ellenőrzési pont önálló, 1 pontos kártyaként jelenik meg; hiányzó vagy hibás formázás = 0 p az adott tételnél.',
+      ],
+    },
+    {
+      title: '1. dia – Cím, alcím, fecskek.png és háttér (12 × 1 p)',
+      items: [
+        'Cím (4 × 1 p): „A szabadság madarai”, Bodoni MT Black, 66 pt, halványzöld kitöltés. Alcím (2 × 1 p): „Készítette: [név]”, tetszőleges betűtípus, 28 pt.',
+        'Kép (5 × 1 p): fecskek.png beszúrás, eredeti kép, jobb oldal, teljes dia magasság, hátraküldve a cím mögé. 1. dia halvány háttérszín (1 p).',
+      ],
+    },
+    {
+      title: '2–4. dia – Füstifecske, Molnárfecske, Partifecske (9 + 8 + 8 × 1 p)',
+      items: [
+        'Címek: pontos madárnév, Bodoni MT Black, 66 pt (2. dián a halványzöld címháttér eltávolítása külön +1 p), pontos leíró szöveg (1–1 p).',
+        'Képek (3 × 3 × 1 p): beszúrás, oldal szerinti elhelyezés (2. dia bal, 3–4. dia jobb), háttéreltávolítás. Mindhárom dián az 1. diával egyező háttérszín (3 × 1 p).',
+      ],
+    },
+    {
+      title: 'Animációk a 2–4. dián (18 × 1 p)',
+      items: [
+        'Mindhárom dián 6 külön 1 pontos atomi tétel: kép Elhalványulás, kép 1 mp időtartam, szövegek Beúszás, szövegek 1 mp időtartam, oldal szerinti irány (2. dia jobbról, 3–4. dia balról), helyes sorrend (kép → cím → leírás).',
+      ],
+    },
+  ],
   '6_01_jegyzettomb': [
     {
       title: 'Fájlnév (2 p)',

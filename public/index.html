@@ -26,7 +26,11 @@
   <main class="main-container">
     <!-- Évfolyam-választó fülek -->
     <nav class="grade-tabs" aria-label="Évfolyam választó">
-      <button type="button" class="grade-tab active" data-grade="6">
+      <button type="button" class="grade-tab active" data-grade="5">
+        <span class="grade-tab-title">5. évfolyam</span>
+        <span class="grade-tab-sub">Fájlkezelés / PowerPoint</span>
+      </button>
+      <button type="button" class="grade-tab" data-grade="6">
         <span class="grade-tab-title">6. évfolyam</span>
         <span class="grade-tab-sub">Word / Jegyzettömb</span>
       </button>
@@ -79,7 +83,7 @@
       </div>
 
       <p class="roster-hint">
-        Kattints egy <strong>még nem javított tanuló nevére</strong> az <code>.xlsx</code> fájl betallózásához. A kiértékelt tanulók automatikusan lezárásra (inaktív állapotba) kerülnek; szükség esetén az <strong>Újraolvasás</strong> gombbal bírálhatók felül.
+        Kattints egy <strong>még nem javított tanuló nevére</strong> a dolgozatfájl (<code>.zip</code>, <code>.pptx</code>, <code>.txt</code>, <code>.docx</code> vagy <code>.xlsx</code>) betallózásához. A kiértékelt tanulók automatikusan lezárásra (inaktív állapotba) kerülnek; szükség esetén az <strong>Újraolvasás</strong> gombbal bírálhatók felül.
       </p>
 
       <div id="class-stats" class="stats-grid"></div>
@@ -164,10 +168,11 @@
             <label class="inline-label">
               Évfolyam szűrő:
               <select id="kreta-grade-filter" class="select-input">
-                <option value="6-8" selected>6–8. évfolyam (felső tagozat)</option>
-                <option value="8.">Csak 8. évfolyam</option>
-                <option value="7.">Csak 7. évfolyam</option>
+                <option value="5-8" selected>5–8. évfolyam (felső tagozat)</option>
+                <option value="5.">Csak 5. évfolyam</option>
                 <option value="6.">Csak 6. évfolyam</option>
+                <option value="7.">Csak 7. évfolyam</option>
+                <option value="8.">Csak 8. évfolyam</option>
                 <option value="all">Összes évfolyam</option>
               </select>
             </label>
@@ -234,7 +239,7 @@
       <div class="modal-header">
         <div>
           <h2 id="help-modal-title">Súgó – Informatika dolgozatjavító</h2>
-          <p class="modal-sub">Verzió: 2.4.2 · Helyi, internetkapcsolat nélkül működő tanári javítóalkalmazás (6–8. évfolyam)</p>
+          <p class="modal-sub">Verzió: 2.5.0 · Helyi, internetkapcsolat nélkül működő tanári javítóalkalmazás (5–8. évfolyam)</p>
         </div>
         <button type="button" id="help-modal-close" class="btn-icon" title="Bezárás">✕</button>
       </div>
@@ -243,11 +248,11 @@
         <section class="help-section">
           <h3>Hogyan működik a javítás?</h3>
           <ol class="help-list">
-            <li><strong>Évfolyam és dolgozat kiválasztása:</strong> válaszd ki a 6., 7. vagy 8. évfolyam fülét, majd a 12 beépített dolgozat egyikét. A <em>Dolgozat anyagai</em> gombbal megtekinthető a feladatkiírás, a megoldókulcs, a mintafájlok és a dolgozat-specifikus <em>Pontozási elvek</em>.</li>
-            <li><strong>Osztály kiválasztása:</strong> válaszd ki a javítandó osztályt (<code>6.a–8.c</code> vagy saját osztály).</li>
-            <li><strong>Tanulói fájl betallózása:</strong> kattints a várakozó tanuló nevére (vagy a <em>Fájl betallózása</em> gombra) és válaszd ki a dolgozat <code>.txt</code>, <code>.docx</code> vagy <code>.xlsx</code> fájlját.</li>
+            <li><strong>Évfolyam és dolgozat kiválasztása:</strong> válaszd ki az 5., 6., 7. vagy 8. évfolyam fülét, majd a 16 beépített dolgozat egyikét. A <em>Dolgozat anyagai</em> gombbal megtekinthető a feladatkiírás, a megoldókulcs, a mintafájlok és a dolgozat-specifikus <em>Pontozási elvek</em>.</li>
+            <li><strong>Osztály kiválasztása:</strong> válaszd ki a javítandó osztályt (<code>5.a–8.c</code> vagy saját osztály).</li>
+            <li><strong>Tanulói fájl betallózása:</strong> kattints a várakozó tanuló nevére (vagy a <em>Fájl betallózása</em> gombra) és válaszd ki a dolgozat <code>.zip</code>, <code>.pptx</code>, <code>.txt</code>, <code>.docx</code> vagy <code>.xlsx</code> fájlját.</li>
             <li><strong>Automatikus lezárás:</strong> a kiértékelt tanuló inaktívvá válik, hogy véletlenül ne lehessen felülírni. Ha mégis új fájlt kell beolvasni hozzá, az <strong>Újraolvasás</strong> gomb megerősítés után engedélyezi.</li>
-            <li><strong>Kézi finomhangolás és ütközésvédelem:</strong> a <em>Részletek / Módosítás</em> ablakban bármelyik tétel pontszáma felülbírálható és tanári megjegyzés írható hozzá. A mentés állapotát külön sáv jelzi, két nyitott fül esetén pedig a program megakadályozza a régebbi szerkesztés véletlen felülírását.</li>
+            <li><strong>Kézi finomhangolás és ütközésvédelem:</strong> a <em>Részletek / Módosítás</em> ablakban bármelyik tétel pontszáma felülbírálható és tanári megjegyzés írható hozzá. A 5/01 mappa- és fájlkezelés dolgozatnál a tanuló <code>.txt</code> szövegei és <code>.bmp</code> rajzai is előnézetben megjelennek a kézi ellenőrzéshez. A mentés állapotát külön sáv jelzi, két nyitott fül esetén pedig a program megakadályozza a régebbi szerkesztés véletlen felülírását.</li>
             <li><strong>Tanévválasztó:</strong> a fejléc jobb oldalán lévő <em>Tanév</em> választóval korábbi vagy új tanév munkamenetei elkülönítve megnyithatók, javíthatók és exportálhatók.</li>
           </ol>
         </section>
@@ -255,6 +260,7 @@
         <section class="help-section">
           <h3>Beépített dolgozatok és pontozási elvek</h3>
           <ul class="help-list">
+            <li><strong>5. évfolyam (Fájlkezelés, PowerPoint):</strong> 01 – Mappa- és fájlkezelés témazáró (32 p, <code>.zip</code>), 02 – PowerPoint 1. gyakorlat (23 p), 03 – PowerPoint 2. gyakorlat (46 p), Témazáró – A szabadság madarai (62 p).</li>
             <li><strong>6. évfolyam (Jegyzettömb, Word):</strong> 01 – Jegyzettömb (17 p), 02 – Betű- és bekezdésformázás (64 p), 03 – Csillagászszakkör (28 p), Témazáró – Lúdas Patika (72 p).</li>
             <li><strong>7. évfolyam (Word):</strong> 01 – Word ismétlés (46 p), 02 – Táblázatok (46 p), 03 – Táblázatok, tabulátorok (52 p), Témazáró – Naprendszer (107 p).</li>
             <li><strong>8. évfolyam (Excel):</strong> 01 – Árösszehasonlítás (122 p), 02 – Ki mit tud (164 p), 03 – Szállodai nyilvántartás (143 p), Témazáró dolgozat (254 p).</li>

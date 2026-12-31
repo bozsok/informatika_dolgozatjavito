@@ -1,0 +1,238 @@
+{
+  "id": "5_01_mappa_fajlkezeles",
+  "rubricVersion": "2026.3",
+  "gradeLevel": 5,
+  "subject": "Fájlkezelés",
+  "fileType": "zip",
+  "anchorDir": "Informatika",
+  "exportShortName": "5.o Témazáró – Mappa és fájlkezelés",
+  "title": "5. osztály Témazáró – Mappa- és fájlkezelés",
+  "shortTitle": "01 – Mappa- és fájlkezelés (.zip)",
+  "description": "Mappafa létrehozása, szöveges dokumentumok, Paint bitképek másolása, áthelyezése és törlése (.zip csomagban beküldve).",
+  "items": [
+    {
+      "id": 1,
+      "title": "Informatika mappa létrehozása (2. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika mappa létezése", "path": "Informatika", "points": 1 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Operációs rendszer.txt létrehozása (3. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Informatika/Operációs rendszer.txt létezése", "path": "Informatika/Operációs rendszer.txt", "points": 1 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Operációs rendszer.txt tartalma (4. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Operációs rendszer fogalma (tanári ellenőrzés)", "path": "Informatika/Operációs rendszer.txt", "requireNonEmpty": true, "preview": "text", "points": 1 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Szoftver és hardver mappa létrehozása (5. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Szoftver és hardver mappa", "path": "Informatika/Szoftver és hardver", "points": 1 }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Hardver almappa létrehozása (6. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Szoftver és hardver/Hardver mappa", "path": "Informatika/Szoftver és hardver/Hardver", "points": 1 }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Tálca almappa létrehozása (6. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Szoftver és hardver/Tálca mappa", "path": "Informatika/Szoftver és hardver/Tálca", "points": 1 }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Szoftver almappa létrehozása (6. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Szoftver és hardver/Szoftver mappa", "path": "Informatika/Szoftver és hardver/Szoftver", "points": 1 }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Monitor.bmp bitkép létrehozása (7. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Monitor.bmp fájl létezése", "path": "Informatika/Monitor.bmp", "fallbackPaths": ["Informatika/Monitor/Monitor.bmp"], "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "points": 1 }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Monitor mappa létrehozása (8. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Monitor mappa", "path": "Informatika/Monitor", "points": 1 }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Számítógépház.bmp bitkép létrehozása (9. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Számítógépház.bmp fájl létezése", "path": "Informatika/Számítógépház/Számítógépház.bmp", "fallbackPaths": ["Informatika/Számítógépház.bmp"], "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "points": 1 }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Számítógépház mappa létrehozása (10. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Számítógépház mappa", "path": "Informatika/Számítógépház", "points": 1 }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Monitor.bmp rajz elkészítése Paintben (11. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Monitor rajz (tanári ellenőrzés)", "path": "Informatika/Monitor.bmp", "fallbackPaths": ["Informatika/Monitor/Monitor.bmp"], "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "requireNonEmpty": true, "preview": "image", "points": 1 }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Monitor.bmp átmásolása a Monitor mappába (12. feladat)",
+      "checks": [
+        { "type": "zip_file_copied", "label": "Monitor.bmp másolása (az eredeti is megmarad az Informatikában)", "sourcePath": "Informatika/Monitor.bmp", "copyPath": "Informatika/Monitor/Monitor.bmp", "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "points": 1 }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Számítógépház.bmp rajz elkészítése Paintben (13. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Számítógépház rajz (tanári ellenőrzés)", "path": "Informatika/Számítógépház/Számítógépház.bmp", "fallbackPaths": ["Informatika/Számítógépház.bmp"], "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "requireNonEmpty": true, "preview": "image", "points": 1 }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Számítógépház.bmp áthelyezése/kivágása (14. feladat)",
+      "checks": [
+        { "type": "zip_file_moved", "label": "Számítógépház.bmp kivágása az Informatika mappából a Számítógépház mappába", "fromPath": "Informatika/Számítógépház.bmp", "toPath": "Informatika/Számítógépház/Számítógépház.bmp", "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "points": 1 }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Hardver jelentése.txt létrehozása (15. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Hardver/Hardver jelentése.txt létezése", "path": "Informatika/Szoftver és hardver/Hardver/Hardver jelentése.txt", "points": 1 }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Hardver jelentése.txt tartalma (16. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Hardver fogalma (tanári ellenőrzés)", "path": "Informatika/Szoftver és hardver/Hardver/Hardver jelentése.txt", "requireNonEmpty": true, "preview": "text", "points": 1 }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Tálca jelentése.txt létrehozása (17. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Tálca/Tálca jelentése.txt létezése", "path": "Informatika/Szoftver és hardver/Tálca/Tálca jelentése.txt", "points": 1 }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Tálca jelentése.txt tartalma (18. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Tálca jellemzői (tanári ellenőrzés)", "path": "Informatika/Szoftver és hardver/Tálca/Tálca jelentése.txt", "requireNonEmpty": true, "preview": "text", "points": 1 }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Szoftver jelentése.txt létrehozása (19. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Szoftver/Szoftver jelentése.txt létezése", "path": "Informatika/Szoftver és hardver/Szoftver/Szoftver jelentése.txt", "points": 1 }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Szoftver jelentése.txt tartalma (20. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Szoftver fogalma (tanári ellenőrzés)", "path": "Informatika/Szoftver és hardver/Szoftver/Szoftver jelentése.txt", "requireNonEmpty": true, "preview": "text", "points": 1 }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Billentyűzet mappa létrehozása (21. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Billentyűzet mappa (Informatika mellett)", "path": "Billentyűzet", "points": 1 }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Egér mappa létrehozása (21. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Egér mappa (Informatika mellett)", "path": "Egér", "points": 1 }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "Lakat.bmp bitkép létrehozása (22. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Lakat.bmp fájl létezése", "path": "Informatika/Szoftver és hardver/Szoftver/Lakat.bmp", "fallbackPaths": ["Billentyűzet/Lakat.bmp"], "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "points": 1 }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "Lakat.bmp rajz – áthúzott okostelefon (23. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Lakat rajz (tanári ellenőrzés)", "path": "Informatika/Szoftver és hardver/Szoftver/Lakat.bmp", "fallbackPaths": ["Billentyűzet/Lakat.bmp"], "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "requireNonEmpty": true, "preview": "image", "points": 1 }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "Lakat.bmp átmásolása a Szoftver mappába (24. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Lakat.bmp jelenléte a Szoftver mappában", "path": "Informatika/Szoftver és hardver/Szoftver/Lakat.bmp", "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "points": 1 }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "Egérműveletek.txt létrehozása (25. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Egér/Egérműveletek.txt létezése", "path": "Egér/Egérműveletek.txt", "points": 1 }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "Egérműveletek.txt tartalma – 5 egérművelet (26. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "5 egérművelet felsorolása (tanári ellenőrzés)", "path": "Egér/Egérműveletek.txt", "requireNonEmpty": true, "preview": "text", "points": 1 }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "Lakat.bmp törlése a Billentyűzet mappából (27. feladat)",
+      "checks": [
+        { "type": "zip_file_absent", "label": "Lakat.bmp törlése a Billentyűzet mappából", "path": "Billentyűzet/Lakat.bmp", "acceptedExts": ["bmp", "png", "jpg", "jpeg"], "requireParentDir": true, "requireAnyExisting": ["Informatika/Szoftver és hardver/Szoftver/Lakat.bmp"], "points": 1 }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "Fájl és mappa almappa létrehozása (28. feladat)",
+      "checks": [
+        { "type": "zip_dir_exists", "label": "Informatika/Fájl és mappa almappa", "path": "Informatika/Fájl és mappa", "points": 1 }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "Fájl és mappa.txt létrehozása (29. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Informatika/Fájl és mappa/Fájl és mappa.txt létezése", "path": "Informatika/Fájl és mappa/Fájl és mappa.txt", "points": 1 }
+      ]
+    },
+    {
+      "id": 32,
+      "title": "Fájl és mappa.txt tartalma (30. feladat)",
+      "checks": [
+        { "type": "zip_file_exists", "label": "Fájl és mappa fogalma (tanári ellenőrzés)", "path": "Informatika/Fájl és mappa/Fájl és mappa.txt", "requireNonEmpty": true, "preview": "text", "points": 1 }
+      ]
+    }
+  ]
+}

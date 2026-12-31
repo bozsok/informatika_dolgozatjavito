@@ -94,9 +94,9 @@ function saveClasses(classes) {
 
 /**
  * KRÉTA tanulokexport.xlsx feldolgozása: A oszlop (Neve) + G oszlop (Osztály), évfolyamszűréssel.
- * Támogatott szűrők: '6-8' (6., 7., 8. évfolyam), '6.', '7.', '8.', '5.', 'all'.
+ * Támogatott szűrők: '5-8' (5–8. évfolyam), '6-8', '5.', '6.', '7.', '8.', 'all'.
  */
-async function parseKretaExportBuffer(buffer, gradeFilter = '6-8') {
+async function parseKretaExportBuffer(buffer, gradeFilter = '5-8') {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
   const ws = wb.worksheets[0];
@@ -129,7 +129,9 @@ async function parseKretaExportBuffer(buffer, gradeFilter = '6-8') {
     const studentName = normalizeStudentName(rawName);
     if (!className || !studentName) return;
 
-    if (filterPrefix === '6-8') {
+    if (filterPrefix === '5-8') {
+      if (!/^[5678]\./i.test(className)) return;
+    } else if (filterPrefix === '6-8') {
       if (!/^[678]\./i.test(className)) return;
     } else if (filterPrefix && filterPrefix !== 'all') {
       if (!className.toLowerCase().startsWith(filterPrefix)) return;
@@ -169,7 +171,7 @@ async function initClassesFromDefaultKretaIfNeeded() {
   if (!fs.existsSync(DEFAULT_KRETA_FILE)) return [];
 
   const buf = fs.readFileSync(DEFAULT_KRETA_FILE);
-  const imported = await parseKretaExportBuffer(buf, '6-8');
+  const imported = await parseKretaExportBuffer(buf, '5-8');
   return saveClasses(imported);
 }
 

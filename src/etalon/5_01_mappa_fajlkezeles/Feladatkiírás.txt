@@ -1,0 +1,30 @@
+1. Nyisd meg a DOKUMENTUMOK parancsikont, lépj bele a TANULÓ/Osztályod/sajátmappádba!
+2. Készíts egy mappát, neve legyen Informatika!
+3. Készíts egy üres szöveges dokumentumot az Informatikába, neve legyen Operációs rendszer!
+4. Nyisd meg ezt a dokumentumot és írd bele az operációs rendszer fogalmát! Kilépéskor mentsél!
+5. Készíts egy mappát az Informatika mappába, neve legyen Szoftver és hardver és lépj bele!
+6. Készítsd el a következő mappákat: Hardver, Tálca, Szoftver!
+7. Készíts egy üres bitképet (az Informatikába), neve legyen Monitor!
+8. Készíts az Informatikába egy Monitor nevű mappát!
+9. Készíts egy üres bitképet (az Informatikába), neve legyen Számítógépház!
+10. Készíts az Informatikába egy Számítógépház nevű mappát!
+11. A Paint programba töltsd be az üres Monitor nevű képedet, rajzolj egy monitort és kilépéskor mentsél! (Jobb egérgomb -> Szerkesztés parancs.)
+12. Másold át a Monitor bitképedet a Monitor mappába!
+13. A Paint programba töltsd be az üres Számítógépház nevű képedet, rajzolj egy számítógépházat és kilépéskor mentsél! (Jobb egérgomb -> Szerkesztés parancs.)
+14. Mozgasd át a Számítógépház bitképedet a Számítógépház mappába! (Jobb egérgomb -> Kivágás parancs.)
+15. A Hardver mappában hozz létre egy üres szöveges dokumentumot, neve legyen Hardver jelentése!
+16. Nyisd meg ezt a dokumentumot és írd bele, hogy mit jelent a hardver! Kilépéskor mentsél!
+17. A Tálca mappában hozz létre egy üres szöveges dokumentumot, neve legyen Tálca jelentése!
+18. Nyisd meg ezt a dokumentumot és írd bele, hogy mi jellemzi a tálcát! Mindent írj le róla, kilépéskor mentsél!
+19. A Szoftver mappában hozz létre egy üres szöveges dokumentumot, neve legyen Szoftver jelentése!
+20. Nyisd meg ezt a dokumentumot és írd bele, hogy mit jelent a szoftver! Kilépéskor mentsél!
+21. Az Informatika mappa mellé készíts egy Billentyűzet és egy Egér nevű mappát!
+22. Lépj bele a Billentyűzetbe és hozz létre egy üres bitképet, neve legyen Lakat!
+23. A Paint programba töltsd be az üres Lakat nevű képedet, rajzolj egy okostelefont, amely át van húzva átlósan piros vonallal és kilépéskor mentsél! (Jobb egérgomb -> Szerkesztés parancs.)
+24. Másold át a Lakat nevű bitképet a Szoftver nevű mappába!
+25. Készíts egy üres szöveges dokumentumot az Egér mappába, neve legyen Egérműveletek!
+26. Nyisd meg ezt a dokumentumot és sorold fel benne az egérműveleteket (5 db)!
+27. Töröld le a Lakat nevű képet a Billentyűzet mappából!
+28. Készíts egy mappát az Informatika mappába Fájl és mappa néven és lépj bele!
+29. Készíts egy üres szöveges dokumentumot, neve legyen Fájl és mappa!
+30. Nyisd meg ezt a dokumentumot és írd bele, hogy mit jelent a fájl és a mappa fogalma! Mindent írj le róluk, kilépéskor mentsél!

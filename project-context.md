@@ -1,19 +1,20 @@
-# Projektkontextus – Informatika dolgozatjavító (6–8. évfolyam)
+# Projektkontextus – Informatika dolgozatjavító (5–8. évfolyam)
 
 ## Cél
-Helyben futó, magyar nyelvű webalkalmazás általános iskolai (6., 7. és 8. osztályos) informatika Jegyzettömb (`.txt`), Word (`.docx`) és Excel (`.xlsx`) dolgozatok automatikus kiértékelésére, tanári felülbírálására, etalon anyagok tárolására és magyarázó `.html` riportok készítésére.
+Helyben futó, magyar nyelvű webalkalmazás általános iskolai (5., 6., 7. és 8. osztályos) informatika Fájlkezelés (`.zip`), PowerPoint (`.pptx`), Jegyzettömb (`.txt`), Word (`.docx`) és Excel (`.xlsx`) dolgozatok automatikus kiértékelésére, tanári felülbírálására, etalon anyagok tárolására és magyarázó `.html` riportok készítésére.
 
 ## Technológiai háttér
-* **Verzió**: `2.4.2` (rubrika-verzió: `2026.2` / `6/01`: `2026.3`, lásd `PONTOZASI_MEGFELELTETES.md`)
+* **Verzió**: `2.5.0` (rubrika-verzió: `2026.2` / `5/01–5/04` és `6/01`: `2026.3`, lásd `PONTOZASI_MEGFELELTETES.md`)
 * **Futtatókörnyezet**: Node.js v24.14.0 (hordozható példány: `runtime/node.exe`, így telepítés nélkül is fut).
-* **Backend**: Express (`server.js`, port: **`3500`**), `multer` (memóriás fájlfeltöltés), `exceljs` (`.xlsx` olvasás), `jszip` + `fast-xml-parser` (`.docx` XML elemzés és `.zip` csomagolás).
-* **Frontend**: Tiszta HTML + CSS + vanilla JS (`public/index.html`, `public/styles.css`, `public/app.js`), `!important` nélkül, natív `alert`/`confirm` nélkül (egyedi `#dialog-modal`, `#etalon-modal`, `#help-modal`), `html { scrollbar-gutter: stable; }` ugrálásmentes modal megjelenítéssel.
+* **Backend**: Express (`server.js`, port: **`3500`**), `multer` (memóriás fájlfeltöltés), `exceljs` (`.xlsx` olvasás), `jszip` + `fast-xml-parser` (`.docx`/`.pptx` XML elemzés és `.zip` csomagolás), `zlib` (BMP→PNG előnézet) + opcionális Windows PowerPoint COM dia-előnézet.
+* **Frontend**: Tiszta HTML + CSS + vanilla JS (`public/index.html`, `public/styles.css`, `public/app.js`), `!important` nélkül, natív `alert`/`confirm` nélkül (egyedi `#dialog-modal`, `#etalon-modal`, `#help-modal`), `html { scrollbar-gutter: stable; }` ugrálásmentes modal megjelenítéssel, kattintható képnagyítóval (lightbox).
 * **Adattárolás**:
-  * `data/classes.json`: 6–8. évfolyamos osztályok és tanulói névsorok (`6.a–8.c`), stabil és azonos nevű tanulóknál is egyedi `studentId` azonosítókkal.
+  * `data/classes.json`: 5–8. évfolyamos osztályok és tanulói névsorok (`5.a–8.c`), stabil és azonos nevű tanulóknál is egyedi `studentId` azonosítókkal.
   * `data/sessions/<schoolYear>__<classId>__<rubricId>.json`: tanévenként, osztály + dolgozat páronként atomikusan mentett kiértékelési rekordok (`revision`, `rubricVersion`, sérült JSON `.corrupt.*.bak` mentéssel).
   * `src/etalon/<rubricId>/`: hordozható feladatkiírások, mintaképek, kiinduló és megoldásfájlok.
 
-## Beépített dolgozatok (12 db)
+## Beépített dolgozatok (16 db)
+* **5. évfolyam** *(véglegesítve és tesztelve, alapértelmezett fül)*: `5_01_mappa_fajlkezeles` (.zip, **32 p**), `5_02_ppt_gyakorlat_1` (.pptx, **23 p**), `5_03_ppt_gyakorlat_2` (.pptx, **46 p**), `5_04_ppt_temazaro` (.pptx, **62 p**).
 * **6. évfolyam** *(véglegesítve és egységtesztelve)*: `6_01_jegyzettomb` (.txt, **17 p**), `6_02_betu_bekezdes` (.docx, **64 p**), `6_03_csillagasz` (.docx, **28 p**), `6_04_ludas_patika` (.docx, **72 p**).
 * **7. évfolyam** *(véglegesítve és egységtesztelve)*: `7_01_word_ismetles` (.docx, **46 p**), `7_02_tablazatok` (.docx, **46 p**), `7_03_tablazat_tabulator` (.docx, **52 p**), `7_04_naprendszer_tz` (.docx, **107 p**).
 * **8. évfolyam** *(véglegesítve és tesztelve)*: `01_arosszehasonlitas` (.xlsx, **122 p**), `02_ki_mit_tud` (.xlsx, **164 p**), `03_szallodai_nyilvantartas` (.xlsx, **143 p**), `04_temazaro` (.xlsx, **254 p**).
@@ -22,15 +23,17 @@ Helyben futó, magyar nyelvű webalkalmazás általános iskolai (6., 7. és 8. 
 * `server.js` – Express szerver, REST API végpontok (osztályok, KRÉTA import, munkamenetek, értékelés, Etalon, HTML/ZIP export).
 * `inditas.bat` – Windows indító szkript (tiszta ASCII + CRLF, `runtime\node.exe` preferálása, 3500-as port ellenőrzése, böngésző automatikus megnyitása).
 * `src/evaluator/helpers.js` – ExcelJS és közös segédfüggvények (tartományok, RGB + Office témaszínek, képletek, magyar függvénynevek, `0/1/2` pontos cellaegyesítés, szegélyek, számformátumok, ponthatárok).
+* `src/evaluator/zipFolderEngine.js` – Mappa- és fájlkezelés (`.zip`) motor (CP852 + UTF-8 dekódolás, mappafa/másolás/kivágás/törlés, BMP→PNG előnézet, `.txt` szöveg-előnézet).
+* `src/evaluator/pptxHelpers.js`, `src/evaluator/pptxEngine.js`, `src/evaluator/pptxPreview.js` – PowerPoint (`.pptx`) XML elemző, atomi kiértékelőmotor és sorbaállított Windows PowerPoint COM diánkénti előnézet-generátor.
 * `src/evaluator/engine.js` – Excel (`.xlsx`) szabályzat-kiértékelő motor.
 * `src/evaluator/txtEngine.js` – Jegyzettömb (`.txt`) kiértékelő motor (UTF-8 / BOM / UTF-16 / Windows-1250 dekódolás, szigorú kis-/nagybetű, írásjel- és helyesírási ellenőrzés, versszak-sorrend, túl sok beillesztésnél levonás).
 * `src/evaluator/wordHelpers.js` – Word (`.docx`) XML elemző (`document.xml`, `styles.xml`, `numbering.xml`, `settings.xml`, fejléc/lábléc, képek `srcRect`/tükrözés/SHA-1, táblázatok, tabulátorok, szimbólumok).
 * `src/evaluator/wordEngine.js` – Word (`.docx`) kiértékelő motor (100% szövegformázás, 0 tűréses térköz/behúzás/képméret, `1 + 1 p` atomi bontás, túlformázás-védelem `mustNotMatch`, Webdings/Wingdings szimbólumkatalógus, `Ctrl+Tab` pontvonalak).
-* `src/evaluator/reportGenerator.js` – Önálló tanulói `.html` riport generátor.
+* `src/evaluator/reportGenerator.js` – Önálló tanulói `.html` riport generátor (beágyazott `.txt`/PNG/PowerPoint dia-előnézetekkel és offline lightbox-szal).
 * `src/evaluator/summaryExporter.js` – Nyomtatható / PDF-barát tanári összesítő `.html` riport generátor.
 * `src/storage/classStore.js` – Osztályok és KRÉTA `tanulokexport.xlsx` (A és G oszlop) feldolgozása, magyar címbetűs névnormalizálás.
 * `src/storage/sessionStore.js` – Munkamenet-mentés és visszatöltés.
-* `src/rubrics/*.json` – A 12 dolgozat részletes, atomi pontokra bontott szabályzata.
+* `src/rubrics/*.json` – A 16 dolgozat részletes, atomi pontokra bontott szabályzata.
 * `public/` – Böngészős UI (`index.html`, `styles.css`, `app.js`).
 * `Source/` – Eredeti tanári feladatkiírások, megoldókulcsok, megoldásfájlok és a KRÉTA `tanulokexport.xlsx` (futáshoz nem kell, pendrive-ról kihagyandó).
 

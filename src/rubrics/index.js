@@ -2,6 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const { buildThresholds } = require('../evaluator/helpers');
 
+const r5_01 = require('./5_01_mappa_fajlkezeles.json');
+const r5_02 = require('./5_02_ppt_gyakorlat_1.json');
+const r5_03 = require('./5_03_ppt_gyakorlat_2.json');
+const r5_04 = require('./5_04_ppt_temazaro.json');
+
 const r6_01 = require('./6_01_jegyzettomb.json');
 const r6_02 = require('./6_02_betu_bekezdes.json');
 const r6_03 = require('./6_03_csillagasz.json');
@@ -21,6 +26,10 @@ const ETALON_ROOT = path.join(__dirname, '..', 'etalon');
 const DEFAULT_RUBRIC_VERSION = '2026.2';
 
 const RUBRICS = [
+  r5_01,
+  r5_02,
+  r5_03,
+  r5_04,
   r6_01,
   r6_02,
   r6_03,
@@ -95,6 +104,11 @@ function computeCheckMax(check) {
     case 'word_symbols_row':
       return (check.expectedCount || 4) * 2 + 1;
     case 'word_image':
+    case 'pptx_text_shape':
+    case 'pptx_image':
+    case 'pptx_audi_logo':
+    case 'pptx_stop_sign':
+    case 'pptx_animations':
       return (check.parts || []).reduce((sum, p) => sum + (p.points || 0), 0);
     case 'word_table_texts':
       return (check.expectedTexts || []).length;
