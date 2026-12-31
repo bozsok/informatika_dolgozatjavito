@@ -770,6 +770,17 @@ function renderModalContent() {
   `;
 
   els.modalBody.innerHTML = '';
+  if (Array.isArray(ev.warnings) && ev.warnings.length > 0) {
+    const warnBox = document.createElement('div');
+    warnBox.className = 'eval-warnings-box';
+    warnBox.innerHTML = `
+      <div class="eval-warnings-title">Tájékoztató figyelmeztetések (a pontszámot nem módosítják):</div>
+      <ul class="eval-warnings-list">
+        ${ev.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}
+      </ul>
+    `;
+    els.modalBody.appendChild(warnBox);
+  }
   ev.items.forEach((item, itemIdx) => {
     const status = item.score >= item.max ? 'ok' : item.score > 0 ? 'partial' : 'fail';
     if (state.modalFilter === 'issues' && status === 'ok') return;

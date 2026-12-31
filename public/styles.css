@@ -1161,3 +1161,26 @@ body:has(.modal-backdrop:not(.hidden)) {
   color: #0f172a;
   background: #ffffff;
 }
+
+.eval-warnings-box {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+}
+
+.eval-warnings-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.eval-warnings-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

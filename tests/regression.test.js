@@ -17,6 +17,7 @@ const { evaluateWordDocument } = require('../src/evaluator/wordEngine');
 const { parseDocx } = require('../src/evaluator/wordHelpers');
 const { evaluateWorkbook } = require('../src/evaluator/engine');
 const { generateSummaryHtml } = require('../src/evaluator/summaryExporter');
+const { generateStudentHtml } = require('../src/evaluator/reportGenerator');
 const classStore = require('../src/storage/classStore');
 const sessionStore = require('../src/storage/sessionStore');
 const { app } = require('../server');
@@ -761,6 +762,17 @@ async function testExcelCacheBordersAndNumFmt() {
   wbStale.worksheets[0].getCell('E6').value = { formula: 'D6*$D$3', result: 1 };
   const evStale = await evaluateWorkbook(await wbStale.xlsx.writeBuffer(), 'Szállodai nyilvántartás.xlsx', 'Teszt', r03);
   assert(evStale.warnings.some((w) => w.includes('E6') && w.includes('elavult')), 'Elavult cache jelölve a warnings-ben');
+
+  // 3) Ki mit tud E5 mentett eredmény törlése → 164/164 marad, de a figyelmeztetés megjelenik a HTML riportban is
+  const r02 = getRubricById('02_ki_mit_tud');
+  const wb02NoCache = new ExcelJS.Workbook();
+  await wb02NoCache.xlsx.load(fs.readFileSync(path.join(ROOT, 'src/etalon/02_ki_mit_tud/MEGOLDÁS - 02 Gyakorlati jegy.xlsx')));
+  wb02NoCache.worksheets[0].getCell('E5').value = { formula: 'SUM(B5:D5)' };
+  const ev02NoCache = await evaluateWorkbook(await wb02NoCache.xlsx.writeBuffer(), 'Ki mit tud.xlsx', 'Teszt', r02);
+  assert.strictEqual(ev02NoCache.score, 164, 'Hiányzó E5 cache nem változtatja meg a pontszámot (164/164)');
+  assert(ev02NoCache.warnings.some((w) => w.includes('E5')), 'E5 hiányzó cache szerepel a warnings-ben');
+  const reportHtml = generateStudentHtml(ev02NoCache);
+  assert(reportHtml.includes('eval-warnings-box') && reportHtml.includes('E5'), 'A figyelmeztetés megjelenik a generált HTML riportban is');
 
   // X-04: Szegélystílusok (szaggatott != pontvonal, és csak külső keret != belső rács)
   assert.strictEqual(isDottedStyle('dotted'), true);

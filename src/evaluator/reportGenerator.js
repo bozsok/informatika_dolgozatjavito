@@ -398,6 +398,23 @@ function generateStudentHtml(evaluation) {
       background: #eff6ff;
       font-weight: 700;
     }
+    .eval-warnings-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-top: 16px;
+      font-size: 13.5px;
+    }
+    .eval-warnings-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .eval-warnings-list {
+      margin: 0;
+      padding-left: 18px;
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .toolbar { display: none; }
@@ -440,6 +457,14 @@ function generateStudentHtml(evaluation) {
         <div class="stat-box stat-fail">Hibás / hiányzó feladatok<strong>${failCount} db</strong></div>
       </div>
     </section>
+
+    ${Array.isArray(evaluation.warnings) && evaluation.warnings.length > 0 ? `
+    <section class="eval-warnings-box">
+      <div class="eval-warnings-title">Tájékoztató figyelmeztetések (a pontszámot nem módosítják):</div>
+      <ul class="eval-warnings-list">
+        ${evaluation.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}
+      </ul>
+    </section>` : ''}
 
     <div class="toolbar">
       <h2 style="margin: 0; font-size: 18px;">Részletes kiértékelés</h2>
