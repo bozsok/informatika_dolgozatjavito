@@ -95,16 +95,47 @@ function generateSummaryHtml(evaluations, options = {}) {
     })
     .join('');
 
-  // Feladatonkénti osztály-elemzés (melyik tétel ment a legnehezebben?)
+  // Feladatonkénti osztály-elemzés (U-03: kizárólag item.id alapú párosítás + eltérő rubricVersion jelzése)
   let itemsAnalysisHtml = '';
-  if (doneCount > 0 && Array.isArray(doneEvals[0].items)) {
-    const itemStats = doneEvals[0].items.map((baseItem, i) => {
+  if (doneCount > 0 && doneEvals.some((ev) => Array.isArray(ev.items) && ev.items.length > 0)) {
+    const rubricVersions = Array.from(new Set(doneEvals.map((ev) => ev.rubricVersion || 'legacy')));
+    const hasMixedVersions = rubricVersions.length > 1;
+
+    const evalItemMaps = doneEvals.map((ev) => {
+      const m = new Map();
+      for (const it of ev.items || []) {
+        m.set(String(it.id), it);
+      }
+      return m;
+    });
+
+    const catalogById = new Map();
+    for (const ev of doneEvals) {
+      for (const it of ev.items || []) {
+        const key = String(it.id);
+        if (!catalogById.has(key)) {
+          catalogById.set(key, { id: it.id, title: it.title, max: it.max });
+        }
+      }
+    }
+
+    const sortedCatalog = Array.from(catalogById.values()).sort((a, b) => {
+      const na = Number(a.id);
+      const nb = Number(b.id);
+      if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+      return String(a.id).localeCompare(String(b.id), 'hu');
+    });
+
+    const itemStats = sortedCatalog.map((baseItem) => {
+      const key = String(baseItem.id);
       let sumScore = 0;
       let sumMax = 0;
       let failOrPartial = 0;
-      for (const ev of doneEvals) {
-        const it = ev.items[i];
+      let matchedCount = 0;
+      for (const itemMap of evalItemMaps) {
+        const it = itemMap.get(key);
         if (!it) continue;
+        matchedCount += 1;
         sumScore += it.score;
         sumMax += it.max;
         if (it.score < it.max) failOrPartial += 1;
@@ -116,13 +147,19 @@ function generateSummaryHtml(evaluations, options = {}) {
         max: baseItem.max,
         avgPercent,
         failOrPartial,
+        matchedCount,
       };
     });
+
+    const versionWarningHtml = hasMixedVersions
+      ? `<div class="version-warning"><strong>Figyelem (eltérő rubrikaverziók):</strong> Az osztály értékelései különböző rubrikaverziókkal készültek (${escapeHtml(rubricVersions.join(', '))}), ezért az egyes tételek csak azonos tételazonosító mentén, korlátozottan összehasonlíthatók.</div>`
+      : '';
 
     itemsAnalysisHtml = `
       <section class="card page-break-before">
         <h2>Feladatonkénti osztály-elemzés</h2>
         <p class="section-sub">A táblázat megmutatja, hogy az egyes feladatok hány százalékban sikerültek a kiértékelt tanulóknál (pirossal kiemelve a 60% alattiak).</p>
+        ${versionWarningHtml}
         <table>
           <thead>
             <tr>
@@ -141,7 +178,7 @@ function generateSummaryHtml(evaluations, options = {}) {
                   <td class="c-center">${st.id}.</td>
                   <td>${escapeHtml(st.title)}</td>
                   <td class="c-center">${st.max} p</td>
-                  <td class="c-center">${st.failOrPartial} / ${doneCount} fő</td>
+                  <td class="c-center">${st.failOrPartial} / ${st.matchedCount} fő</td>
                   <td class="c-center"><strong>${st.avgPercent}%</strong></td>
                 </tr>`;
               })
@@ -348,6 +385,15 @@ function generateSummaryHtml(evaluations, options = {}) {
     .grade-1 { background: #fee2e2; color: #991b1b; }
     .item-hard td { background: #fef2f2; }
     .item-mid td { background: #fffbeb; }
+    .version-warning {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
     @media print {
       body { background: #ffffff; padding: 0; }
       .btn-print { display: none; }

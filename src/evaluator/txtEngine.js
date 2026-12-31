@@ -198,24 +198,27 @@ function evaluateTxtCheck(check, ctx) {
 
       const exactlyOneBlank = blankRuns.length === 1 && blankRuns[0].len === 1;
       let atStanzaBoundary = exactlyOneBlank;
-      if (exactlyOneBlank && check.afterLine) {
+      if (exactlyOneBlank && (check.afterLine || typeof check.expectedAfterLineNumber === 'number')) {
         const blankIdx = blankRuns[0].idx;
         const prevLine = blankIdx > 0 ? normalizeLineStrict(trimmedLines[blankIdx - 1]) : '';
-        const expectedPrev = normalizeLineStrict(check.afterLine);
+        const expectedPrev = check.afterLine ? normalizeLineStrict(check.afterLine) : null;
+        const lineMatches = !expectedPrev || prevLine === expectedPrev;
+        const posMatches = typeof check.expectedAfterLineNumber !== 'number' || blankIdx === check.expectedAfterLineNumber;
         const hasLinesAfter = blankIdx < trimmedLines.length - 1;
-        atStanzaBoundary = prevLine === expectedPrev && hasLinesAfter;
+        atStanzaBoundary = lineMatches && posMatches && hasLinesAfter;
       }
 
       const ok = exactlyOneBlank && atStanzaBoundary;
       let detail;
       if (ok) {
-        detail = 'Pontosan 1 üres sor (2 Enter) választja el a két versszakot a versszakhatáron.';
+        detail = 'Pontosan 1 üres sor (2 Enter) választja el a két versszakot a 4. sor után.';
       } else if (blankRuns.length === 0) {
         detail = 'Hiányzik az üres elválasztó sor (csak 1 Enter van a két versszak között).';
       } else if (blankRuns.length === 1 && blankRuns[0].len > 1) {
         detail = `Túl sok üres sor van a két versszak között: ${blankRuns[0].len} üres sor (${blankRuns[0].len + 1} Enter); elvárt: pontosan 1 üres sor (2 Enter).`;
       } else if (exactlyOneBlank && !atStanzaBoundary) {
-        detail = `Az üres sor nem a két versszak határán („${check.afterLine}” után), hanem a versszak belsejében található.`;
+        const posNote = typeof check.expectedAfterLineNumber === 'number' ? ` a(z) ${check.expectedAfterLineNumber}. sor után` : '';
+        detail = `Az üres sor nem a pontos versszakhatáron${posNote} („${check.afterLine || ''}” után) található.`;
       } else {
         detail = `A versszakokon belül is található üres sor (üres sor-csoportok: ${blankRuns.map((b) => b.len).join(', ')} db); csak a két versszak között lehet pontosan 1 üres sor.`;
       }
@@ -229,27 +232,37 @@ function evaluateTxtCheck(check, ctx) {
     }
 
     case 'txt_word_replaced': {
-      // T-02: Szigorú, szóhatáros, kis-/nagybetűre és ékezetekre érzékeny keresés és csere ellenőrzése;
-      // ékezethibás/elírt új szó (pl. motorcsonak) és megmaradt/elírt régi szó (pl. mentöcsonak) is levonással jár
+      // T-02: Szigorú, szóhatáros, kis-/nagybetűre és ékezetekre érzékeny csereellenőrzés;
+      // stanzaIndex megadása esetén kizárólag a célversszakban lévő előfordulások érnek pontot,
+      // a rossz helyen lévő, hibás ékezetű vagy megmaradt régi szavak levonással járnak
       const oldStrictCount = countWholeWordStrict(rawText, check.oldWord);
       const oldLooseCount = countWholeWordStrict(h.stripAccents(rawText), h.stripAccents(check.oldWord));
       const oldCount = Math.max(oldStrictCount, oldLooseCount);
-      const newCount = countWholeWordStrict(rawText, check.newWord);
+
+      let targetScopeText = rawText;
+      if (typeof check.stanzaIndex === 'number') {
+        const { stanzas } = getLogicalStanzas(rawText, check.splitMarkerLine || 'Minden áldott reggel!');
+        targetScopeText = (stanzas[check.stanzaIndex] || []).join('\n');
+      }
+
+      const newCountInScope = countWholeWordStrict(targetScopeText, check.newWord);
+      const totalNewCount = countWholeWordStrict(rawText, check.newWord);
+      const outsideNewCount = Math.max(0, totalNewCount - newCountInScope);
       const newLooseCount = countWholeWordStrict(h.stripAccents(rawText), h.stripAccents(check.newWord));
-      const accentErrorNewCount = Math.max(0, newLooseCount - newCount);
+      const accentErrorNewCount = Math.max(0, newLooseCount - totalNewCount);
       const expected = check.expectedCount || 3;
       const cap = check.points;
 
       let score = 0;
-      if (oldCount === 0 && newCount === expected && accentErrorNewCount === 0) {
+      if (oldCount === 0 && newCountInScope === expected && outsideNewCount === 0 && accentErrorNewCount === 0) {
         score = cap;
-      } else if (newCount >= expected) {
-        const excess = newCount - expected;
-        score = Math.max(0, cap - excess - oldCount - accentErrorNewCount);
-      } else if (newCount > 0) {
-        score = Math.round((newCount / expected) * cap);
-        if (oldCount > 0 || accentErrorNewCount > 0) {
-          score = Math.max(0, score - oldCount - accentErrorNewCount);
+      } else if (newCountInScope >= expected) {
+        const excess = newCountInScope - expected;
+        score = Math.max(0, cap - excess - outsideNewCount - oldCount - accentErrorNewCount);
+      } else if (newCountInScope > 0) {
+        score = Math.round((newCountInScope / expected) * cap);
+        if (oldCount > 0 || outsideNewCount > 0 || accentErrorNewCount > 0) {
+          score = Math.max(0, score - oldCount - outsideNewCount - accentErrorNewCount);
         }
         score = Math.max(0, Math.min(cap - 1, score));
       }
@@ -257,12 +270,12 @@ function evaluateTxtCheck(check, ctx) {
       const status = score === cap ? 'ok' : score > 0 ? 'partial' : 'fail';
       let detail;
       if (status === 'ok') {
-        detail = `A csere („${check.oldWord}” → „${check.newWord}”) pontos helyesírással mind a(z) ${newCount} helyen sikerült.`;
-      } else if (newCount > expected) {
-        detail = `Túl sok „${check.newWord}” előfordulás: ${newCount} db (elvárt: pontosan ${expected} db, levonás), hibás alak: ${accentErrorNewCount} db, megmaradt „${check.oldWord}”: ${oldCount} db.`;
+        detail = `A csere („${check.oldWord}” → „${check.newWord}”) pontos helyesírással és jó helyen mind a(z) ${newCountInScope} alkalommal sikerült.`;
+      } else if (newCountInScope > expected || outsideNewCount > 0) {
+        detail = `Helyes versszakban „${check.newWord}”: ${newCountInScope} db, rossz helyen: ${outsideNewCount} db (elvárt: pontosan ${expected} db a célversszakban), hibás alak: ${accentErrorNewCount} db, megmaradt „${check.oldWord}”: ${oldCount} db.`;
       } else {
         const extra = accentErrorNewCount > 0 ? ` (${accentErrorNewCount} db ékezethibás/kis-nagybetűhibás alak levonással jár)` : '';
-        detail = `Helyes „${check.newWord}”: ${newCount} db${extra} (elvárt: pontosan ${expected} db), megmaradt/elírt „${check.oldWord}”: ${oldCount} db.`;
+        detail = `Helyes versszakban „${check.newWord}”: ${newCountInScope} db${extra} (elvárt: pontosan ${expected} db), megmaradt/elírt „${check.oldWord}”: ${oldCount} db.`;
       }
 
       return {

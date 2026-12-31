@@ -1,5 +1,6 @@
 {
   "id": "6_01_jegyzettomb",
+  "rubricVersion": "2026.3",
   "gradeLevel": 6,
   "subject": "Jegyzettömb",
   "fileType": "txt",
@@ -52,6 +53,7 @@
           "type": "txt_blank_line_between",
           "label": "Üres sor (2 Enter) a két versszak között",
           "afterLine": "Minden áldott reggel!",
+          "expectedAfterLineNumber": 4,
           "points": 1
         }
       ]
@@ -102,6 +104,8 @@
           "label": "mentőcsónak → motorcsónak (3×)",
           "oldWord": "mentőcsónak",
           "newWord": "motorcsónak",
+          "stanzaIndex": 0,
+          "splitMarkerLine": "Minden áldott reggel!",
           "expectedCount": 3,
           "points": 3
         }
@@ -116,6 +120,8 @@
           "label": "lába → keze (3×)",
           "oldWord": "lába",
           "newWord": "keze",
+          "stanzaIndex": 1,
+          "splitMarkerLine": "Minden áldott reggel!",
           "expectedCount": 3,
           "points": 3
         }

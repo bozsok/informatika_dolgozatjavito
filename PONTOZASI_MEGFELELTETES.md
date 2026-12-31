@@ -1,29 +1,29 @@
-# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2`)
+# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2` / `6/01: 2026.3`)
 
-Ez a dokumentum rögzíti a 12 dolgozat eredeti (`Source/`) tanári megoldókulcsai és a programban aktív, **érvényes** (`2026.2`) atomi pontozású rubrikái közötti eltéréseket, azok pedagógiai indoklását, valamint a nem automatizálható (kézzel ellenőrizendő) elemeket.
+Ez a dokumentum rögzíti a 12 dolgozat eredeti (`Source/`) tanári megoldókulcsai és a programban aktív, **érvényes** atomi pontozású rubrikái közötti eltéréseket, azok pedagógiai indoklását, valamint a nem automatizálható (kézzel ellenőrizendő) elemeket.
 
-- **Érvényes pontozás**: Mind a 12 dolgozatnál az **aktív programbeli (`2026.2`) rubrika** az irányadó.
+- **Érvényes pontozás**: Mind a 12 dolgozatnál az **aktív programbeli rubrika** az irányadó (`6/01`: `2026.3`, a többi 11 dolgozat: `2026.2`).
 - **Érdemjegy-szabály**: Szigorú százalékos ponthatár (`90–100%` → 5, `75–89%` → 4, `55–74%` → 3, `30–54%` → 2, `0–29%` → 1), felfelé kerekített (`Math.ceil`) minimumpontokkal.
-- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a `rubricVersion: "2026.2"` mezőt; a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak.
+- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a saját dolgozata aktuális `rubricVersion` mezőjét (`"2026.3"` a `6/01` Jegyzettömbnél, `"2026.2"` a többi 11 dolgozatnál); a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak. Eltérő rubrikaverziók keveredésekor az osztályösszesítő figyelmeztet.
 
 ---
 
 ## Összefoglaló táblázat
 
-| Dolgozat | Rubrika ID | Eredeti kulcs | Érvényes (`2026.2`) | Eltérés | Státusz |
-|---|---|---:|---:|---:|---|
-| 6/01 Jegyzettömb | `6_01_jegyzettomb` | 15 p | **17 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
-| 6/02 Betű- és bekezdésformázás | `6_02_betu_bekezdes` | 55 p | **64 p** | +9 p | Jóváhagyott (aktív rubrika érvényes) |
-| 6/03 Csillagászszakkör | `6_03_csillagasz` | 27 p | **28 p** | +1 p | Jóváhagyott (aktív rubrika érvényes) |
-| 6/04 Lúdas Patika | `6_04_ludas_patika` | 57 p | **72 p** | +15 p | Jóváhagyott (aktív rubrika érvényes) |
-| 7/01 Word ismétlés | `7_01_word_ismetles` | 43 p | **46 p** | +3 p | Jóváhagyott (aktív rubrika érvényes) |
-| 7/02 Táblázatok | `7_02_tablazatok` | 44 p | **46 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
-| 7/03 Táblázatok, tabulátorok | `7_03_tablazat_tabulator` | 48 p | **52 p** | +4 p | Jóváhagyott (aktív rubrika érvényes) |
-| 7/04 Naprendszer (témazáró) | `7_04_naprendszer_tz` | 85 p | **107 p** | +22 p | Jóváhagyott (aktív rubrika érvényes) |
-| 8/01 Árösszehasonlítás | `01_arosszehasonlitas` | 116 p | **122 p** | +6 p | Jóváhagyott (aktív rubrika érvényes) |
-| 8/02 Ki mit tud | `02_ki_mit_tud` | 159 p | **164 p** | +5 p | Jóváhagyott (aktív rubrika érvényes) |
-| 8/03 Szállodai nyilvántartás | `03_szallodai_nyilvantartas` | 129 p | **143 p** | +14 p | Jóváhagyott (aktív rubrika érvényes) |
-| 8/04 Excel témazáró | `04_temazaro` | 248 p | **254 p** | +6 p | Jóváhagyott (aktív rubrika érvényes) |
+| Dolgozat | Rubrika ID | Verzió | Eredeti kulcs | Érvényes | Eltérés | Státusz |
+|---|---|---|---:|---:|---:|---|
+| 6/01 Jegyzettömb | `6_01_jegyzettomb` | `2026.3` | 15 p | **17 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
+| 6/02 Betű- és bekezdésformázás | `6_02_betu_bekezdes` | `2026.2` | 55 p | **64 p** | +9 p | Jóváhagyott (aktív rubrika érvényes) |
+| 6/03 Csillagászszakkör | `6_03_csillagasz` | `2026.2` | 27 p | **28 p** | +1 p | Jóváhagyott (aktív rubrika érvényes) |
+| 6/04 Lúdas Patika | `6_04_ludas_patika` | `2026.2` | 57 p | **72 p** | +15 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/01 Word ismétlés | `7_01_word_ismetles` | `2026.2` | 43 p | **46 p** | +3 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/02 Táblázatok | `7_02_tablazatok` | `2026.2` | 44 p | **46 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/03 Táblázatok, tabulátorok | `7_03_tablazat_tabulator` | `2026.2` | 48 p | **52 p** | +4 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/04 Naprendszer (témazáró) | `7_04_naprendszer_tz` | `2026.2` | 85 p | **107 p** | +22 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/01 Árösszehasonlítás | `01_arosszehasonlitas` | `2026.2` | 116 p | **122 p** | +6 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/02 Ki mit tud | `02_ki_mit_tud` | `2026.2` | 159 p | **164 p** | +5 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/03 Szállodai nyilvántartás | `03_szallodai_nyilvantartas` | `2026.2` | 129 p | **143 p** | +14 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/04 Excel témazáró | `04_temazaro` | `2026.2` | 248 p | **254 p** | +6 p | Jóváhagyott (aktív rubrika érvényes) |
 
 ---
 
@@ -31,9 +31,9 @@ Ez a dokumentum rögzíti a 12 dolgozat eredeti (`Source/`) tanári megoldókulc
 
 ### 6. évfolyam
 
-#### 6/01 – Jegyzettömb (`6_01_jegyzettomb`, 15 p → **17 p**)
+#### 6/01 – Jegyzettömb (`6_01_jegyzettomb`, `rubricVersion: 2026.3`, 15 p → **17 p**)
 - **Eltérés (+2 p)**: A beadott fájl pontos nevének ellenőrzése (`Szövegszerkesztés teszt.txt`) önálló 2 pontos tételként került be.
-- **Szigorítás**: Túl sok beillesztésnél `−1 p` levonás; kis-/nagybetűre, írásjelre és ékezetre érzékeny szóhatáros csereellenőrzés.
+- **Szigorítás (`2026.3`)**: Túl sok beillesztésnél `−1 p` levonás; az egyetlen üres sor kizárólag pontosan a 4. sor (*„Minden áldott reggel!”*) után ér pontot; a szócsere kis-/nagybetűre, írásjelre, ékezetre és célversszakra (`1.` ill. `2.` versszak) szigorúan érzékeny, hibás vagy rossz helyen lévő alakokért levonás jár.
 - **Kézzel ellenőrizendő / nem bizonyítható**: A beadott `.txt` fájlból nem állapítható meg, hogy a tanuló ténylegesen a vágólapot (másolás–beillesztés) és a Keresés–csere párbeszédablakot használta-e, vagy kézzel írta át a szöveget.
 
 #### 6/02 – Betű- és bekezdésformázások (`6_02_betu_bekezdes`, 55 p → **64 p**)

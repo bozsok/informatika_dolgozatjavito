@@ -1,5 +1,12 @@
 # Változásnapló (CHANGELOG)
 
+## [2.4.2] – 2026-12-31
+
+### Osztályösszesítő és Jegyzettömb-szigorítás
+* **Tételazonosító alapú osztályösszesítő (`U-03`)**: a `summaryExporter.js` feladatonkénti osztály-elemzése tömbindex helyett kizárólag `item.id` alapján párosít, így eltérő tételsorrendnél sem torzul az átlag; eltérő `rubricVersion` értékek keveredésekor figyelmeztető sáv (`.version-warning`) jelenik meg.
+* **Jegyzettömb további szigorítása (`T-01`, `T-02`, `rubricVersion: 2026.3`)**: az egyetlen üres sor kizárólag pontosan a 4. sor (*„Minden áldott reggel!”*) után ér `1` pontot (`expectedAfterLineNumber: 4`); a szócsere (`mentőcsónak → motorcsónak` és `lába → keze`) kizárólag a saját célversszakában (`stanzaIndex: 0` ill. `1`) ér pontot, a rossz helyen lévő előfordulások levonással járnak.
+* **Rubrika-verziózás (`6_01_jegyzettomb`: `2026.3`)**: a szigorított `6/01` Jegyzettömb rubrika külön `2026.3` verziót kapott (a többi 11 dolgozat `2026.2`), a [PONTOZASI_MEGFELELTETES.md](PONTOZASI_MEGFELELTETES.md) bevezetője és összefoglaló táblázata (külön `Verzió` oszloppal) frissítve.
+
 ## [2.4.1] – 2026-12-31
 
 ### Záró audit-javítások és biztonsági szigorítások

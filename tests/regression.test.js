@@ -163,7 +163,7 @@ async function testTxtStrictness() {
   const r601 = getRubricById('6_01_jegyzettomb');
   const perfect = fs.readFileSync(path.join(ROOT, 'src/etalon/6_01_jegyzettomb/Megoldás.txt'), 'utf8');
   const evExtra = await evaluateTxtDocument(Buffer.from("Dob'bele, itt van a motorcsónak,\r\n" + perfect, 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
-  assert.strictEqual(evExtra.score, 15, '4x beillesztésnél levonás (15/17)');
+  assert.strictEqual(evExtra.score, 14, '4x beillesztésnél levonás és az üres sor sem a 4. sor után áll (14/17)');
   const evAccent = await evaluateTxtDocument(Buffer.from(perfect.replace(/motorcsónak/g, 'motorcsonak'), 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
   assert.strictEqual(evAccent.score, 11, 'ékezethibás motorcsonak szigorú elutasítás (11/17)');
 
@@ -178,6 +178,17 @@ async function testTxtStrictness() {
   // T-02: 3 helyes motorcsónak + 1 extra hibás motorcsonak → szócsere 2/3 pont (levonás)
   const evExtraTypo = await evaluateTxtDocument(Buffer.from(perfect + '\r\nmotorcsonak', 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
   assert.strictEqual(evExtraTypo.items.find((i) => i.id === 6).score, 2, 'Extra hibás motorcsonak levonást ad a szócserére (2/3, T-02)');
+
+  // T-01 szigorítás: idő előtt megismételt zárósor (2. sor) utáni üres sor → 0/1 pont (csak a 4. sor után jó!)
+  const earlyClose = "Dob'bele, itt van a motorcsónak,\r\nMinden áldott reggel!\r\n\r\nDob'bele, itt van a motorcsónak,\r\nDob'bele, itt van a motorcsónak,\r\nMinden áldott reggel!";
+  const evEarlyClose = await evaluateTxtDocument(Buffer.from(earlyClose, 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
+  assert.strictEqual(evEarlyClose.items.find((i) => i.id === 3).checks.find((c) => c.label.includes('Üres sor')).score, 0, '2. sor utáni üres sor 0/1 pont');
+
+  // T-02 szigorítás: rossz versszakban lévő 3× motorcsónak → 0/3 pont
+  const wrongPlace = "Dob'bele, itt van a hajó,\r\nDob'bele, itt van a hajó,\r\nDob'bele, itt van a hajó,\r\nMinden áldott reggel!\r\n\r\nmotorcsónak\r\nmotorcsónak\r\nmotorcsónak\r\nMinden áldott reggel!";
+  const evWrongPlace = await evaluateTxtDocument(Buffer.from(wrongPlace, 'utf8'), 'Szövegszerkesztés teszt.txt', 'Teszt', r601);
+  assert.strictEqual(evWrongPlace.items.find((i) => i.id === 6).score, 0, 'Rossz versszakba írt 3× motorcsónak 0/3 pont');
+
   console.log('PASS [TXT, T-01, T-02] 6/01 szigorúsági, versszakhatár- és szócsere-tesztek rendben.');
 }
 
@@ -191,8 +202,8 @@ async function testRubricVersions() {
     'Teszt',
     getRubricById('6_01_jegyzettomb')
   );
-  assert.strictEqual(evTxt.rubricVersion, '2026.2');
-  console.log('PASS [A-01] Rubrika-verziózás (2026.2) minden rubrikán és értékelésen jelen van.');
+  assert.strictEqual(evTxt.rubricVersion, '2026.3');
+  console.log('PASS [A-01] Rubrika-verziózás (2026.2 / 6_01: 2026.3) minden rubrikán és értékelésen jelen van.');
 }
 
 async function testDuplicateStudentNamesAndSummary() {
@@ -226,6 +237,46 @@ async function testDuplicateStudentNamesAndSummary() {
   assert(html.includes('1 / 2 fő'), 'Összesítő pontosan 1 / 2 főt mutat');
   const okBadges = (html.match(/class="badge badge-ok"/g) || []).length;
   assert.strictEqual(okBadges, 1, 'Csak 1 tanuló szerepel Kiértékelve jelvénnyel');
+
+  // U-03: Felcserélt tételsorrendnél item.id alapján párosít (100% és 0%, nem 50% és 50%) + eltérő rubricVersion jelzése
+  const reorderedHtml = generateSummaryHtml(
+    [
+      {
+        studentId: s1.id,
+        studentName: s1.name,
+        rubricTitle: 'Teszt',
+        rubricVersion: '2026.2',
+        score: 2,
+        maxScore: 4,
+        percent: 50,
+        grade: 2,
+        items: [
+          { id: 1, title: 'Első tétel', score: 2, max: 2 },
+          { id: 2, title: 'Második tétel', score: 0, max: 2 },
+        ],
+      },
+      {
+        studentId: s2.id,
+        studentName: s2.name,
+        rubricTitle: 'Teszt',
+        rubricVersion: 'legacy',
+        score: 2,
+        maxScore: 4,
+        percent: 50,
+        grade: 2,
+        items: [
+          { id: 2, title: 'Második tétel', score: 0, max: 2 },
+          { id: 1, title: 'Első tétel', score: 2, max: 2 },
+        ],
+      },
+    ],
+    { className: '6.a', rosterStudents: [s1, s2], rubricTitle: 'Teszt' }
+  );
+  assert(reorderedHtml.includes('Első tétel') && reorderedHtml.includes('<strong>100%</strong>'), '1. tétel átlaga 100%');
+  assert(reorderedHtml.includes('Második tétel') && reorderedHtml.includes('<strong>0%</strong>'), '2. tétel átlaga 0%');
+  assert(!reorderedHtml.includes('<strong>50%</strong>'), 'Felcserélt sorrend nem torzítja 50%-ra');
+  assert(reorderedHtml.includes('eltérő rubrikaverziók'), 'Eltérő rubricVersion esetén figyelmeztetés jelenik meg');
+
   console.log('PASS [D-05, U-03] Azonos nevű tanulók stabil azonosítása és ID-alapú összesítő rendben.');
 }
 
