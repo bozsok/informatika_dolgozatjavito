@@ -1,14 +1,25 @@
 const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+
+// Minden tárolási és HTTP-teszt teljesen elszigetelt, szintetikus ideiglenes adatmappában fut
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dolgozat-javito-test-'));
+process.env.APP_DATA_DIR = TEST_DATA_DIR;
+
 const JSZip = require('jszip');
 const ExcelJS = require('exceljs');
 
 const { getAllRubrics, getRubricById } = require('../src/rubrics');
-const { calculateGrade, buildThresholds } = require('../src/evaluator/helpers');
+const { calculateGrade, buildThresholds, isPercentFormat, hasTwoDecimals, isDottedStyle, hasCustomUnit, isCurrencyFt } = require('../src/evaluator/helpers');
 const { evaluateTxtDocument } = require('../src/evaluator/txtEngine');
 const { evaluateWordDocument } = require('../src/evaluator/wordEngine');
+const { parseDocx } = require('../src/evaluator/wordHelpers');
 const { evaluateWorkbook } = require('../src/evaluator/engine');
+const { generateSummaryHtml } = require('../src/evaluator/summaryExporter');
+const classStore = require('../src/storage/classStore');
+const sessionStore = require('../src/storage/sessionStore');
+const { app } = require('../server');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -93,6 +104,61 @@ async function testExcelIfBoundaryAndLiterals() {
   console.log('PASS [X-01] Excel HA határérték és pontos ágszöveg-ellenőrzés rendben.');
 }
 
+async function testExcelFormulaStructureAndOrder() {
+  // 1. Szállodai nyilvántartás: osztás, kivonás sorrendje és kommutatív szorzás
+  const r03 = getRubricById('03_szallodai_nyilvantartas');
+  const buf03 = fs.readFileSync(path.join(ROOT, 'src/etalon/03_szallodai_nyilvantartas/MEGOLDÁS - 03 Gyakorlati jegy.xlsx'));
+
+  const eval03 = async (cellAddr, formula, itemId) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf03);
+    wb.worksheets[0].getCell(cellAddr).value = { formula, result: 1 };
+    const ev = await evaluateWorkbook(await wb.xlsx.writeBuffer(), 'Szállodai nyilvántartás.xlsx', 'Teszt', r03);
+    return ev.items.find((i) => i.id === itemId).score;
+  };
+
+  assert.strictEqual(await eval03('I6', 'H6/$H$3', 14), 30, 'Helyes osztás H6/$H$3: 30/30');
+  assert.strictEqual(await eval03('I6', '$H$3/H6', 14), 29, 'Fordított osztás $H$3/H6 nem kaphat képletpontot: 29/30');
+  assert.strictEqual(await eval03('I6', 'H6/$H$3+1', 14), 29, 'Extra tag az osztásban nem kaphat képletpontot: 29/30');
+  assert.strictEqual(await eval03('D6', 'C6-B6', 9), 20, 'Helyes kivonás C6-B6: 20/20');
+  assert.strictEqual(await eval03('D6', 'B6-C6', 9), 19, 'Fordított kivonás B6-C6 nem kaphat pontot: 19/20');
+  assert.strictEqual(await eval03('E6', '$D$3*D6', 10), 20, 'Kommutatív szorzás $D$3*D6 elfogadva: 20/20');
+
+  // 2. Témazáró: sub_and_mul (I25)
+  const r04 = getRubricById('04_temazaro');
+  const buf04 = fs.readFileSync(path.join(ROOT, 'src/etalon/04_temazaro/MEGOLDÁS - Témazáró dolgozat.xlsx'));
+  const eval04 = async (cellAddr, formula, itemId) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf04);
+    wb.worksheets[0].getCell(cellAddr).value = { formula, result: 1 };
+    const ev = await evaluateWorkbook(await wb.xlsx.writeBuffer(), '2026-27 Témazáró Excel Teszt Elek.xlsx', 'Teszt', r04);
+    return ev.items.find((i) => i.id === itemId).score;
+  };
+
+  assert.strictEqual(await eval04('I25', 'G25*(1-H25)', 37), 14, 'G25*(1-H25) elfogadva: 14/14');
+  assert.strictEqual(await eval04('I25', 'G25*H25-G25', 37), 13, 'Fordított kivonás G25*H25-G25 csak részpont (13/14)');
+
+  // 3. Ki mit tud: SUM, AVERAGE, MIN, MAX, COUNTIF argumentum-ellenőrzés
+  const r02 = getRubricById('02_ki_mit_tud');
+  const buf02 = fs.readFileSync(path.join(ROOT, 'src/etalon/02_ki_mit_tud/MEGOLDÁS - 02 Gyakorlati jegy.xlsx'));
+  const eval02 = async (cellAddr, formula, itemId) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf02);
+    wb.worksheets[0].getCell(cellAddr).value = { formula, result: 1 };
+    const ev = await evaluateWorkbook(await wb.xlsx.writeBuffer(), 'Ki mit tud.xlsx', 'Teszt', r02);
+    return ev.items.find((i) => i.id === itemId).score;
+  };
+
+  assert.strictEqual(await eval02('E5', 'SUM(A1:A2)+B5:D5', 11), 13, 'Külső tagos SUM elutasítva (13/15)');
+  assert.strictEqual(await eval02('E5', 'SUM(B5:D5,A1)', 11), 14, 'Extra argumentumos SUM tartománypontja elutasítva (14/15)');
+  assert.strictEqual(await eval02('F5', 'AVERAGE(A1:A2)+B5:D5', 12), 13, 'Külső tagos AVERAGE elutasítva (13/15)');
+  assert.strictEqual(await eval02('D13', 'MIN(B5:D9,E5)', 23), 5, 'Extra argumentumos MIN elutasítva (5/6)');
+  assert.strictEqual(await eval02('D14', 'MAX(B5:D9)+1', 23), 4, 'Külső tagos MAX elutasítva (4/6)');
+  assert.strictEqual(await eval02('D17', 'COUNTIF(4,B5:D9)', 27), 1, 'Felcserélt argumentumú COUNTIF elutasítva (1/3)');
+  assert.strictEqual(await eval02('D17', 'COUNTIF(A1:A2,4)+B5:D9', 27), 1, 'Külső tagos COUNTIF elutasítva (1/3)');
+  console.log('PASS [X-02] Excel osztás/kivonás sorrend és függvény-argumentum ellenőrzés rendben.');
+}
+
 async function testTxtStrictness() {
   const r601 = getRubricById('6_01_jegyzettomb');
   const perfect = fs.readFileSync(path.join(ROOT, 'src/etalon/6_01_jegyzettomb/Megoldás.txt'), 'utf8');
@@ -103,13 +169,535 @@ async function testTxtStrictness() {
   console.log('PASS [TXT] 6/01 szigorúsági és levonási tesztek rendben.');
 }
 
+async function testRubricVersions() {
+  for (const r of getAllRubrics()) {
+    assert(r.rubricVersion && r.rubricVersion.length > 0, `Hiányzó rubricVersion: ${r.id}`);
+  }
+  const evTxt = await evaluateTxtDocument(
+    fs.readFileSync(path.join(ROOT, 'src/etalon/6_01_jegyzettomb/Megoldás.txt')),
+    'Szövegszerkesztés teszt.txt',
+    'Teszt',
+    getRubricById('6_01_jegyzettomb')
+  );
+  assert.strictEqual(evTxt.rubricVersion, '2026.2');
+  console.log('PASS [A-01] Rubrika-verziózás (2026.2) minden rubrikán és értékelésen jelen van.');
+}
+
+async function testDuplicateStudentNamesAndSummary() {
+  // Szintetikus KRÉTA-export két azonos nevű tanulóval
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Tanulók');
+  ws.addRow(['Neve', 'B', 'C', 'D', 'E', 'F', 'Osztály']);
+  ws.addRow(['NAGY BENCE', '', '', '', '', '', '6.a']);
+  ws.addRow(['NAGY BENCE', '', '', '', '', '', '6.a']);
+  const buf = await wb.xlsx.writeBuffer();
+  const imported = await classStore.parseKretaExportBuffer(buf, '6-8');
+  assert.strictEqual(imported.length, 1);
+  assert.strictEqual(imported[0].students.length, 2, 'Két azonos nevű tanuló megmaradt');
+  const [s1, s2] = imported[0].students;
+  assert.notStrictEqual(s1.id, s2.id, 'Két azonos nevű tanuló eltérő stabil ID-t kapott');
+
+  // Csak az első ad be dolgozatot → összesítő pontosan 1/2 főt és 1 badge-ok sort mutasson
+  const html = generateSummaryHtml(
+    [{
+      studentId: s1.id,
+      studentName: s1.name,
+      rubricTitle: 'Teszt dolgozat',
+      score: 17,
+      maxScore: 17,
+      percent: 100,
+      grade: 5,
+      items: [{ id: 1, title: 'Tétel', score: 17, max: 17 }],
+    }],
+    { className: '6.a', rosterStudents: [s1, s2], rubricTitle: 'Teszt dolgozat' }
+  );
+  assert(html.includes('1 / 2 fő'), 'Összesítő pontosan 1 / 2 főt mutat');
+  const okBadges = (html.match(/class="badge badge-ok"/g) || []).length;
+  assert.strictEqual(okBadges, 1, 'Csak 1 tanuló szerepel Kiértékelve jelvénnyel');
+  console.log('PASS [D-05, U-03] Azonos nevű tanulók stabil azonosítása és ID-alapú összesítő rendben.');
+}
+
+async function testSchoolYearIsolationAndCorruptionBackup() {
+  const testClassId = '__test_sy_cls__';
+  const testRubricId = '6_01_jegyzettomb';
+  const sessionsDir = path.join(TEST_DATA_DIR, 'sessions');
+
+  sessionStore.setStudentEvaluation(testClassId, testRubricId, 'stu_1', { score: 17, maxScore: 17, items: [] }, '2026-2027');
+  const s26 = sessionStore.loadSession(testClassId, testRubricId, '2026-2027');
+  const s27 = sessionStore.loadSession(testClassId, testRubricId, '2027-2028');
+  assert(s26.records.stu_1, '2026-2027 tanév tartalmazza a rekordot');
+  assert.strictEqual(Object.keys(s27.records).length, 0, '2027-2028 tanév üres (elkülönített)');
+
+  // Sérült JSON → hiba + .corrupt.*.bak mentés + visszaállítás
+  const targetFile = path.join(sessionsDir, `2026-2027__${testClassId}__${testRubricId}.json`);
+  const validBackup = fs.readFileSync(targetFile, 'utf8');
+  fs.writeFileSync(targetFile, '{ hibás json', 'utf8');
+  let threw = false;
+  try {
+    sessionStore.loadSession(testClassId, testRubricId, '2026-2027');
+  } catch (err) {
+    threw = /Sérült a munkamenet-fájl/.test(err.message);
+  }
+  assert(threw, 'Sérült JSON hibát dobott');
+  const bakFiles = fs.readdirSync(sessionsDir).filter((f) => f.includes(testClassId) && f.includes('.corrupt.'));
+  assert(bakFiles.length >= 1, 'Biztonsági másolat (.corrupt.*.bak) létrejött');
+
+  // Helyreállítás
+  fs.writeFileSync(targetFile, validBackup, 'utf8');
+  const restored = sessionStore.loadSession(testClassId, testRubricId, '2026-2027');
+  assert.strictEqual(restored.records.stu_1.evaluation.score, 17, 'Helyreállítás után újra olvasható');
+  console.log('PASS [D-06, D-02] Tanév-elkülönítés és sérült JSON biztonsági másolat/helyreállítás rendben.');
+}
+
+async function testWordImagesStylesAndMissingParagraphs() {
+  // W-03: Felcserélt képek a 6/04 Lúdas Patika etalonban
+  const base604 = fs.readFileSync(path.join(ROOT, 'src/etalon/6_04_ludas_patika/Megoldás.docx'));
+  const zip604 = await JSZip.loadAsync(base604);
+  const docXml = await zip604.file('word/document.xml').async('string');
+  const embeds = [...docXml.matchAll(/r:embed="(rId\d+)"/g)].map((m) => m[1]);
+  assert(embeds.length >= 2, '6/04 legalább 2 beágyazott képet tartalmaz');
+  const swappedXml = docXml
+    .replace(`r:embed="${embeds[0]}"`, 'r:embed="__SWAP_TMP__"')
+    .replace(`r:embed="${embeds[1]}"`, `r:embed="${embeds[0]}"`)
+    .replace('r:embed="__SWAP_TMP__"', `r:embed="${embeds[1]}"`);
+  zip604.file('word/document.xml', swappedXml);
+  const swappedBuf = await zip604.generateAsync({ type: 'nodebuffer' });
+  const evSwapped = await evaluateWordDocument(swappedBuf, 'Lúdas Patika.docx', 'Teszt', getRubricById('6_04_ludas_patika'));
+  assert(evSwapped.score <= 70, `Felcserélt képek nem kaphatják meg a correctMedia pontokat (kapott: ${evSwapped.score}/72)`);
+
+  // W-01: Örökölt stílus (basedOn -> Normal)
+  const zipStyle = new JSZip();
+  zipStyle.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Arial"/><w:sz w:val="28"/></w:rPr></w:style>
+      <w:style w:type="paragraph" w:styleId="CustomChild"><w:name w:val="CustomChild"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>
+    </w:styles>`);
+  zipStyle.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body><w:p><w:pPr><w:pStyle w:val="CustomChild"/></w:pPr><w:r><w:t>Teszt</w:t></w:r></w:p></w:body>
+    </w:document>`);
+  const parsedStyle = await parseDocx(await zipStyle.generateAsync({ type: 'nodebuffer' }));
+  assert.strictEqual(parsedStyle.paragraphs[0].runs[0].font, 'Arial', 'Örökölt betűtípus feloldva');
+  assert.strictEqual(parsedStyle.paragraphs[0].runs[0].sizePt, 14, 'Örökölt betűméret feloldva');
+  assert.strictEqual(parsedStyle.paragraphs[0].jc, 'center', 'Stílus igazítás feloldva');
+  console.log('PASS [W-03, W-01, W-02] Word kép-r:embed azonosítás és örökölt stíluskezelés rendben.');
+}
+
+async function testWordTabsTocPageAndCaptions() {
+  // W-06: 7/03-ban 0 cm pozíciójú pontvonalas tabulátor nem ér pontot
+  const r703 = getRubricById('7_03_tablazat_tabulator');
+  const zip703 = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/7_03_tablazat_tabulator/Megoldás.docx')));
+  let xml703 = await zip703.file('word/document.xml').async('string');
+  // Az első 3 pontvonalas tabulátor pozícióját (Azonosító anyagok) 0-ra állítjuk
+  let replaced = 0;
+  xml703 = xml703.replace(/w:leader="dot"\s+w:pos="\d+"/g, (m) => {
+    if (replaced < 3) {
+      replaced += 1;
+      return 'w:leader="dot" w:pos="0"';
+    }
+    return m;
+  });
+  zip703.file('word/document.xml', xml703);
+  const ev703Zero = await evaluateWordDocument(await zip703.generateAsync({ type: 'nodebuffer' }), 'Táblázatok, tabulátorok.docx', 'Teszt', r703);
+  assert.strictEqual(ev703Zero.items.find((i) => i.id === 7).score, 0, '0 cm pozíciójú pontvonalas tabulátor 0/6 pont');
+
+  // W-06: Két táblázatcímke (Mennyiség <-> Tömeg) felcserélése → 6. tétel 7/9
+  const zip703Swap = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, 'src/etalon/7_03_tablazat_tabulator/Megoldás.docx')));
+  let xml703Swap = await zip703Swap.file('word/document.xml').async('string');
+  xml703Swap = xml703Swap
+    .replace('Mennyiség:', '__TMP_LABEL__')
+    .replace('Tömeg:', 'Mennyiség:')
+    .replace('__TMP_LABEL__', 'Tömeg:');
+  zip703Swap.file('word/document.xml', xml703Swap);
+  const ev703Swap = await evaluateWordDocument(await zip703Swap.generateAsync({ type: 'nodebuffer' }), 'Táblázatok, tabulátorok.docx', 'Teszt', r703);
+  assert.strictEqual(ev703Swap.items.find((i) => i.id === 6).score, 7, 'Két táblázatcímke felcserélésekor 7/9 pont');
+
+  // W-07: 7/04 valódi TOC mező, valódi PAGE mező és pontos képaláírás
+  const r704 = getRubricById('7_04_naprendszer_tz');
+  const base704 = fs.readFileSync(path.join(ROOT, 'src/etalon/7_04_naprendszer_tz/Megoldás.docx'));
+
+  // 1) Valódi TOC mező eltávolítása + sima "TOC" szöveg → 8. tétel 1/3 (csak a cím marad)
+  const zipNoToc = await JSZip.loadAsync(base704);
+  let docNoToc = await zipNoToc.file('word/document.xml').async('string');
+  docNoToc = docNoToc
+    .replace(/<w:instrText[^>]*>[^<]*\bTOC\b[^<]*<\/w:instrText>/gi, '<w:t>TOC</w:t>')
+    .replace(/Table of Contents/gi, 'PlainText');
+  zipNoToc.file('word/document.xml', docNoToc);
+  const evNoToc = await evaluateWordDocument(await zipNoToc.generateAsync({ type: 'nodebuffer' }), 'Naprendszer és a nap.docx', 'Teszt', r704);
+  assert.strictEqual(evNoToc.items.find((i) => i.id === 8).score, 1, 'Sima TOC szöveg valódi mező nélkül nem ér TOC pontot (1/3)');
+
+  // 2) Valódi PAGE mező lecserélése sima "PAGE" szövegre a láblécekben → 5. tétel 4/6
+  const zipNoPage = await JSZip.loadAsync(base704);
+  for (const f of ['word/footer1.xml', 'word/footer2.xml']) {
+    if (zipNoPage.file(f)) {
+      const fx = await zipNoPage.file(f).async('string');
+      zipNoPage.file(f, fx.replace(/<w:instrText[^>]*>[^<]*\bPAGE\b[^<]*<\/w:instrText>/gi, '<w:t>PAGE</w:t>'));
+    }
+  }
+  const evNoPage = await evaluateWordDocument(await zipNoPage.generateAsync({ type: 'nodebuffer' }), 'Naprendszer és a nap.docx', 'Teszt', r704);
+  assert.strictEqual(evNoPage.items.find((i) => i.id === 5).score, 4, 'Sima PAGE szöveg valódi mező nélkül nem ér oldalszám-pontot (4/6)');
+
+  // 3) "4. ábra A Nap" felirat eltávolítása → a törzsszövegben lévő "A Naprendszer..." nem ad hamis pozitív pontot (38/40)
+  const zipNoCap = await JSZip.loadAsync(base704);
+  let docNoCap = await zipNoCap.file('word/document.xml').async('string');
+  docNoCap = docNoCap.replace(/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/gi, (whole, inner) => {
+    const plain = [...inner.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map((m) => m[1]).join('').trim();
+    return /^4\.\s*ábra\s*A Nap$/i.test(plain) ? '<w:txbxContent></w:txbxContent>' : whole;
+  });
+  zipNoCap.file('word/document.xml', docNoCap);
+  const evNoCap = await evaluateWordDocument(await zipNoCap.generateAsync({ type: 'nodebuffer' }), 'Naprendszer és a nap.docx', 'Teszt', r704);
+  assert.strictEqual(evNoCap.items.find((i) => i.id === 6).score, 38, 'Hiányzó "A Nap" képfeliratnál a törzsszöveg nem ad hamis pontot (38/40)');
+
+  // 4) Első két kép feliratának felcserélése → 6. tétel 36/40
+  const zipSwapCap = await JSZip.loadAsync(base704);
+  let docSwapCap = await zipSwapCap.file('word/document.xml').async('string');
+  docSwapCap = docSwapCap
+    .replace(/A tejútrendszer és a Nap/gi, '__TMP_CAP_1__')
+    .replace(/A Nagybolygók sorrendje a Naptól távolodva/gi, 'A tejútrendszer és a Nap')
+    .replace(/__TMP_CAP_1__/g, 'A Nagybolygók sorrendje a Naptól távolodva');
+  zipSwapCap.file('word/document.xml', docSwapCap);
+  const evSwapCap = await evaluateWordDocument(await zipSwapCap.generateAsync({ type: 'nodebuffer' }), 'Naprendszer és a nap.docx', 'Teszt', r704);
+  assert.strictEqual(evSwapCap.items.find((i) => i.id === 6).score, 36, 'Első két kép feliratának felcserélésekor 36/40 pont');
+
+  console.log('PASS [W-06, W-07] Word tabulátorpozíció, valódi TOC/PAGE mező és pontos képaláírás rendben.');
+}
+
+async function testHttpApiAndRevisionConflict() {
+  const { classObj: synthCls } = classStore.upsertClass({
+    name: '6.teszt',
+    studentNames: ['Teszt Elek'],
+  });
+  const synthStu = synthCls.students[0];
+  const testRubricId = '6_01_jegyzettomb';
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  try {
+    const port = server.address().port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert.strictEqual(healthRes.status, 200);
+    const health = await healthRes.json();
+    assert.strictEqual(health.ok, true);
+
+    const syRes = await fetch(`${baseUrl}/api/school-years`);
+    assert.strictEqual(syRes.status, 200);
+    const syData = await syRes.json();
+    assert(syData.current && Array.isArray(syData.schoolYears) && syData.schoolYears.includes(syData.current), '/api/school-years visszaadja az aktuális tanévet és a listát');
+
+    // D-03: Revízió-ütközés (409 Conflict) két párhuzamos fül szimulálásával
+    const baseEval = {
+      rubricId: testRubricId,
+      rubricVersion: '2026.2',
+      studentId: synthStu.id,
+      studentName: synthStu.name,
+      items: [{ id: 1, title: 'Tétel 1', score: 2, max: 2, overrideNote: '' }],
+    };
+    const saved = sessionStore.setStudentEvaluation(synthCls.id, testRubricId, synthStu.id, baseEval);
+    const rev1 = saved.records[synthStu.id].revision;
+
+    // 1. fül menti rev1 alapján → 200 és rev2 lesz
+    const put1 = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${testRubricId}/student/${synthStu.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedRevision: rev1, evaluation: { items: [{ id: 1, score: 1, overrideNote: '1. fül' }] } }),
+    });
+    assert.strictEqual(put1.status, 200);
+    const put1Data = await put1.json();
+    assert.strictEqual(put1Data.revision, rev1 + 1);
+
+    // 2. fül elavult rev1-gyel próbál menteni → 409 Conflict!
+    const put2 = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${testRubricId}/student/${synthStu.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedRevision: rev1, evaluation: { items: [{ id: 1, score: 0, overrideNote: '2. fül' }] } }),
+    });
+    assert.strictEqual(put2.status, 409, 'Elavult revízióra HTTP 409 Conflict érkezik');
+    const put2Data = await put2.json();
+    assert.strictEqual(put2Data.code, 'REVISION_CONFLICT');
+    assert.strictEqual(put2Data.serverEvaluation.score, 1, 'Az 1. fül mentése sértetlen maradt');
+
+    // D-06: Korábbi tanév exportja (tanulói HTML és osztályösszesítő) a saját tanév pontját használja
+    const syOld = '2025-2026';
+    const syCur = '2026-2027';
+    sessionStore.setStudentEvaluation(synthCls.id, testRubricId, synthStu.id, {
+      rubricId: testRubricId,
+      rubricVersion: '2026.2',
+      rubricTitle: '01 – Jegyzettömb',
+      studentId: synthStu.id,
+      studentName: synthStu.name,
+      filename: 'teszt.txt',
+      items: [{ id: 1, title: 'Tétel', score: 7, max: 17, checks: [] }],
+    }, syOld);
+    sessionStore.setStudentEvaluation(synthCls.id, testRubricId, synthStu.id, {
+      rubricId: testRubricId,
+      rubricVersion: '2026.2',
+      rubricTitle: '01 – Jegyzettömb',
+      studentId: synthStu.id,
+      studentName: synthStu.name,
+      filename: 'teszt.txt',
+      items: [{ id: 1, title: 'Tétel', score: 15, max: 17, checks: [] }],
+    }, syCur);
+
+    const htmlRes = await fetch(`${baseUrl}/api/report/html`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ classId: synthCls.id, rubricId: testRubricId, studentId: synthStu.id, schoolYear: syOld }),
+    });
+    assert.strictEqual(htmlRes.status, 200);
+    const htmlBody = await htmlRes.text();
+    assert(htmlBody.includes('7 / 17') || htmlBody.includes('7/17'), 'Korábbi tanév tanulói HTML-je 7/17 pontot tartalmaz');
+    assert(!htmlBody.includes('15 / 17') && !htmlBody.includes('15/17'), 'Korábbi tanév tanulói HTML-je nem veszi át a 15/17 pontot');
+
+    const sumRes = await fetch(`${baseUrl}/api/report/summary-html`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ classId: synthCls.id, rubricId: testRubricId, schoolYear: syOld }),
+    });
+    assert.strictEqual(sumRes.status, 200);
+    const sumBody = await sumRes.text();
+    assert(sumBody.includes('<strong>7</strong> / 17 p'), 'Korábbi tanév osztályösszesítője 7/17 pontot tartalmaz');
+    assert(!sumBody.includes('<strong>15</strong> / 17 p'), 'Korábbi tanév osztályösszesítője nem veszi át a 15/17 pontot');
+
+    console.log('PASS [D-03, D-06, O-04] HTTP API (/api/health), revízió-ütközés (409) és tanéves export teszt rendben.');
+
+    // X-07 HTTP: Több nem egyező nevű munkalap esetén 422 SHEET_SELECTION_REQUIRED és NEM ment rekordot
+    const r02 = getRubricById('02_ki_mit_tud');
+    const wbAmbig = new ExcelJS.Workbook();
+    wbAmbig.addWorksheet('Munka1');
+    wbAmbig.addWorksheet('MasikLap');
+    const ambigBuf = await wbAmbig.xlsx.writeBuffer();
+
+    const fd1 = new FormData();
+    fd1.append('file', new Blob([ambigBuf]), 'Ki mit tud.xlsx');
+    fd1.append('studentId', synthStu.id);
+    fd1.append('studentName', synthStu.name);
+    const res422 = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${r02.id}/evaluate-student`, {
+      method: 'POST',
+      body: fd1,
+    });
+    assert.strictEqual(res422.status, 422, 'Több nem egyező munkalapra HTTP 422 érkezik');
+    const data422 = await res422.json();
+    assert.strictEqual(data422.code, 'SHEET_SELECTION_REQUIRED');
+    assert.deepStrictEqual(data422.sheets, ['Munka1', 'MasikLap']);
+    const after422 = sessionStore.loadSession(synthCls.id, r02.id);
+    assert.strictEqual(after422.records[synthStu.id], undefined, '422 esetén nem mentődik értékelés');
+
+    // Tanári választással (sheetName='MasikLap') lefut és mentődik
+    const fd2 = new FormData();
+    fd2.append('file', new Blob([ambigBuf]), 'Ki mit tud.xlsx');
+    fd2.append('studentId', synthStu.id);
+    fd2.append('studentName', synthStu.name);
+    fd2.append('sheetName', 'MasikLap');
+    const res200 = await fetch(`${baseUrl}/api/sessions/${synthCls.id}/${r02.id}/evaluate-student`, {
+      method: 'POST',
+      body: fd2,
+    });
+    assert.strictEqual(res200.status, 200);
+    const data200 = await res200.json();
+    assert.strictEqual(data200.evaluation.sheetName, 'MasikLap');
+    console.log('PASS [X-07 HTTP] Több nem egyező munkalap 422-t ad mentés nélkül, tanári választással 200.');
+  } finally {
+    server.close();
+  }
+}
+
+async function testExcelSheetSelectionAndWebExcelComment() {
+  // X-07: Ki mit tud etalon elé betett üres lap → előírt nevű lapot választja → 164/164
+  const r02 = getRubricById('02_ki_mit_tud');
+  const wb02 = new ExcelJS.Workbook();
+  await wb02.xlsx.load(fs.readFileSync(path.join(ROOT, 'src/etalon/02_ki_mit_tud/MEGOLDÁS - 02 Gyakorlati jegy.xlsx')));
+  wb02.addWorksheet('UresLap');
+  const rawBuf = await wb02.xlsx.writeBuffer();
+  const zip02 = await JSZip.loadAsync(rawBuf);
+  const wbXml = await zip02.file('xl/workbook.xml').async('string');
+  const sheetsMatch = wbXml.match(/<sheets>([\s\S]*?)<\/sheets>/);
+  const sheetTags = sheetsMatch ? [...sheetsMatch[1].matchAll(/<sheet\b[^>]*\/>/g)].map((m) => m[0]) : [];
+  assert.strictEqual(sheetTags.length, 2, 'Pontosan 2 munkalap van a tesztfájlban');
+  zip02.file('xl/workbook.xml', wbXml.replace(sheetsMatch[0], `<sheets>${sheetTags[1]}${sheetTags[0]}</sheets>`));
+  const bufWithEmptyFirst = await zip02.generateAsync({ type: 'nodebuffer' });
+  const wbCheck = new ExcelJS.Workbook();
+  await wbCheck.xlsx.load(bufWithEmptyFirst);
+  assert.strictEqual(wbCheck.worksheets[0].name, 'UresLap', 'Az üres lap valóban az első helyen áll');
+  const ev02 = await evaluateWorkbook(bufWithEmptyFirst, 'Ki mit tud.xlsx', 'Teszt', r02);
+  assert.strictEqual(ev02.sheetName, 'Résztvevők és eredményeik');
+  assert.strictEqual(ev02.score, 164, 'Előírt nevű lap kiválasztásával 164/164 pont');
+
+  // X-07: Név szerint egyező, de REJTETT lapot nem választ ki automatikusan (SHEET_SELECTION_REQUIRED)
+  const wbHidden = new ExcelJS.Workbook();
+  await wbHidden.xlsx.load(bufWithEmptyFirst);
+  const hiddenTarget = wbHidden.worksheets.find((s) => s.name === 'Résztvevők és eredményeik');
+  hiddenTarget.state = 'hidden';
+  let hiddenThrew = false;
+  try {
+    await evaluateWorkbook(await wbHidden.xlsx.writeBuffer(), 'Ki mit tud.xlsx', 'Teszt', r02);
+  } catch (err) {
+    hiddenThrew = err && err.code === 'SHEET_SELECTION_REQUIRED';
+  }
+  assert(hiddenThrew, 'Rejtett egyező nevű munkalapnál tanári választást kér');
+
+  // X-06: Webes Excel megjegyzés szigorítása a témazáró 6. tételén (D5:D11 + D4)
+  const r04 = getRubricById('04_temazaro');
+  const base04 = fs.readFileSync(path.join(ROOT, 'src/etalon/04_temazaro/MEGOLDÁS - Témazáró dolgozat.xlsx'));
+  const makeClearedD = async (noteText, addSecondSheet = false) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(base04);
+    const ws = wb.worksheets[0];
+    for (let r = 5; r <= 11; r++) ws.getCell(`D${r}`).numFmt = 'General';
+    if (noteText !== null) ws.getCell('D4').note = noteText;
+    if (addSecondSheet) wb.addWorksheet('MasikLap');
+    return wb.xlsx.writeBuffer();
+  };
+
+  const scoreItem6 = async (buf) => {
+    const ev = await evaluateWorkbook(buf, '2026-27 Témazáró Excel Teszt Elek.xlsx', 'Teszt', r04);
+    return ev.items.find((i) => i.id === 6).score;
+  };
+
+  assert.strictEqual(await scoreItem6(await makeClearedD(null)), 0, 'Törölt formátum jegyzet nélkül: 0/7');
+  assert.strictEqual(await scoreItem6(await makeClearedD('funkció')), 0, 'Csak „funkció” szó: 0/7');
+  assert.strictEqual(await scoreItem6(await makeClearedD('Nem támogatott')), 0, 'Hiányos „Nem támogatott”: 0/7');
+  assert.strictEqual(await scoreItem6(await makeClearedD('Ez nem támogatott funkció itt')), 0, 'Extra szöveges megjegyzés: 0/7');
+  assert.strictEqual(await scoreItem6(await makeClearedD('Nem támogatott funkció.')), 7, 'Pontos „Nem támogatott funkció.”: 7/7');
+  assert.strictEqual(
+    await scoreItem6(await makeClearedD('[Szálas megjegyzés]\n\nEz a munkafüzet az Excel egy újabb verziójával készült.\nMegjegyzés:\n    Nem támogatott funkció.')),
+    7,
+    'Webes Excel [Szálas megjegyzés] fallback pontos szöveggel: 7/7'
+  );
+
+  // Szálas megjegyzés XML (sheet1.xml.rels -> threadedComment1.xml) teszt
+  const attachThreadedComment = async (buf, sheetNum, text) => {
+    const zip = await JSZip.loadAsync(buf);
+    const tcName = `threadedComment${sheetNum}.xml`;
+    zip.file(
+      `xl/threadedComments/${tcName}`,
+      `<?xml version="1.0" encoding="UTF-8"?><ThreadedComments><threadedComment ref="D4"><text>${text}</text></threadedComment></ThreadedComments>`
+    );
+    const relsPath = `xl/worksheets/_rels/sheet${sheetNum}.xml.rels`;
+    const existingRels = zip.file(relsPath) ? await zip.file(relsPath).async('string') : null;
+    const relTag = `<Relationship Id="rIdTc${sheetNum}" Type="http://schemas.microsoft.com/office/2017/10/relationships/threadedComment" Target="../threadedComments/${tcName}"/>`;
+    const nextRels = existingRels
+      ? existingRels.replace('</Relationships>', `${relTag}</Relationships>`)
+      : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relTag}</Relationships>`;
+    zip.file(relsPath, nextRels);
+    return zip.generateAsync({ type: 'nodebuffer' });
+  };
+
+  const cleanBufTwoSheets = await makeClearedD(null, true);
+  assert.strictEqual(
+    await scoreItem6(await attachThreadedComment(cleanBufTwoSheets, 1, 'Nem támogatott funkció.')),
+    7,
+    'Kiválasztott munkalap (sheet1) threadedComments XML pontos szöveggel: 7/7'
+  );
+  assert.strictEqual(
+    await scoreItem6(await attachThreadedComment(cleanBufTwoSheets, 1, 'funkció')),
+    0,
+    'Kiválasztott munkalap (sheet1) threadedComments XML csak „funkció” szóval: 0/7'
+  );
+  assert.strictEqual(
+    await scoreItem6(await attachThreadedComment(cleanBufTwoSheets, 2, 'Nem támogatott funkció.')),
+    0,
+    'Másik munkalap (sheet2) D4 szálas megjegyzése NEM ad pontot a kiválasztott lapra: 0/7'
+  );
+
+  console.log('PASS [X-07, X-06] Excel munkalapválasztás (rejtett lap védelemmel) és laphoz kötött webes Excel megjegyzés rendben.');
+}
+
+async function testExcelCacheBordersAndNumFmt() {
+  // X-03: Hiányzó és elavult képleteredmény (cache) külön jelzése a 03-as etalonon
+  const r03 = getRubricById('03_szallodai_nyilvantartas');
+  const buf03 = fs.readFileSync(path.join(ROOT, 'src/etalon/03_szallodai_nyilvantartas/MEGOLDÁS - 03 Gyakorlati jegy.xlsx'));
+
+  // 1) Hiányzó cache az E6 cellában (képlet jó, result nincs) → warnings jelzi, de a jó képletből kiszámolja az F6 kedvezményt
+  const wbNoCache = new ExcelJS.Workbook();
+  await wbNoCache.xlsx.load(buf03);
+  wbNoCache.worksheets[0].getCell('E6').value = { formula: 'D6*$D$3' };
+  const evNoCache = await evaluateWorkbook(await wbNoCache.xlsx.writeBuffer(), 'Szállodai nyilvántartás.xlsx', 'Teszt', r03);
+  assert(Array.isArray(evNoCache.warnings) && evNoCache.warnings.some((w) => w.includes('E6') && w.includes('hiányzó')), 'Hiányzó cache jelölve a warnings-ben');
+  assert.strictEqual(evNoCache.items.find((i) => i.id === 11).score, 20, 'F6 kedvezmény jó képletből kiszámítva is 20/20');
+
+  // 2) Elavult cache az E6 cellában (mentett: 1, számított: 23700) → warnings jelzi az elavult eredményt
+  const wbStale = new ExcelJS.Workbook();
+  await wbStale.xlsx.load(buf03);
+  wbStale.worksheets[0].getCell('E6').value = { formula: 'D6*$D$3', result: 1 };
+  const evStale = await evaluateWorkbook(await wbStale.xlsx.writeBuffer(), 'Szállodai nyilvántartás.xlsx', 'Teszt', r03);
+  assert(evStale.warnings.some((w) => w.includes('E6') && w.includes('elavult')), 'Elavult cache jelölve a warnings-ben');
+
+  // X-04: Szegélystílusok (szaggatott != pontvonal, és csak külső keret != belső rács)
+  assert.strictEqual(isDottedStyle('dotted'), true);
+  assert.strictEqual(isDottedStyle('hair'), true);
+  assert.strictEqual(isDottedStyle('dashed'), false, 'Szaggatott vonal nem pontvonal');
+  assert.strictEqual(isDottedStyle('dashDot'), false, 'Pont-vonal nem pontvonal');
+
+  const r01 = getRubricById('01_arosszehasonlitas');
+  const wb01 = new ExcelJS.Workbook();
+  await wb01.xlsx.load(fs.readFileSync(path.join(ROOT, 'src/etalon/01_arosszehasonlitas/MEGOLDÁS - 01 Gyakorlati jegy.xlsx')));
+  const ws01 = wb01.worksheets[0];
+  // 5-6. sor közötti pontvonalat szaggatottra (dashed) cseréljük → 21. tétel veszít 1 pontot
+  for (let c = 1; c <= 12; c++) {
+    if (ws01.getCell(5, c).border) ws01.getCell(5, c).border = { ...ws01.getCell(5, c).border, bottom: { style: 'dashed' } };
+    if (ws01.getCell(6, c).border) ws01.getCell(6, c).border = { ...ws01.getCell(6, c).border, top: { style: 'dashed' } };
+  }
+  const evDashed = await evaluateWorkbook(await wb01.xlsx.writeBuffer(), 'Árösszehasonlítás.xlsx', 'Teszt', r01);
+  assert.strictEqual(evDashed.items.find((i) => i.id === 21).score, 2, 'Szaggatott vonal nem fogadható el pontvonalként (2/3)');
+
+  // X-04: Egységes átlóirány-ellenőrzés (04_temazaro 40. tétel: D32, E32, H32)
+  const r04 = getRubricById('04_temazaro');
+  const buf04 = fs.readFileSync(path.join(ROOT, 'src/etalon/04_temazaro/MEGOLDÁS - Témazáró dolgozat.xlsx'));
+  const wbDiagSame = new ExcelJS.Workbook();
+  await wbDiagSame.xlsx.load(buf04);
+  for (const addr of ['D32', 'E32', 'H32']) {
+    const c = wbDiagSame.worksheets[0].getCell(addr);
+    c.border = { ...(c.border || {}), diagonal: { style: 'thin', up: true, down: false } };
+  }
+  const evDiagSame = await evaluateWorkbook(await wbDiagSame.xlsx.writeBuffer(), '2026-27 Témazáró Excel Teszt Elek.xlsx', 'Teszt', r04);
+  assert.strictEqual(evDiagSame.items.find((i) => i.id === 40).score, 3, 'Egységes másik irányú (up) átló mindhárom cellán: 3/3');
+
+  const wbDiagMixed = new ExcelJS.Workbook();
+  await wbDiagMixed.xlsx.load(buf04);
+  const h32 = wbDiagMixed.worksheets[0].getCell('H32');
+  h32.style = { ...JSON.parse(JSON.stringify(h32.style || {})), border: { ...(h32.border || {}), diagonal: { style: 'thin', up: true, down: false } } };
+  const evDiagMixed = await evaluateWorkbook(await wbDiagMixed.xlsx.writeBuffer(), '2026-27 Témazáró Excel Teszt Elek.xlsx', 'Teszt', r04);
+  assert.strictEqual(evDiagMixed.items.find((i) => i.id === 40).score, 2, 'Vegyes átlóiránynál az eltérő cella (H32) nem kap pontot: 2/3');
+
+  // X-05: Valódi százalékformátum, pontos 2 tizedesjegy és mértékegység-tokenek
+  assert.strictEqual(isPercentFormat('0%'), true);
+  assert.strictEqual(isPercentFormat('0.00%'), true);
+  assert.strictEqual(isPercentFormat('0 "%"'), false, 'Idézett "%" nem valódi százalékformátum');
+  assert.strictEqual(hasTwoDecimals('0.00'), true);
+  assert.strictEqual(hasTwoDecimals('#,##0.00'), true);
+  assert.strictEqual(hasTwoDecimals('0.000'), false, '3 tizedesjegy nem 2 tizedesjegy');
+  assert.strictEqual(hasTwoDecimals('0.00#'), false, 'Változó 3. tizedesjegy nem pontosan 2 tizedesjegy');
+  assert.strictEqual(hasTwoDecimals('"0.00"'), false, 'Idézett "0.00" nem számformátum');
+  assert.strictEqual(hasCustomUnit('General "l"', ['l', 'liter']), true);
+  assert.strictEqual(hasCustomUnit('General "találat"', ['l']), false, 'Szó belsejében lévő l nem liter egység');
+  assert.strictEqual(isCurrencyFt('#,##0 "Ft"', true), true);
+  assert.strictEqual(isCurrencyFt('"Ft"', true), false, 'Számhelyőrző nélküli pusztán "Ft" nem pénznemformátum');
+  console.log('PASS [X-03, X-04, X-05] Excel cache-jelzés, szegély- és számformátum-szigorítás rendben.');
+}
+
 (async () => {
-  await testGradeThresholdsConsistency();
-  await testAllEtalons();
-  await testEmptyWordStability();
-  await testExcelIfBoundaryAndLiterals();
-  await testTxtStrictness();
-  console.log('\nMINDEN REGRESSZIÓS TESZT SIKERES!');
+  try {
+    await testGradeThresholdsConsistency();
+    await testAllEtalons();
+    await testEmptyWordStability();
+    await testExcelIfBoundaryAndLiterals();
+    await testExcelFormulaStructureAndOrder();
+    await testTxtStrictness();
+    await testRubricVersions();
+    await testDuplicateStudentNamesAndSummary();
+    await testSchoolYearIsolationAndCorruptionBackup();
+    await testWordImagesStylesAndMissingParagraphs();
+    await testWordTabsTocPageAndCaptions();
+    await testExcelSheetSelectionAndWebExcelComment();
+    await testExcelCacheBordersAndNumFmt();
+    await testHttpApiAndRevisionConflict();
+    console.log('\nMINDEN REGRESSZIÓS TESZT SIKERES!');
+  } finally {
+    fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+  }
 })().catch((err) => {
   console.error('TESZT HIBA:', err);
   process.exit(1);

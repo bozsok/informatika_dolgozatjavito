@@ -57,15 +57,15 @@
       "title": "5 kép atomi ellenőrzése (beszúrás, eredeti kép, 8 cm, négyzetes 1+1p, jobb margó) és középre igazított feliratok",
       "checks": [
         { "type": "word_image", "label": "1. kép (01.jpg – Tejútrendszer)", "imageIndex": 0, "points": 6, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "correctMedia", "sha1": ["9f9a4ea538ef"], "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0, "points": 1 }, { "kind": "wrapAny", "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
-        { "type": "word_caption", "label": "1. kép felirata (szöveg 1p + középre 1p)", "expectedText": "A Tejútrendszer és a Nap", "points": 2 },
+        { "type": "word_caption", "label": "1. kép felirata (szöveg 1p + középre 1p)", "imageIndex": 0, "expectedText": "A Tejútrendszer és a Nap", "points": 2 },
         { "type": "word_image", "label": "2. kép (02.jpg – Nagybolygók)", "imageIndex": 1, "points": 6, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "correctMedia", "sha1": ["a999ab1b5938"], "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0, "points": 1 }, { "kind": "wrapAny", "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
-        { "type": "word_caption", "label": "2. kép felirata (szöveg 1p + középre 1p)", "expectedText": "A Nagybolygók sorrendje a Naptól távolodva", "points": 2 },
+        { "type": "word_caption", "label": "2. kép felirata (szöveg 1p + középre 1p)", "imageIndex": 1, "expectedText": "A Nagybolygók sorrendje a Naptól távolodva", "points": 2 },
         { "type": "word_image", "label": "3. kép (03.jpg – Mars)", "imageIndex": 2, "points": 6, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "correctMedia", "sha1": ["e14fcd62f489", "6723a926167e"], "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0, "points": 1 }, { "kind": "wrapAny", "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
-        { "type": "word_caption", "label": "3. kép felirata (szöveg 1p + középre 1p)", "expectedText": "A Mars felszíne", "points": 2 },
+        { "type": "word_caption", "label": "3. kép felirata (szöveg 1p + középre 1p)", "imageIndex": 2, "expectedText": "A Mars felszíne", "points": 2 },
         { "type": "word_image", "label": "4. kép (04.jpg – A Nap)", "imageIndex": 3, "points": 6, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "correctMedia", "sha1": ["f88a8733370d"], "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0, "points": 1 }, { "kind": "wrapAny", "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
-        { "type": "word_caption", "label": "4. kép felirata (szöveg 1p + középre 1p)", "expectedText": "A Nap", "points": 2 },
+        { "type": "word_caption", "label": "4. kép felirata (szöveg 1p + középre 1p)", "imageIndex": 3, "expectedText": "A Nap", "points": 2 },
         { "type": "word_image", "label": "5. kép (05.jpg – Napelem)", "imageIndex": 4, "points": 6, "parts": [{ "kind": "exists", "points": 1 }, { "kind": "correctMedia", "sha1": ["5a2062683998"], "points": 1 }, { "kind": "widthCm", "value": 8, "tolerance": 0, "points": 1 }, { "kind": "wrapAny", "points": 1 }, { "kind": "wrap", "value": ["square"], "points": 1 }, { "kind": "alignRightMargin", "points": 1 }] },
-        { "type": "word_caption", "label": "5. kép felirata (szöveg 1p + középre 1p)", "expectedText": "Napelem és napkollektor együtt", "points": 2 }
+        { "type": "word_caption", "label": "5. kép felirata (szöveg 1p + középre 1p)", "imageIndex": 4, "expectedText": "Napelem és napkollektor együtt", "points": 2 }
       ]
     },
     {

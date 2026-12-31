@@ -366,7 +366,7 @@
     },
     {
       "id": 40,
-      "title": "D32:E32 és H32 keresztben áthúzott szegély",
+      "title": "D32:E32 és H32 átlósan áthúzott szegély (egységes irányban vagy X alakban)",
       "checks": [
         { "type": "diagonal_border_cells", "label": "D32, E32, H32 átlós szegély", "cells": ["D32", "E32", "H32"] }
       ]

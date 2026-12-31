@@ -205,6 +205,40 @@ function getCellCommentText(cell) {
   return '';
 }
 
+/**
+ * X-06: Szigorú webes Excel megjegyzés-ellenőrzés („Nem támogatott funkció.”).
+ * Támogatja a klasszikus jegyzetet, a webes Excel szálas megjegyzését és a
+ * [Szálas megjegyzés] / [Threaded comment] visszafelé kompatibilis keretszövegét is,
+ * de kizárólag akkor ad felmentést, ha a megjegyzés egészében a pontos előírt mondat.
+ */
+function isExactWebExcelUnsupportedText(raw) {
+  if (!raw) return false;
+  let text = String(raw).replace(/\r\n/g, '\n').trim();
+  const threadedMatch = text.match(/(?:Megjegyzés|Comment)\s*:\s*([\s\S]+)$/i);
+  if (threadedMatch && /\[(?:Szálas megjegyzés|Threaded comment)\]/i.test(text)) {
+    text = threadedMatch[1].trim();
+  } else {
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length >= 2 && /:$/.test(lines[0])) {
+      text = lines.slice(1).join(' ');
+    }
+  }
+  const normalized = text.replace(/\s+/g, ' ').replace(/\.+$/, '').trim().toLowerCase();
+  return normalized === 'nem támogatott funkció';
+}
+
+function hasValidWebExcelUnsupportedNote(ws, cellAddr, threadedCommentsByCell = null) {
+  if (!cellAddr) return false;
+  const addrUpper = String(cellAddr).toUpperCase();
+  if (threadedCommentsByCell && Array.isArray(threadedCommentsByCell[addrUpper])) {
+    if (threadedCommentsByCell[addrUpper].some((t) => isExactWebExcelUnsupportedText(t))) {
+      return true;
+    }
+  }
+  const cell = ws.getCell(addrUpper);
+  return isExactWebExcelUnsupportedText(getCellCommentText(cell));
+}
+
 function normalizeStr(s) {
   if (s == null) return '';
   return String(s).trim().replace(/\s+/g, ' ');
@@ -280,59 +314,97 @@ function isThickStyle(style) {
 }
 
 function isThinStyle(style) {
-  return style === 'thin' || style === 'medium' || style === 'thick' || style === 'hair' || style === 'dotted';
+  return style === 'thin' || style === 'hair' || style === 'dotted';
 }
 
 function isDottedStyle(style) {
-  return style === 'hair' || style === 'dotted' || style === 'dashed' || style === 'dashDot';
+  // X-04: Csak valódi pontvonal (dotted) vagy hajszálvonal (hair); szaggatott (dashed/dashDot) kizárva
+  return style === 'hair' || style === 'dotted';
+}
+
+function getDiagonalDirection(cell) {
+  if (!cell || !cell.border || !cell.border.diagonal) return null;
+  const d = cell.border.diagonal;
+  if (!d.style || d.style === 'none') return null;
+  if (d.up && d.down) return 'both';
+  if (d.down) return 'down';
+  if (d.up) return 'up';
+  return null;
 }
 
 function hasDiagonal(cell) {
-  if (!cell || !cell.border || !cell.border.diagonal) return false;
-  const d = cell.border.diagonal;
-  return Boolean((d.up || d.down) && d.style && d.style !== 'none');
+  return getDiagonalDirection(cell) !== null;
+}
+
+/**
+ * X-05: Az Excel-számformátum első (pozitív) szakaszából eltávolítja az idézett szövegeket,
+ * escapelt karaktereket és [...] zárójeles blokkokat, hogy a tényleges formátumtokenek vizsgálhatók legyenek.
+ */
+function stripNumFmtLiterals(numFmt) {
+  if (!numFmt || typeof numFmt !== 'string') return '';
+  const firstPart = numFmt.split(';')[0];
+  return firstPart
+    .replace(/"[^"]*"/g, '')
+    .replace(/\\./g, '')
+    .replace(/\[[^\]]*\]/g, '');
 }
 
 function hasCustomUnit(numFmt, acceptedUnits) {
   if (!numFmt || typeof numFmt !== 'string') return false;
-  const fmt = numFmt.toLowerCase();
+  const firstPart = numFmt.split(';')[0];
+  const tokens = stripNumFmtLiterals(firstPart);
+  // Valódi számformátumnak kell lennie (General, 0 vagy # helyőrzővel)
+  if (!/(?:General|[0#])/i.test(tokens)) return false;
+
+  // Idézett literálok és zárójeles pénznem/egység szövegek kinyerése
+  const literals = [];
+  for (const m of firstPart.matchAll(/"([^"]*)"/g)) literals.push(m[1]);
+  for (const m of firstPart.matchAll(/\[\$([^-\]]+)/g)) literals.push(m[1]);
+
   return acceptedUnits.some((u) => {
     const clean = u.toLowerCase().replace(/\./g, '\\.?');
-    const re = new RegExp(`["']?\\s*${clean}\\s*["']?`, 'i');
-    return re.test(fmt);
+    const exactUnitRe = new RegExp(`^\\s*${clean}\\s*$`, 'i');
+    const wordUnitRe = new RegExp(`(?:^|\\s)${clean}(?:\\s|$)`, 'i');
+    return literals.some((lit) => exactUnitRe.test(lit) || wordUnitRe.test(lit));
   });
 }
 
 function isCurrencyFt(numFmt, requireNoDecimals = false) {
   if (!numFmt || typeof numFmt !== 'string') return false;
-  if (!/ft/i.test(numFmt)) return false;
+  const firstPart = numFmt.split(';')[0];
+  const tokens = stripNumFmtLiterals(firstPart);
+  if (!/(?:General|[0#])/i.test(tokens)) return false;
+  const hasFt = /"[^"]*\bft\b[^"]*"/i.test(firstPart) || /\[\$\s*ft\b/i.test(firstPart) || /\bhuf\b/i.test(firstPart);
+  if (!hasFt) return false;
   if (requireNoDecimals) {
-    // Ha tartalmaz ".0" vagy ".00" tizedesjegyet az első (pozitív) szekcióban, akkor nem 0 tizedesjegyű
-    const firstPart = numFmt.split(';')[0];
-    if (/\.0+/.test(firstPart)) return false;
+    if (/\.[0#?]+/.test(tokens)) return false;
   }
   return true;
 }
 
 function isCurrencyUsd(numFmt, requireTwoDecimals = true) {
   if (!numFmt || typeof numFmt !== 'string') return false;
-  const hasDollar = numFmt.includes('$');
+  const firstPart = numFmt.split(';')[0];
+  const tokens = stripNumFmtLiterals(firstPart);
+  if (!/[0#]/.test(tokens)) return false;
+  const hasDollar = /\[\$\$/.test(firstPart) || /\[\$\s*USD/i.test(firstPart) || /"[^"]*\$[^"]*"/.test(firstPart) || tokens.includes('$');
   if (!hasDollar) return false;
   if (requireTwoDecimals) {
-    const firstPart = numFmt.split(';')[0];
-    if (!/\.00/.test(firstPart)) return false;
+    if (!hasTwoDecimals(numFmt)) return false;
   }
   return true;
 }
 
 function isPercentFormat(numFmt) {
-  return typeof numFmt === 'string' && numFmt.includes('%');
+  // X-05: Csak valódi % formátumtoken (idézőjelbe írt "%" literál nem százalékformátum!)
+  const tokens = stripNumFmtLiterals(numFmt);
+  return tokens.includes('%') && /[0#]/.test(tokens);
 }
 
 function hasTwoDecimals(numFmt) {
-  if (!numFmt || typeof numFmt !== 'string') return false;
-  const firstPart = numFmt.split(';')[0];
-  return /\.00(?!0)/.test(firstPart);
+  // X-05: Pontosan 2 tizedesjegy az első formátumszakasz tényleges számformátum-tokenjeiben
+  const tokens = stripNumFmtLiterals(numFmt);
+  return /\.00(?![0#?])/.test(tokens);
 }
 
 function excelDateSerial(val) {
@@ -369,6 +441,121 @@ function hasAnyRef(formula, col, row) {
   const norm = normalizeFormulaForMatch(formula);
   const re = new RegExp(`\\$?${col.toUpperCase()}\\$?${row}(?!\\d)`, 'i');
   return re.test(norm);
+}
+
+function stripOuterParens(expr) {
+  let s = String(expr || '').trim();
+  while (s.startsWith('(') && s.endsWith(')')) {
+    let depth = 0;
+    let inQuotes = false;
+    let wrapsWhole = true;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '"') inQuotes = !inQuotes;
+      else if (!inQuotes) {
+        if (ch === '(') depth += 1;
+        else if (ch === ')') {
+          depth -= 1;
+          if (depth === 0 && i < s.length - 1) {
+            wrapsWhole = false;
+            break;
+          }
+        }
+      }
+    }
+    if (wrapsWhole && depth === 0) {
+      s = s.slice(1, -1).trim();
+    } else {
+      break;
+    }
+  }
+  return s;
+}
+
+function parseFunctionCall(formula) {
+  if (!formula) return null;
+  const cleaned = stripOuterParens(String(formula).trim().replace(/^=/, '').trim());
+  const m = cleaned.match(/^([A-Za-z0-9_.]+)\(([\s\S]*)\)$/);
+  if (!m) return null;
+  const name = m[1].toUpperCase();
+  const openIdx = m[1].length;
+  let depth = 0;
+  let inQuotes = false;
+  for (let i = openIdx; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes) {
+      if (ch === '(') depth += 1;
+      else if (ch === ')') {
+        depth -= 1;
+        if (depth === 0 && i < cleaned.length - 1) return null;
+      }
+    }
+  }
+  if (depth !== 0) return null;
+
+  const inner = m[2];
+  const args = [];
+  if (inner.trim().length > 0) {
+    let cur = '';
+    depth = 0;
+    inQuotes = false;
+    for (let i = 0; i < inner.length; i++) {
+      const ch = inner[i];
+      if (ch === '"') inQuotes = !inQuotes;
+      else if (!inQuotes && ch === '(') depth += 1;
+      else if (!inQuotes && ch === ')') depth -= 1;
+      else if (!inQuotes && depth === 0 && (ch === ',' || ch === ';')) {
+        args.push(cur.trim());
+        cur = '';
+        continue;
+      }
+      cur += ch;
+    }
+    args.push(cur.trim());
+  }
+  return { name, args };
+}
+
+function matchesCellRef(expr, col, row) {
+  const s = stripOuterParens(expr).replace(/\s+/g, '').toUpperCase();
+  const re = new RegExp(`^\\$?${col.toUpperCase()}\\$?${row}$`);
+  return re.test(s);
+}
+
+function matchesRangeArg(arg, expectedRanges) {
+  const clean = stripOuterParens(arg).replace(/\s+/g, '').replace(/\$/g, '').toUpperCase();
+  if (!/^[A-Z]+\d+:[A-Z]+\d+$/.test(clean)) return false;
+  const actual = parseRange(clean);
+  return expectedRanges.some((er) => {
+    const exp = parseRange(String(er).replace(/\$/g, '').toUpperCase());
+    return actual.c1 === exp.c1 && actual.r1 === exp.r1 && actual.c2 === exp.c2 && actual.r2 === exp.r2;
+  });
+}
+
+function splitTopLevelBinary(expr, opChar) {
+  const s = stripOuterParens(expr);
+  if (!s) return null;
+  let depth = 0;
+  let inQuotes = false;
+  const positions = [];
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes) {
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth -= 1;
+      else if (depth === 0 && ch === opChar) {
+        positions.push(i);
+      }
+    }
+  }
+  if (positions.length !== 1) return null;
+  const idx = positions[0];
+  const left = s.slice(0, idx).trim();
+  const right = s.slice(idx + 1).trim();
+  if (!left || !right) return null;
+  return { left, right };
 }
 
 function calculateGrade(score, maxScore) {
@@ -415,6 +602,8 @@ module.exports = {
   getCellFormula,
   getCellNumericOrTextValue,
   getCellCommentText,
+  isExactWebExcelUnsupportedText,
+  hasValidWebExcelUnsupportedNote,
   normalizeStr,
   stripAccents,
   formulaToHungarian,
@@ -422,6 +611,7 @@ module.exports = {
   isThickStyle,
   isThinStyle,
   isDottedStyle,
+  getDiagonalDirection,
   hasDiagonal,
   hasCustomUnit,
   isCurrencyFt,
@@ -433,6 +623,11 @@ module.exports = {
   normalizeFormulaForMatch,
   hasAbsRef,
   hasAnyRef,
+  stripOuterParens,
+  parseFunctionCall,
+  matchesCellRef,
+  matchesRangeArg,
+  splitTopLevelBinary,
   calculateGrade,
   buildThresholds,
 };

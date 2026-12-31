@@ -197,6 +197,21 @@ function findSrcRect(obj) {
   return null;
 }
 
+function findBlipEmbedId(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  if (obj['a:blip'] && typeof obj['a:blip'] === 'object') {
+    const b = obj['a:blip'];
+    return b['@_r:embed'] || b['@_r:link'] || null;
+  }
+  for (const val of Object.values(obj)) {
+    if (typeof val === 'object' && val !== null) {
+      const found = findBlipEmbedId(val);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function extractDrawingInfo(drawing) {
   if (!drawing || typeof drawing !== 'object') return null;
   const anchor = drawing['wp:anchor'];
@@ -230,6 +245,7 @@ function extractDrawingInfo(drawing) {
 
   const flipV = findFlip(container);
   const srcRect = findSrcRect(container);
+  const embedId = findBlipEmbedId(container);
   const descr = container['wp:docPr']?.['@_descr'] || container['wp:docPr']?.['@_name'] || '';
 
   return {
@@ -247,16 +263,50 @@ function extractDrawingInfo(drawing) {
     flipV,
     cropTop: srcRect ? srcRect.t : 0,
     cropBottom: srcRect ? srcRect.b : 0,
+    embedId,
     descr,
   };
 }
 
-function parseParagraph(pNode, defaults) {
+function resolveInheritedStyle(styleId, stylesById) {
+  if (!stylesById) return null;
+  const startId = styleId || (stylesById.Normal ? 'Normal' : null);
+  if (!startId || !stylesById[startId]) return null;
+  const chain = [];
+  const visited = new Set();
+  let curId = startId;
+  while (curId && stylesById[curId] && !visited.has(curId)) {
+    visited.add(curId);
+    chain.push(stylesById[curId]);
+    curId = stylesById[curId].basedOn;
+  }
+  const merged = {};
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const st = chain[i];
+    if (st.font != null) merged.font = st.font;
+    if (st.sizePt != null) merged.sizePt = st.sizePt;
+    if (st.bold !== undefined) merged.bold = st.bold;
+    if (st.italic !== undefined) merged.italic = st.italic;
+    if (st.smallCaps !== undefined) merged.smallCaps = st.smallCaps;
+    if (st.color != null) merged.color = st.color;
+    if (st.jc != null) merged.jc = st.jc;
+    if (st.spaceBeforePt != null) merged.spaceBeforePt = st.spaceBeforePt;
+    if (st.spaceAfterPt != null) merged.spaceAfterPt = st.spaceAfterPt;
+    if (st.leftCm != null) merged.leftCm = st.leftCm;
+    if (st.rightCm != null) merged.rightCm = st.rightCm;
+    if (st.firstLineCm != null) merged.firstLineCm = st.firstLineCm;
+  }
+  return merged;
+}
+
+function parseParagraph(pNode, defaults, stylesById = null) {
   const pPr = pNode['w:pPr'] || {};
   const ind = pPr['w:ind'] || {};
   const sp = pPr['w:spacing'] || {};
   const pRPr = pPr['w:rPr'] || {};
   const pBdr = pPr['w:pBdr'] || null;
+  const styleId = pPr['w:pStyle']?.['@_w:val'] || null;
+  const inherited = resolveInheritedStyle(styleId, stylesById) || {};
 
   const runs = [];
   const symbols = [];
@@ -268,14 +318,14 @@ function parseParagraph(pNode, defaults) {
     const rPr = r['w:rPr'] || {};
     const text = extractRunText(r);
     const fonts = rPr['w:rFonts'] || pRPr['w:rFonts'] || {};
-    const font = fonts['@_w:ascii'] || fonts['@_w:hAnsi'] || fonts['@_w:cs'] || defaults.font;
-    const sizePt = halfPtToPt(rPr['w:sz']?.['@_w:val'] ?? pRPr['w:sz']?.['@_w:val']) ?? defaults.sizePt;
-    const bold = isBoolOn(rPr['w:b']);
-    const italic = isBoolOn(rPr['w:i']);
+    const font = fonts['@_w:ascii'] || fonts['@_w:hAnsi'] || fonts['@_w:cs'] || inherited.font || defaults.font;
+    const sizePt = halfPtToPt(rPr['w:sz']?.['@_w:val'] ?? pRPr['w:sz']?.['@_w:val']) ?? inherited.sizePt ?? defaults.sizePt;
+    const bold = rPr['w:b'] !== undefined ? isBoolOn(rPr['w:b']) : Boolean(inherited.bold);
+    const italic = rPr['w:i'] !== undefined ? isBoolOn(rPr['w:i']) : Boolean(inherited.italic);
     const underlineVal = rPr['w:u']?.['@_w:val'];
     const underline = Boolean(underlineVal && underlineVal !== 'none');
-    const smallCaps = isBoolOn(rPr['w:smallCaps']);
-    const color = rPr['w:color']?.['@_w:val'] || pRPr['w:color']?.['@_w:val'] || null;
+    const smallCaps = rPr['w:smallCaps'] !== undefined ? isBoolOn(rPr['w:smallCaps']) : Boolean(inherited.smallCaps);
+    const color = rPr['w:color']?.['@_w:val'] || pRPr['w:color']?.['@_w:val'] || inherited.color || null;
 
     if (r['w:tab'] !== undefined) {
       hasTabChar = true;
@@ -327,20 +377,19 @@ function parseParagraph(pNode, defaults) {
   }
 
   const fullText = runs.map((r) => r.text).join('');
-  const jc = pPr['w:jc']?.['@_w:val'] || 'left';
-  const spaceBeforePt = twipToPt(sp['@_w:before']);
-  const spaceAfterPt = twipToPt(sp['@_w:after']);
+  const jc = pPr['w:jc']?.['@_w:val'] || inherited.jc || 'left';
+  const spaceBeforePt = sp['@_w:before'] !== undefined ? twipToPt(sp['@_w:before']) : (inherited.spaceBeforePt ?? null);
+  const spaceAfterPt = sp['@_w:after'] !== undefined ? twipToPt(sp['@_w:after']) : (inherited.spaceAfterPt ?? null);
   const lineSpacing = sp['@_w:line'] != null ? Number(sp['@_w:line']) : null;
   const lineRule = sp['@_w:lineRule'] || null;
 
-  const leftCm = twipToCm(ind['@_w:left']) ?? 0;
-  const rightCm = twipToCm(ind['@_w:right']) ?? 0;
-  const firstLineCm = twipToCm(ind['@_w:firstLine']) ?? 0;
+  const leftCm = ind['@_w:left'] !== undefined ? (twipToCm(ind['@_w:left']) ?? 0) : (inherited.leftCm ?? 0);
+  const rightCm = ind['@_w:right'] !== undefined ? (twipToCm(ind['@_w:right']) ?? 0) : (inherited.rightCm ?? 0);
+  const firstLineCm = ind['@_w:firstLine'] !== undefined ? (twipToCm(ind['@_w:firstLine']) ?? 0) : (inherited.firstLineCm ?? 0);
 
   const shdFill = pPr['w:shd']?.['@_w:fill'] || null;
   const numId = pPr['w:numPr']?.['w:numId']?.['@_w:val'] || null;
   const ilvl = pPr['w:numPr']?.['w:ilvl']?.['@_w:val'] || '0';
-  const styleId = pPr['w:pStyle']?.['@_w:val'] || null;
 
   return {
     text: fullText,
@@ -367,7 +416,7 @@ function parseParagraph(pNode, defaults) {
   };
 }
 
-function parseTable(tblNode, defaults) {
+function parseTable(tblNode, defaults, stylesById = null) {
   const rows = [];
   for (const tr of tblNode['w:tr'] || []) {
     const cells = [];
@@ -384,7 +433,7 @@ function parseTable(tblNode, defaults) {
         left: tcBorders['w:left']?.['@_w:val'] || null,
         right: tcBorders['w:right']?.['@_w:val'] || null,
       };
-      const paragraphs = (tc['w:p'] || []).map((p, idx) => ({ index: idx, ...parseParagraph(p, defaults) }));
+      const paragraphs = (tc['w:p'] || []).map((p, idx) => ({ index: idx, ...parseParagraph(p, defaults, stylesById) }));
       const text = paragraphs.map((p) => p.trimmedText).filter(Boolean).join('\n');
       cells.push({
         gridSpan,
@@ -434,21 +483,29 @@ async function parseDocx(buffer) {
       for (const st of stParsed['w:styles']?.['w:style'] || []) {
         const id = st['@_w:styleId'];
         const name = st['w:name']?.['@_w:val'] || '';
+        const basedOn = st['w:basedOn']?.['@_w:val'] || null;
         const pPr = st['w:pPr'] || {};
         const rPr = st['w:rPr'] || {};
         const sp = pPr['w:spacing'] || {};
+        const ind = pPr['w:ind'] || {};
         const fonts = rPr['w:rFonts'] || {};
         stylesById[id] = {
           id,
           name,
+          basedOn,
           font: fonts['@_w:ascii'] || fonts['@_w:hAnsi'] || null,
           sizePt: halfPtToPt(rPr['w:sz']?.['@_w:val']),
-          bold: isBoolOn(rPr['w:b']),
-          smallCaps: isBoolOn(rPr['w:smallCaps']),
+          bold: rPr['w:b'] !== undefined ? isBoolOn(rPr['w:b']) : undefined,
+          italic: rPr['w:i'] !== undefined ? isBoolOn(rPr['w:i']) : undefined,
+          smallCaps: rPr['w:smallCaps'] !== undefined ? isBoolOn(rPr['w:smallCaps']) : undefined,
           color: rPr['w:color']?.['@_w:val'] || null,
+          jc: pPr['w:jc']?.['@_w:val'] || null,
           pageBreakBefore: pPr['w:pageBreakBefore'] !== undefined && isBoolOn(pPr['w:pageBreakBefore']),
           spaceBeforePt: twipToPt(sp['@_w:before']),
           spaceAfterPt: twipToPt(sp['@_w:after']),
+          leftCm: twipToCm(ind['@_w:left']),
+          rightCm: twipToCm(ind['@_w:right']),
+          firstLineCm: twipToCm(ind['@_w:firstLine']),
         };
       }
     } catch {
@@ -527,50 +584,86 @@ async function parseDocx(buffer) {
 
   const paragraphs = (body['w:p'] || []).map((p, index) => ({
     index,
-    ...parseParagraph(p, defaults),
+    ...parseParagraph(p, defaults, stylesById),
   }));
 
   const tables = (body['w:tbl'] || []).map((tbl, index) => ({
     index,
-    ...parseTable(tbl, defaults),
+    ...parseTable(tbl, defaults, stylesById),
   }));
 
-  const allDrawings = [];
-  for (const p of paragraphs) {
-    for (const d of p.drawings) {
-      allDrawings.push({ ...d, paragraphIndex: p.index, paragraphJc: p.jc, paragraphFirstLineCm: p.firstLineCm, paragraphLeftCm: p.leftCm });
-    }
-  }
-
-  // Médiafájlok SHA-1 ujjlenyomatai (helyes kép azonosításához)
-  const mediaHashes = [];
-  for (const fname of Object.keys(zip.files)) {
-    if (/^word\/media\//i.test(fname) && !zip.files[fname].dir) {
-      const mb = await zip.file(fname).async('nodebuffer');
-      mediaHashes.push(crypto.createHash('sha1').update(mb).digest('hex').slice(0, 12));
-    }
-  }
-
-  // Szövegdobozok (pl. képaláírások <w:txbxContent>) kinyerése
-  const textboxes = [];
-  for (const m of docXml.matchAll(/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/g)) {
-    const inner = m[1];
-    const jcMatch = inner.match(/<w:jc[^>]*w:val="([^"]+)"/);
-    const jc = jcMatch ? jcMatch[1] : 'left';
-    const text = [...inner.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map((t) => t[1]).join('').trim();
-    if (text) textboxes.push({ text, jc });
-  }
-
-  // Lábléc típusok (even / default) és igazításuk a sectPr + rels alapján
-  const footerMeta = {};
+  // Kapcsolatok (document.xml.rels) beolvasása képekhez és láblécekhez
+  const relMap = {};
   const relsFile = zip.file('word/_rels/document.xml.rels');
   if (relsFile) {
     try {
       const relsXml = await relsFile.async('string');
-      const relMap = {};
       for (const m of relsXml.matchAll(/Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
         relMap[m[1]] = m[2];
       }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Médiafájlok SHA-1 ujjlenyomatai (útvonalhoz kötve és listaként is)
+  const mediaHashes = [];
+  const mediaHashByPath = {};
+  for (const fname of Object.keys(zip.files)) {
+    if (/^word\/media\//i.test(fname) && !zip.files[fname].dir) {
+      const mb = await zip.file(fname).async('nodebuffer');
+      const sha = crypto.createHash('sha1').update(mb).digest('hex').slice(0, 12);
+      mediaHashes.push(sha);
+      mediaHashByPath[fname.toLowerCase()] = sha;
+    }
+  }
+
+  const allDrawings = [];
+  for (const p of paragraphs) {
+    for (const d of p.drawings) {
+      let mediaHash = null;
+      if (d.embedId && relMap[d.embedId]) {
+        const rawTarget = relMap[d.embedId].replace(/\\/g, '/');
+        const normalized = rawTarget.startsWith('/')
+          ? rawTarget.slice(1)
+          : `word/${rawTarget.replace(/^\.?\//, '')}`;
+        mediaHash = mediaHashByPath[normalized.toLowerCase()] || null;
+      }
+      allDrawings.push({ ...d, mediaHash, paragraphIndex: p.index, paragraphJc: p.jc, paragraphFirstLineCm: p.firstLineCm, paragraphLeftCm: p.leftCm });
+    }
+  }
+
+  // Szövegdobozok (pl. képaláírások <w:txbxContent>) kinyerése mc:Fallback duplikáció nélkül,
+  // és a legközelebbi kép (allDrawings index) hozzárendelése dokumentumpizíció alapján
+  const cleanDocXml = docXml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '');
+  const imgPositions = [...cleanDocXml.matchAll(/<a:blip\b[^>]*r:embed="(rId\d+)"/gi)].map((m) => m.index);
+  const textboxes = [];
+  for (const m of cleanDocXml.matchAll(/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/g)) {
+    const inner = m[1];
+    const jcMatch = inner.match(/<w:jc[^>]*w:val="([^"]+)"/);
+    const jc = jcMatch ? jcMatch[1] : 'left';
+    const text = [...inner.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map((t) => t[1]).join('').trim();
+    if (!text) continue;
+    let nearestImageIndex = null;
+    if (imgPositions.length > 0) {
+      let bestDist = Infinity;
+      imgPositions.forEach((imgPos, idx) => {
+        const dist = Math.abs(m.index - imgPos);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearestImageIndex = idx;
+        }
+      });
+    }
+    textboxes.push({ text, jc, nearestImageIndex });
+  }
+
+  // Lábléc típusok (even / default / first) és valódi PAGE mező + igazításuk a sectPr + rels alapján
+  const hasRealPageField = (xml) => /<w:instrText[^>]*>[^<]*\bPAGE\b/i.test(xml) || /<w:fldSimple[^>]*w:instr="[^"]*\bPAGE\b/i.test(xml);
+  const footerMeta = {};
+  const headerMeta = {};
+  if (Object.keys(relMap).length > 0) {
+    try {
       for (const m of docXml.matchAll(/<w:footerReference[^>]*w:type="([^"]+)"[^>]*r:id="([^"]+)"/g)) {
         const type = m[1]; // even, default, first
         const target = relMap[m[2]];
@@ -579,9 +672,20 @@ async function parseDocx(buffer) {
           if (fObj) {
             const jcs = [...fObj.rawXml.matchAll(/<w:jc[^>]*w:val="([^"]+)"/g)].map((x) => x[1]);
             footerMeta[type] = {
-              hasPage: /\bPAGE\b/i.test(fObj.rawXml),
+              hasPage: hasRealPageField(fObj.rawXml),
               jc: jcs[0] || 'left',
+              text: fObj.text || '',
             };
+          }
+        }
+      }
+      for (const m of docXml.matchAll(/<w:headerReference[^>]*w:type="([^"]+)"[^>]*r:id="([^"]+)"/g)) {
+        const type = m[1];
+        const target = relMap[m[2]];
+        if (target) {
+          const hObj = headers.find((h) => h.file.endsWith(target));
+          if (hObj) {
+            headerMeta[type] = { text: hObj.text || '' };
           }
         }
       }
@@ -590,9 +694,11 @@ async function parseDocx(buffer) {
     }
   }
 
-  // Automatikus tartalomjegyzék (TOC) és Nap alakzat (sun) nyers XML-ből
-  const hasToc = /\bTOC\b/i.test(docXml) || /docPartGallery[^>]*Table of Contents/i.test(docXml);
-  const hasSunShape = /prst="sun"/i.test(docXml) || /wps:wsp/i.test(docXml);
+  // W-07: Valódi programmal generált tartalomjegyzék-mező (nem pusztán a "TOC" szó a szövegben)
+  const hasToc = /<w:instrText[^>]*>[^<]*\bTOC\b/i.test(docXml)
+    || /<w:fldSimple[^>]*w:instr="[^"]*\bTOC\b/i.test(docXml)
+    || /docPartGallery[^>]*w:val="Table of Contents"/i.test(docXml);
+  const hasSunShape = /prst="sun"/i.test(docXml);
 
   return {
     defaults,
@@ -603,6 +709,7 @@ async function parseDocx(buffer) {
     evenAndOddHeaders,
     headers,
     footers,
+    headerMeta,
     footerMeta,
     paragraphs,
     textboxes,

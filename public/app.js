@@ -1,5 +1,7 @@
 const state = {
   selectedGradeLevel: 6,
+  selectedSchoolYear: '',
+  schoolYears: [],
   rubrics: [],
   selectedRubricId: null,
   classes: [],
@@ -7,6 +9,10 @@ const state = {
   sessionRecords: {}, // studentId -> { evaluated, locked, evaluation }
   pendingStudent: null, // { id, name, forceOverwrite }
   activeStudentId: null,
+  lastSavedSnapshot: null,
+  modalSaveState: 'idle', // 'idle' | 'saving' | 'saved' | 'error' | 'conflict'
+  modalSaveMessage: '',
+  modalConflictData: null,
   modalFilter: 'all',
   activeEtalon: null,
   etalonTab: 'assignment',
@@ -31,13 +37,15 @@ const els = {
   modalSubtitle: document.getElementById('modal-subtitle'),
   modalScoreSummary: document.getElementById('modal-score-summary'),
   modalClose: document.getElementById('modal-close'),
+  modalSaveBar: document.getElementById('modal-save-bar'),
   modalBody: document.getElementById('modal-body'),
   modalDownloadHtml: document.getElementById('modal-download-html'),
   // Classes modal
   btnManageClassesInline: document.getElementById('btn-manage-classes-inline'),
   classesModal: document.getElementById('classes-modal'),
   classesModalClose: document.getElementById('classes-modal-close'),
-  // Help modal
+  // Help modal & school year
+  schoolYearSelect: document.getElementById('school-year-select'),
   btnHelp: document.getElementById('btn-help'),
   helpModal: document.getElementById('help-modal'),
   helpModalClose: document.getElementById('help-modal-close'),
@@ -65,6 +73,12 @@ const els = {
   dialogMessage: document.getElementById('dialog-message'),
   dialogCancel: document.getElementById('dialog-cancel'),
   dialogConfirm: document.getElementById('dialog-confirm'),
+  // Sheet select modal (X-07)
+  sheetSelectModal: document.getElementById('sheet-select-modal'),
+  sheetSelectMessage: document.getElementById('sheet-select-message'),
+  sheetSelectList: document.getElementById('sheet-select-list'),
+  sheetSelectCancel: document.getElementById('sheet-select-cancel'),
+  sheetSelectConfirm: document.getElementById('sheet-select-confirm'),
 };
 
 function openDialog({ title, message, confirmText = 'Rendben', cancelText = 'Mégse', showCancel = false, tone = 'info' }) {
@@ -198,15 +212,26 @@ function syncSelectionsForGrade() {
   els.btnOpenEtalon.classList.toggle('hidden', !rub);
 }
 
+function renderSchoolYearSelector() {
+  if (!els.schoolYearSelect) return;
+  els.schoolYearSelect.innerHTML = (state.schoolYears || [])
+    .map((sy) => `<option value="${escapeHtml(sy)}" ${sy === state.selectedSchoolYear ? 'selected' : ''}>${escapeHtml(sy)}</option>`)
+    .join('');
+}
+
 async function init() {
-  const [rubRes, clsRes] = await Promise.all([
+  const [rubRes, clsRes, syRes] = await Promise.all([
     fetch('/api/rubrics').then((r) => r.json()),
     fetch('/api/classes').then((r) => r.json()),
+    fetch('/api/school-years').then((r) => r.json()),
   ]);
   state.rubrics = rubRes.rubrics || [];
   state.classes = clsRes.classes || [];
+  state.schoolYears = syRes.schoolYears || [];
+  state.selectedSchoolYear = syRes.current || state.schoolYears[0] || '';
   syncSelectionsForGrade();
 
+  renderSchoolYearSelector();
   renderGradeTabs();
   renderRubrics();
   renderClassSelector();
@@ -289,11 +314,18 @@ async function loadCurrentSession() {
   const reqSeq = ++sessionLoadSeq;
   const targetClassId = cls.id;
   const targetRubricId = rub.id;
+  const targetSchoolYear = state.selectedSchoolYear;
+  const syQuery = targetSchoolYear ? `?schoolYear=${encodeURIComponent(targetSchoolYear)}` : '';
 
   try {
-    const res = await fetch(`/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}`);
+    const res = await fetch(`/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}${syQuery}`);
     const data = await res.json();
-    if (reqSeq !== sessionLoadSeq || state.selectedClassId !== targetClassId || state.selectedRubricId !== targetRubricId) {
+    if (
+      reqSeq !== sessionLoadSeq ||
+      state.selectedClassId !== targetClassId ||
+      state.selectedRubricId !== targetRubricId ||
+      state.selectedSchoolYear !== targetSchoolYear
+    ) {
       return;
     }
     if (!res.ok) {
@@ -318,7 +350,8 @@ function renderRoster() {
   }
 
   els.rosterSection.classList.remove('hidden');
-  els.rosterHeading.textContent = `${cls.name} osztály – ${rub.shortTitle}`;
+  const sySuffix = state.selectedSchoolYear ? ` (${state.selectedSchoolYear})` : '';
+  els.rosterHeading.textContent = `${cls.name} osztály – ${rub.shortTitle}${sySuffix}`;
 
   const students = cls.students || [];
   const evaluatedList = students
@@ -431,6 +464,7 @@ function renderRoster() {
     btn.addEventListener('click', async () => {
       const targetClassId = state.selectedClassId;
       const targetRubricId = state.selectedRubricId;
+      const targetSchoolYear = state.selectedSchoolYear;
       const targetStudentId = btn.dataset.stuId;
       const name = btn.dataset.stuName;
       if (!targetClassId || !targetRubricId || !targetStudentId) return;
@@ -443,13 +477,18 @@ function renderRoster() {
       if (!ok) {
         return;
       }
+      const syQuery = targetSchoolYear ? `?schoolYear=${encodeURIComponent(targetSchoolYear)}` : '';
       const res = await fetch(
-        `/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}/student/${encodeURIComponent(targetStudentId)}`,
+        `/api/sessions/${encodeURIComponent(targetClassId)}/${encodeURIComponent(targetRubricId)}/student/${encodeURIComponent(targetStudentId)}${syQuery}`,
         { method: 'DELETE' }
       );
       const data = await res.json();
       if (res.ok) {
-        if (state.selectedClassId === targetClassId && state.selectedRubricId === targetRubricId) {
+        if (
+          state.selectedClassId === targetClassId &&
+          state.selectedRubricId === targetRubricId &&
+          state.selectedSchoolYear === targetSchoolYear
+        ) {
           state.sessionRecords = data.session.records || {};
           renderRoster();
         }
@@ -468,25 +507,61 @@ function triggerStudentFilePicker(studentId, studentName, forceOverwrite) {
     forceOverwrite,
     classId: state.selectedClassId,
     rubricId: state.selectedRubricId,
+    schoolYear: state.selectedSchoolYear,
   };
   els.studentFileInput.value = '';
   els.studentFileInput.click();
 }
 
-els.studentFileInput.addEventListener('change', async (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (!file || !state.pendingStudent) return;
+function openSheetSelectDialog({ studentName, filename, expectedSheetName, sheets }) {
+  return new Promise((resolve) => {
+    els.sheetSelectMessage.textContent =
+      `${studentName} (${filename}) munkafüzetében több munkalap található, és egyik neve sem egyezik az előírt „${expectedSheetName || ''}” névvel. Válaszd ki az értékelendő munkalapot:`;
+    els.sheetSelectList.innerHTML = '';
 
-  const { id, name, forceOverwrite, classId, rubricId } = state.pendingStudent;
-  state.pendingStudent = null;
-  if (!classId || !rubricId) return;
+    (sheets || []).forEach((name, idx) => {
+      const label = document.createElement('label');
+      label.className = 'sheet-select-option';
+      label.innerHTML = `<input type="radio" name="chosen-sheet" value="${escapeHtml(name)}" ${idx === 0 ? 'checked' : ''} /> <span>${escapeHtml(name)}</span>`;
+      els.sheetSelectList.appendChild(label);
+    });
 
+    const cleanup = (result) => {
+      els.sheetSelectModal.classList.add('hidden');
+      els.sheetSelectConfirm.removeEventListener('click', onConfirm);
+      els.sheetSelectCancel.removeEventListener('click', onCancel);
+      els.sheetSelectModal.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+    const onConfirm = () => {
+      const checked = els.sheetSelectList.querySelector('input[name="chosen-sheet"]:checked');
+      cleanup(checked ? checked.value : null);
+    };
+    const onCancel = () => cleanup(null);
+    const onBackdrop = (e) => { if (e.target === els.sheetSelectModal) cleanup(null); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') cleanup(null);
+      else if (e.key === 'Enter') onConfirm();
+    };
+
+    els.sheetSelectConfirm.addEventListener('click', onConfirm);
+    els.sheetSelectCancel.addEventListener('click', onCancel);
+    els.sheetSelectModal.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    els.sheetSelectModal.classList.remove('hidden');
+  });
+}
+
+async function uploadStudentFile({ id, name, forceOverwrite, classId, rubricId, schoolYear, file, sheetName }) {
   setStatus(`${name} dolgozatának kiértékelése (${file.name})…`);
   const formData = new FormData();
   formData.append('file', file, file.name);
   formData.append('studentId', id);
   formData.append('studentName', name);
   formData.append('forceOverwrite', forceOverwrite ? 'true' : 'false');
+  if (schoolYear) formData.append('schoolYear', schoolYear);
+  if (sheetName) formData.append('sheetName', sheetName);
 
   try {
     const res = await fetch(
@@ -494,12 +569,30 @@ els.studentFileInput.addEventListener('change', async (e) => {
       { method: 'POST', body: formData }
     );
     const data = await res.json();
+    if (res.status === 422 && data.code === 'SHEET_SELECTION_REQUIRED' && Array.isArray(data.sheets)) {
+      const chosen = await openSheetSelectDialog({
+        studentName: name,
+        filename: file.name,
+        expectedSheetName: data.expectedSheetName,
+        sheets: data.sheets,
+      });
+      if (!chosen) {
+        setStatus(`${name}: a kiértékelés megszakítva (nem választottál munkalapot).`);
+        return;
+      }
+      await uploadStudentFile({ id, name, forceOverwrite, classId, rubricId, schoolYear, file, sheetName: chosen });
+      return;
+    }
     if (!res.ok) {
       setStatus(data.error || 'Nem sikerült kiértékelni a fájlt.', true);
       return;
     }
 
-    if (state.selectedClassId === classId && state.selectedRubricId === rubricId) {
+    if (
+      state.selectedClassId === classId &&
+      state.selectedRubricId === rubricId &&
+      state.selectedSchoolYear === schoolYear
+    ) {
       state.sessionRecords = data.session.records || {};
       renderRoster();
     }
@@ -509,12 +602,86 @@ els.studentFileInput.addEventListener('change', async (e) => {
   } catch (err) {
     setStatus(`Hálózati hiba: ${err.message}`, true);
   }
+}
+
+els.studentFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file || !state.pendingStudent) return;
+
+  const { id, name, forceOverwrite, classId, rubricId, schoolYear } = state.pendingStudent;
+  state.pendingStudent = null;
+  if (!classId || !rubricId) return;
+
+  await uploadStudentFile({ id, name, forceOverwrite, classId, rubricId, schoolYear, file });
 });
+
+function renderModalSaveBar() {
+  if (!els.modalSaveBar) return;
+  const st = state.modalSaveState;
+  if (st === 'idle') {
+    els.modalSaveBar.className = 'modal-save-bar hidden';
+    els.modalSaveBar.innerHTML = '';
+    return;
+  }
+  if (st === 'saving') {
+    els.modalSaveBar.className = 'modal-save-bar is-saving';
+    els.modalSaveBar.innerHTML = '<span>Mentés folyamatban…</span>';
+    return;
+  }
+  if (st === 'saved') {
+    els.modalSaveBar.className = 'modal-save-bar is-saved';
+    els.modalSaveBar.innerHTML = '<span>Módosítás elmentve.</span>';
+    return;
+  }
+  els.modalSaveBar.className = 'modal-save-bar is-error';
+  const msg = escapeHtml(state.modalSaveMessage || 'Nem sikerült menteni a módosítást.');
+  const retryBtn = st === 'error'
+    ? '<button type="button" id="btn-retry-save" class="btn btn-primary btn-sm">Újrapróbálás</button>'
+    : '';
+  const revertLabel = st === 'conflict' ? 'Szerver friss állapotának betöltése' : 'Utolsó mentett visszaállítása';
+  els.modalSaveBar.innerHTML = `
+    <span>${msg}</span>
+    <div class="modal-save-actions">
+      ${retryBtn}
+      <button type="button" id="btn-revert-save" class="btn btn-secondary btn-sm">${revertLabel}</button>
+    </div>
+  `;
+  const btnRetry = document.getElementById('btn-retry-save');
+  if (btnRetry) {
+    btnRetry.addEventListener('click', () => persistActiveStudentEvaluation());
+  }
+  const btnRevert = document.getElementById('btn-revert-save');
+  if (btnRevert) {
+    btnRevert.addEventListener('click', () => {
+      const stuId = state.activeStudentId;
+      if (!stuId || !state.sessionRecords[stuId]) return;
+      if (state.modalSaveState === 'conflict' && state.modalConflictData && state.modalConflictData.serverEvaluation) {
+        state.sessionRecords[stuId].evaluation = JSON.parse(JSON.stringify(state.modalConflictData.serverEvaluation));
+        state.sessionRecords[stuId].revision = state.modalConflictData.serverRevision;
+        state.lastSavedSnapshot = JSON.parse(JSON.stringify(state.sessionRecords[stuId]));
+      } else if (state.lastSavedSnapshot) {
+        state.sessionRecords[stuId] = JSON.parse(JSON.stringify(state.lastSavedSnapshot));
+      }
+      state.modalSaveState = 'idle';
+      state.modalSaveMessage = '';
+      state.modalConflictData = null;
+      renderModalSaveBar();
+      renderModalContent();
+      renderRoster();
+    });
+  }
+}
 
 // --- Részletes nézet + kézi felülbírálás ---
 function openDetailModal(studentId) {
   state.activeStudentId = studentId;
   state.modalFilter = 'all';
+  const rec = state.sessionRecords[studentId];
+  state.lastSavedSnapshot = rec ? JSON.parse(JSON.stringify(rec)) : null;
+  state.modalSaveState = 'idle';
+  state.modalSaveMessage = '';
+  state.modalConflictData = null;
+  renderModalSaveBar();
   els.modal.querySelectorAll('.filter-chip').forEach((c) => {
     c.classList.toggle('active', c.dataset.filter === 'all');
   });
@@ -526,11 +693,26 @@ async function persistActiveStudentEvaluation() {
   const cls = getSelectedClass();
   const rub = getSelectedRubric();
   const stuId = state.activeStudentId;
-  const ev = state.sessionRecords[stuId]?.evaluation;
+  const rec = state.sessionRecords[stuId];
+  const ev = rec?.evaluation;
   if (!cls || !rub || !stuId || !ev) return;
 
   const targetClassId = cls.id;
   const targetRubricId = rub.id;
+  const targetSchoolYear = state.selectedSchoolYear;
+  const expectedRevision = Number.isInteger(rec.revision) ? rec.revision : 0;
+
+  state.modalSaveState = 'saving';
+  state.modalSaveMessage = '';
+  state.modalConflictData = null;
+  renderModalSaveBar();
+
+  const isStillSameContext = () =>
+    state.selectedClassId === targetClassId &&
+    state.selectedRubricId === targetRubricId &&
+    state.selectedSchoolYear === targetSchoolYear &&
+    state.activeStudentId === stuId &&
+    !els.modal.classList.contains('hidden');
 
   try {
     const res = await fetch(
@@ -538,25 +720,41 @@ async function persistActiveStudentEvaluation() {
       {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ evaluation: ev }),
+        body: JSON.stringify({ evaluation: ev, expectedRevision, schoolYear: targetSchoolYear }),
       }
     );
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!isStillSameContext()) return;
     if (!res.ok) {
-      setStatus(data.error || 'Nem sikerült menteni a kézi módosítást!', true);
+      if (res.status === 409 && data.code === 'REVISION_CONFLICT') {
+        state.modalSaveState = 'conflict';
+        state.modalSaveMessage = data.error || 'Ütközés: ezt az értékelést egy másik fülön közben módosították.';
+        state.modalConflictData = { serverRevision: data.serverRevision, serverEvaluation: data.serverEvaluation };
+      } else {
+        state.modalSaveState = 'error';
+        state.modalSaveMessage = data.error || 'Nem sikerült menteni a kézi módosítást! A módosítás piszkozatként megmaradt.';
+      }
+      renderModalSaveBar();
+      setStatus(state.modalSaveMessage, true);
       return;
     }
-    if (
-      state.selectedClassId === targetClassId &&
-      state.selectedRubricId === targetRubricId &&
-      data.evaluation &&
-      state.sessionRecords[stuId]
-    ) {
+    if (data.evaluation && state.sessionRecords[stuId]) {
       state.sessionRecords[stuId].evaluation = data.evaluation;
+      if (Number.isInteger(data.revision)) {
+        state.sessionRecords[stuId].revision = data.revision;
+      }
+      state.lastSavedSnapshot = JSON.parse(JSON.stringify(state.sessionRecords[stuId]));
       renderRoster();
     }
+    state.modalSaveState = 'saved';
+    state.modalSaveMessage = '';
+    renderModalSaveBar();
   } catch (err) {
-    setStatus(`Mentési hiba: ${err.message}`, true);
+    if (!isStillSameContext()) return;
+    state.modalSaveState = 'error';
+    state.modalSaveMessage = `Mentési hiba (${err.message}). A módosítás piszkozatként megmaradt.`;
+    renderModalSaveBar();
+    setStatus(state.modalSaveMessage, true);
   }
 }
 
@@ -655,6 +853,7 @@ async function downloadStudentHtml(ev) {
       classId: state.selectedClassId || ev.classId,
       rubricId: state.selectedRubricId || ev.rubricId,
       studentId: ev.studentId,
+      schoolYear: state.selectedSchoolYear || ev.schoolYear,
     }),
   });
   await downloadBlobResponse(res, `${ev.studentName} - Értékelés.html`);
@@ -681,6 +880,7 @@ els.btnExportZip.addEventListener('click', async () => {
     body: JSON.stringify({
       classId: cls.id,
       rubricId: state.selectedRubricId,
+      schoolYear: state.selectedSchoolYear,
     }),
   });
   await downloadBlobResponse(res, `${cls.name} - Riportok.zip`);
@@ -697,6 +897,7 @@ els.btnExportSummary.addEventListener('click', async () => {
     body: JSON.stringify({
       classId: cls.id,
       rubricId: rub ? rub.id : state.selectedRubricId,
+      schoolYear: state.selectedSchoolYear,
     }),
   });
   await downloadBlobResponse(res, `${cls.name} - Összesítő.html`);
@@ -1368,5 +1569,25 @@ els.modalDownloadHtml.addEventListener('click', () => {
   const ev = state.sessionRecords[state.activeStudentId]?.evaluation;
   if (ev) downloadStudentHtml(ev);
 });
+
+if (els.schoolYearSelect) {
+  els.schoolYearSelect.addEventListener('change', async () => {
+    state.selectedSchoolYear = els.schoolYearSelect.value;
+    state.sessionRecords = {};
+    state.activeStudentId = null;
+    state.pendingStudent = null;
+    state.lastSavedSnapshot = null;
+    state.modalSaveState = 'idle';
+    state.modalSaveMessage = '';
+    state.modalConflictData = null;
+    renderModalSaveBar();
+    els.modal.classList.add('hidden');
+    els.rosterSection.classList.add('hidden');
+    els.rosterTbody.innerHTML = '';
+    setStatus(`Tanév betöltése (${state.selectedSchoolYear})…`);
+    await loadCurrentSession();
+    setStatus(`Aktív tanév: ${state.selectedSchoolYear}`);
+  });
+}
 
 init();

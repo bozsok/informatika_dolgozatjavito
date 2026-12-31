@@ -1,5 +1,25 @@
 # Változásnapló (CHANGELOG)
 
+## [2.4.0] – 2026-12-31
+
+### Excel-motor és értékelési szigorítások
+* **Képletek szerkezeti és operandus-sorrend ellenőrzése (`X-02`)**: az osztás (`/`) és kivonás (`-`) szigorú bal/jobb operandus-sorrenddel vizsgálódik (a fordított `$H$3/H6` vagy `B6-C6` nem kap képletpontot), a kommutatív `*` és `+` mindkét sorrendet elfogadja, a `sub_and_mul` (`G25-G25*H25` / `G25*(1-H25)`) és a `SZUM`/`ÁTLAG`/`MIN`/`MAX`/`DARABTELI`/`HA` függvények tényleges argumentumlistája szerkezetileg ellenőrzött. A `02_ki_mit_tud` etalon `E10` cellája szinkronizálva (`=SUM(E5:E9)`).
+* **Képlet és mentett eredmény (cache) elkülönítése (`X-03`)**: a hiányzó vagy elavult képleteredmény külön figyelmeztetést kap (`evaluation.warnings` és tételrészletezés), miközben a támogatott képleteknél a motor újraszámolással védi a helyes megoldást.
+* **Szegély- és számformátum-pontosítás (`X-04`, `X-05`)**: `isDottedStyle` kizárólag `dotted`/`hair` vonalat fogad el (szaggatott kizárva); `inner_thin_borders` valódi belső cellaéleket vizsgál; `diagonal_border_cells` bármely irányt vagy X alakot elfogad, de tételenként egységes átlóirányt vár el (a témazáró 40. pontjának kiírása is pontosítva). A számformátum-vizsgálat (`isPercentFormat`, `hasTwoDecimals`, `isCurrencyFt`, `isCurrencyUsd`, `hasCustomUnit`) csak valódi formátumtokeneket és számhelyőrzőket fogad el.
+* **Webes Excel megjegyzés szigorítása (`X-06`)**: kizárólag a kiválasztott munkalap adott fejléccellájához tartozó, egészében egyező *„Nem támogatott funkció.”* megjegyzés (klasszikus jegyzet, `[Szálas megjegyzés]` fallback és munkalaphoz kötött OOXML `threadedComments`) ad felmentést.
+* **Munkalap-kiválasztás (`X-07`)**: több munkalap esetén a motor a látható, előírt nevű lapot választja; ha nincs egyértelmű látható találat (vagy az egyező lap rejtett), mentés nélkül HTTP `422` (`SHEET_SELECTION_REQUIRED`) választ ad és a felületen megjelenik a **Munkalap kiválasztása** modal.
+
+### Word-motor szerkezeti javításai
+* **Képazonosítás, örökölt stílusok és hiányzó célbekezdések (`W-01`, `W-02`, `W-03`)**: minden ábra saját `r:embed` kapcsolata (`word/_rels/document.xml.rels`) alapján kapja meg a `mediaHash` értékét; teljes `w:basedOn`/`w:pStyle` stílusöröklés-feloldás; a célbekezdés-arányok a várt teljes darabszámhoz viszonyítanak.
+* **Táblázatok, tabulátorok és Naprendszer szerkezete (`W-06`, `W-07`)**: a `7/03` táblázatcímkék pontos `(row, col)` cellákhoz kötve, a pontvonalas tabulátorok cellánkénti felső korláttal és pozitív, nem ütköző pozícióval; a `7/04` tartalomjegyzék és oldalszám kizárólag valódi Word-mező (`TOC`/`PAGE`) alapján, mindkét lábléccel, üres első oldallal és a konkrét `imageIndex`-ű képhez kötött képaláírásokkal.
+
+### Adatkezelés, tanévválasztó és tesztelés
+* **Rubrika-verziózás és megfeleltetési jegyzék (`A-01`)**: `rubricVersion: "2026.2"` minden rubrikán és mentett értékelésen, valamint elkészült a tételes [PONTOZASI_MEGFELELTETES.md](PONTOZASI_MEGFELELTETES.md).
+* **Azonos nevű tanulók és ID-alapú összesítő (`D-05`, `U-03`)**: KRÉTA importnál és kézi szerkesztésnél is külön stabil `studentId`; a névsoros összesítő kizárólag `studentId` alapján párosít.
+* **Teljes körű tanévkezelés (`D-06`)**: tanévenként elkülönített munkamenetfájlok, `GET /api/school-years` végpont, látható **Tanév** választó a fejlécben (minden munkamenet- és exportkérésben továbbítva), azonnali nézet-ürítés és késői konfliktus-védelem tanévváltáskor.
+* **Kézi mentés állapotjelzése és revízió-ütközés (`U-02`, `D-03`)**: `revision` alapú optimista zárolás (`409 Conflict` két nyitott fül ellen), mentésállapot-sáv, piszkozat-megőrzés, újrapróbálás és visszaállítás.
+* **Elszigetelt regressziós tesztkészlet (`O-04`)**: `APP_DATA_DIR` támogatással a `tests/regression.test.js` 15 tesztcsoportja teljesen elkülönített ideiglenes mappában fut, a valós `data/` mappa érintése nélkül.
+
 ## [2.3.0] – 2026-12-31
 
 ### Kritikus (P0) audit-javítások

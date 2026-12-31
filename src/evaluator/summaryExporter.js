@@ -17,19 +17,21 @@ function generateSummaryHtml(evaluations, options = {}) {
   const evals = Array.isArray(evaluations) ? evaluations : [];
   const className = options.className || '';
   const rubricTitle = options.rubricTitle || (evals[0] && evals[0].rubricTitle) || 'Excel-dolgozat';
-  const roster = Array.isArray(options.rosterStudents) && options.rosterStudents.length > 0
+  const hasRoster = Array.isArray(options.rosterStudents) && options.rosterStudents.length > 0;
+  const roster = hasRoster
     ? options.rosterStudents
     : evals.map((e, i) => ({ id: e.studentId || `s_${i}`, name: e.studentName }));
 
+  // U-03: A névsoros összesítő kizárólag stabil tanulóazonosító (studentId) alapján párosít,
+  // így két azonos nevű tanuló eredménye soha nem keveredhet vagy duplázódhat.
   const byId = new Map();
-  const byName = new Map();
-  for (const ev of evals) {
-    if (ev.studentId) byId.set(ev.studentId, ev);
-    if (ev.studentName) byName.set(ev.studentName.toLowerCase(), ev);
-  }
+  evals.forEach((ev, i) => {
+    const key = ev.studentId || (!hasRoster ? `s_${i}` : null);
+    if (key) byId.set(key, ev);
+  });
 
   const rows = roster.map((stu, idx) => {
-    const ev = byId.get(stu.id) || byName.get(stu.name.toLowerCase()) || null;
+    const ev = stu.id ? (byId.get(stu.id) || null) : null;
     return { idx: idx + 1, name: stu.name, ev };
   });
 

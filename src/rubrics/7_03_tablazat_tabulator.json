@@ -57,15 +57,15 @@
           "type": "word_table_texts",
           "label": "Táblázat celláinak szövegei (9 elem)",
           "expectedTexts": [
-            "A minőségi bizonyítvány kiállítója",
-            "Gyártó",
-            "A termék megnevezése",
-            "Mennyiség",
-            "Tömeg",
-            "Csomagolás",
-            "Azonosító anyagok",
-            "A termék tényleges tulajdonsága",
-            "Használati, kezelési előírások"
+            { "row": 1, "col": 0, "text": "A minőségi bizonyítvány kiállítója" },
+            { "row": 1, "col": 1, "text": "Gyártó" },
+            { "row": 2, "col": 0, "text": "A termék megnevezése" },
+            { "row": 3, "col": 0, "text": "Mennyiség" },
+            { "row": 3, "col": 1, "text": "Tömeg" },
+            { "row": 3, "col": 2, "text": "Azonosító anyagok" },
+            { "row": 4, "col": 0, "text": "Csomagolás" },
+            { "row": 6, "col": 0, "text": "A termék tényleges tulajdonsága" },
+            { "row": 7, "col": 0, "text": "Használati, kezelési előírások" }
           ]
         }
       ]

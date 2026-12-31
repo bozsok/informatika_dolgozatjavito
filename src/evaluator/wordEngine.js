@@ -54,6 +54,16 @@ function getExpectedCheckMax(check) {
   return 1;
 }
 
+function getExpectedTargetCount(check, foundCount) {
+  if (Array.isArray(check.paragraphRange) && check.paragraphRange.length === 2) {
+    return (check.paragraphRange[1] - check.paragraphRange[0]) + 1;
+  }
+  if (Array.isArray(check.paragraphsContains)) {
+    return check.paragraphsContains.length;
+  }
+  return foundCount;
+}
+
 function getTargetParagraphs(doc, check) {
   if (check.paragraphRange) {
     const [s, e] = check.paragraphRange;
@@ -256,8 +266,9 @@ function evaluateWordCheck(check, ctx) {
       if (ps.length === 0) {
         return { label: check.label, score: 0, max: check.points, status: 'fail', detail: 'A vizsgálandó bekezdés nem található.' };
       }
+      const targetTotal = Math.max(ps.length, getExpectedTargetCount(check, ps.length));
       const okCount = ps.filter((p) => p.jc === check.jc).length;
-      const ok = okCount >= Math.ceil(ps.length * (check.minRatio ?? 0.85));
+      const ok = okCount >= Math.ceil(targetTotal * (check.minRatio ?? 0.85));
       const jcHu = { both: 'sorkizárt', center: 'középre zárt', right: 'jobbra zárt', left: 'balra zárt' };
       return {
         label: check.label,
@@ -266,7 +277,7 @@ function evaluateWordCheck(check, ctx) {
         status: ok ? 'ok' : 'fail',
         detail: ok
           ? `Megfelelő (${jcHu[check.jc] || check.jc}) igazítás.`
-          : `Nem minden érintett bekezdés ${jcHu[check.jc] || check.jc} (${okCount}/${ps.length}).`,
+          : `Nem minden érintett bekezdés ${jcHu[check.jc] || check.jc} (${okCount}/${targetTotal}).`,
       };
     }
 
@@ -309,8 +320,9 @@ function evaluateWordCheck(check, ctx) {
         }
         if (match) okCount += 1;
       }
+      const targetTotal = Math.max(ps.length, getExpectedTargetCount(check, ps.length));
       const max = expectedMax;
-      const score = check.perParagraph ? Math.min(max, okCount) : (okCount >= Math.ceil(ps.length * 0.8) ? max : 0);
+      const score = check.perParagraph ? Math.min(max, okCount) : (okCount >= Math.ceil(targetTotal * 0.8) ? max : 0);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
@@ -360,8 +372,9 @@ function evaluateWordCheck(check, ctx) {
         if (check.rightCm != null && Math.abs((p.rightCm || 0) - check.rightCm) > tol) match = false;
         if (match) okCount += 1;
       }
+      const targetTotal = Math.max(ps.length, getExpectedTargetCount(check, ps.length));
       const max = expectedMax;
-      const score = check.perParagraph ? Math.min(max, okCount) : (okCount === ps.length ? max : 0);
+      const score = check.perParagraph ? Math.min(max, okCount) : (okCount === targetTotal ? max : 0);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
@@ -396,8 +409,9 @@ function evaluateWordCheck(check, ctx) {
         if (check.shdColor && !wh.matchHexColor(p.shdFill, check.shdColor)) match = false;
         if (match) okCount += 1;
       }
+      const targetTotal = Math.max(ps.length, getExpectedTargetCount(check, ps.length));
       const max = expectedMax;
-      const score = check.perParagraph ? Math.min(max, okCount) : (okCount >= Math.ceil(ps.length * 0.8) ? max : 0);
+      const score = check.perParagraph ? Math.min(max, okCount) : (okCount >= Math.ceil(targetTotal * 0.8) ? max : 0);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
@@ -654,9 +668,10 @@ function evaluateWordCheck(check, ctx) {
           if (hasEmptyParagraph(part)) score += part.points;
           else errs.push('hiányzik az üres bekezdés (Enter) a 2. és 3. szövegbekezdés között');
         } else if (part.kind === 'correctMedia') {
+          // W-03: Kizárólag az adott ábra r:embed kapcsolatához tartozó médiafájl SHA-1 lenyomatát vizsgáljuk
           const acceptedHashes = Array.isArray(part.sha1) ? part.sha1 : [part.sha1];
-          if (acceptedHashes.some((sh) => (doc.mediaHashes || []).includes(sh))) score += part.points;
-          else errs.push('nem az eredeti (elvárt) kép lett beszúrva');
+          if (img.mediaHash && acceptedHashes.includes(img.mediaHash)) score += part.points;
+          else errs.push('nem a megfelelő (elvárt) kép lett erre a helyre beszúrva');
         } else if (part.kind === 'wrapAny') {
           if (img.wrap && img.wrap !== 'inline') score += part.points;
           else errs.push('nincs körbefuttatás beállítva');
@@ -1146,14 +1161,22 @@ function evaluateWordCheck(check, ctx) {
     }
 
     case 'word_table_texts': {
+      // W-06: Ha { row, col, text } objektum van megadva, kizárólag a megadott cellában fogadja el a szöveget
       const tbl = doc.tables[check.tableIndex || 0];
       if (!tbl) return { label: check.label, score: 0, max: (check.expectedTexts || []).length, status: 'fail', detail: 'Nem található táblázat.' };
       const fullText = tbl.rows.flatMap((r) => r.cells.map((c) => c.text)).join(' ').toLowerCase();
       let score = 0;
       const missing = [];
-      for (const txt of check.expectedTexts || []) {
-        if (fullText.includes(txt.toLowerCase())) score += 1;
-        else missing.push(txt);
+      for (const spec of check.expectedTexts || []) {
+        if (spec && typeof spec === 'object') {
+          const cell = tbl.rows[spec.row]?.cells?.[spec.col];
+          const ok = Boolean(cell && cell.text.toLowerCase().includes(String(spec.text || '').toLowerCase()));
+          if (ok) score += 1;
+          else missing.push(`${spec.text} (${spec.row + 1}. sor ${spec.col + 1}. cella)`);
+        } else {
+          if (fullText.includes(String(spec || '').toLowerCase())) score += 1;
+          else missing.push(String(spec || ''));
+        }
       }
       const max = (check.expectedTexts || []).length;
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
@@ -1162,39 +1185,56 @@ function evaluateWordCheck(check, ctx) {
         score,
         max,
         status,
-        detail: status === 'ok' ? `Minden szöveg megvan a táblázatban (${max}/${max}).` : `Hiányzó szövegek: ${missing.slice(0, 4).join(', ')}.`,
+        detail: status === 'ok' ? `Minden szöveg a megfelelő cellában szerepel (${max}/${max}).` : `Hiányzó vagy rossz cellában lévő szövegek: ${missing.slice(0, 4).join(', ')}.`,
       };
     }
 
     case 'word_table_dotted_tabs': {
+      // W-06: Pontvonalas tabulátorok a megfelelő cellában és érvényes, növekvő pozícióban (cellánkénti felső korláttal)
       const tbl = doc.tables[check.tableIndex || 0];
       if (!tbl) return { label: check.label, score: 0, max: check.points, status: 'fail', detail: 'Nem található táblázat.' };
-
-      let targetCells = [];
-      if (Array.isArray(check.cellContains) && check.cellContains.length > 0) {
-        const allCells = tbl.rows.flatMap((r) => r.cells);
-        for (const kw of check.cellContains) {
-          const found = allCells.find((c) => c.text.toLowerCase().includes(kw.toLowerCase()));
-          if (found) targetCells.push(found);
-        }
-      } else {
-        const targetRows = (check.rowIndices || []).map((i) => tbl.rows[i]).filter(Boolean);
-        targetCells = targetRows.flatMap((r) => r.cells);
-      }
-
-      const ps = targetCells.flatMap((c) => c.paragraphs);
-      // Pontvonalas tabulátor-szakaszok számolása: tényleges Ctrl+Tab (<w:tab/>) darabszám ÉS leader="dot"
-      let foundSegments = 0;
-      for (const p of ps) {
-        if (!p.hasTabChar) continue;
-        const dotCount = p.tabs.filter((t) => t.leader === 'dot').length;
-        const tabCount = p.tabCharCount || 1;
-        foundSegments += Math.min(dotCount, tabCount);
-      }
 
       const expectedSegs = check.expectedSegments || 1;
       const ptsPerSeg = check.pointsPerSegment || 2;
       const max = check.points ?? (expectedSegs * ptsPerSeg);
+
+      const countValidDotTabsInCell = (cell) => {
+        if (!cell) return 0;
+        let segs = 0;
+        for (const p of cell.paragraphs || []) {
+          if (!p.hasTabChar) continue;
+          const validDotPositions = [];
+          for (const t of p.tabs || []) {
+            if (t.leader !== 'dot') continue;
+            if (typeof t.posCm !== 'number' || t.posCm <= 0.3 || t.posCm > 16) continue;
+            // Ütköző/duplikált pozíciók kiszűrése (min. 0,2 cm eltérés)
+            if (!validDotPositions.some((prev) => Math.abs(prev - t.posCm) < 0.2)) {
+              validDotPositions.push(t.posCm);
+            }
+          }
+          const tabCount = p.tabCharCount || 1;
+          segs += Math.min(validDotPositions.length, tabCount);
+        }
+        return segs;
+      };
+
+      let foundSegments = 0;
+      if (Array.isArray(check.cellContains) && check.cellContains.length > 0) {
+        const allCells = tbl.rows.flatMap((r) => r.cells);
+        const perCellCap = Math.ceil(expectedSegs / check.cellContains.length);
+        for (const kw of check.cellContains) {
+          const found = allCells.find((c) => c.text.toLowerCase().includes(kw.toLowerCase()));
+          if (found) {
+            foundSegments += Math.min(perCellCap, countValidDotTabsInCell(found));
+          }
+        }
+      } else {
+        const targetRows = (check.rowIndices || []).map((i) => tbl.rows[i]).filter(Boolean);
+        for (const c of targetRows.flatMap((r) => r.cells)) {
+          foundSegments += countValidDotTabsInCell(c);
+        }
+      }
+
       const matchedSegs = Math.min(expectedSegs, foundSegments);
       const score = Math.min(max, matchedSegs * ptsPerSeg);
       const status = score === max ? 'ok' : score > 0 ? 'partial' : 'fail';
@@ -1204,8 +1244,8 @@ function evaluateWordCheck(check, ctx) {
         max,
         status,
         detail: status === 'ok'
-          ? `Minden pontvonalas tabulátorszakasz (Ctrl+Tab) rendben (${matchedSegs}/${expectedSegs} szakasz).`
-          : `Talált pontvonalas tabulátorszakaszok: ${foundSegments}/${expectedSegs} (csak a Ctrl+Tab + pontvonalas kitöltés ér pontot).`,
+          ? `Minden pontvonalas tabulátorszakasz (Ctrl+Tab) a megfelelő cellában és pozícióban van (${matchedSegs}/${expectedSegs} szakasz).`
+          : `Talált érvényes pontvonalas tabulátorszakaszok: ${foundSegments}/${expectedSegs} (megfelelő cellában, pozitív pozícióval, Ctrl+Tab + pontvonalas kitöltéssel).`,
       };
     }
 
@@ -1310,6 +1350,7 @@ function evaluateWordCheck(check, ctx) {
     }
 
     case 'word_header_footer': {
+      // W-07: Valódi oldalszám-mező (PAGE instrText/fldSimple), mindkét (páros+páratlan) lábléc és üres 1. oldal
       let score = 0;
       const errs = [];
       const hdrText = (doc.headers || []).map((x) => x.text).join(' ').toLowerCase();
@@ -1317,37 +1358,66 @@ function evaluateWordCheck(check, ctx) {
       if (hdrText.includes((check.headerText || '').toLowerCase())) score += 1; else errs.push('hiányzó fejlécszöveg');
       if (hdrRuns.some((r) => (r.font || '').toLowerCase() === (check.font || '').toLowerCase())) score += 1; else errs.push(`fejléc nem ${check.font}`);
       if (hdrRuns.some((r) => r.sizePt === check.sizePt)) score += 1; else errs.push(`fejléc nem ${check.sizePt} pt`);
-      const hasPageNum = (doc.footers || []).some((f) => /\bPAGE\b/i.test(f.rawXml));
-      if (hasPageNum) score += 1; else errs.push('hiányzó oldalszám a láblécben');
+
       const fm = doc.footerMeta || {};
-      const evenRight = !fm.even || fm.even.jc === 'right';
-      const oddLeft = !fm.default || fm.default.jc === 'left';
+      const hm = doc.headerMeta || {};
+      const hasPageNum = Boolean((fm.default && fm.default.hasPage) || (fm.even && fm.even.hasPage));
+      if (hasPageNum) score += 1; else errs.push('hiányzó valódi oldalszám-mező (PAGE) a láblécben');
+
+      const evenRight = Boolean(fm.even && fm.even.hasPage && fm.even.jc === 'right');
+      const oddLeft = Boolean(fm.default && fm.default.hasPage && fm.default.jc === 'left');
       if (doc.evenAndOddHeaders && evenRight && oddLeft) score += 1;
-      else errs.push(!doc.evenAndOddHeaders ? 'nincs beállítva az eltérő páros/páratlan oldal' : 'az oldalszám igazítása nem páratlan: bal / páros: jobb');
-      if (doc.titlePg) score += 1; else errs.push('első oldal nincs kizárva (eltérő első oldal)');
+      else errs.push(!doc.evenAndOddHeaders ? 'nincs beállítva az eltérő páros/páratlan oldal' : 'hiányzó vagy hibás igazítású páratlan (bal) / páros (jobb) oldalszám');
+
+      const firstHeaderEmpty = !hm.first || !hm.first.text.trim();
+      const firstFooterEmpty = !fm.first || (!fm.first.hasPage && !fm.first.text.trim());
+      if (doc.titlePg && firstHeaderEmpty && firstFooterEmpty) score += 1;
+      else errs.push(!doc.titlePg ? 'első oldal nincs kizárva (eltérő első oldal)' : 'az első oldal fejléce vagy lábléce nem üres');
+
       const status = score === 6 ? 'ok' : score > 0 ? 'partial' : 'fail';
       return {
         label: check.label,
         score,
         max: 6,
         status,
-        detail: status === 'ok' ? 'Fejléc, lábléc, oldalszámozás (páratlan bal / páros jobb) és első oldal beállítása rendben.' : errs.join(', ') + '.',
+        detail: status === 'ok' ? 'Fejléc, lábléc, oldalszámozás (páratlan bal / páros jobb) és üres első oldal beállítása rendben.' : errs.join(', ') + '.',
       };
     }
 
     case 'word_caption': {
-      // Képaláírás ellenőrzése szövegdobozban (<w:txbxContent>) vagy nem-címsor bekezdésben: 1p szöveg + 1p középre igazítás
+      // W-07: Képaláírás pontos szövegegyezéssel és közvetlenül a megadott képhez (imageIndex) kötve
       const accepted = Array.isArray(check.acceptedTexts) ? check.acceptedTexts : [check.expectedText];
       const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
-      const nonHeadingPs = doc.paragraphs.filter((p) => {
+      const stripCaptionPrefix = (s) => norm(s).replace(/^\d+\.\s*(?:ábra|kép)\s*[:.-]?\s*/i, '').trim();
+
+      const hasImageIndex = typeof check.imageIndex === 'number';
+      const linkedImg = hasImageIndex ? (doc.allDrawings || [])[check.imageIndex] : null;
+      const hasLinkedImage = hasImageIndex ? Boolean(linkedImg) : true;
+
+      const tbCandidates = (doc.textboxes || [])
+        .filter((tb) => !hasImageIndex || tb.nearestImageIndex === check.imageIndex)
+        .map((tb) => ({ text: tb.text, jc: tb.jc }));
+
+      const captionStyledPs = doc.paragraphs.filter((p) => {
+        if (hasImageIndex && linkedImg && Math.abs(p.index - linkedImg.paragraphIndex) > 1) return false;
         const stName = (doc.stylesById?.[p.styleId]?.name || '').toLowerCase();
-        return !stName.includes('heading');
+        const stId = (p.styleId || '').toLowerCase();
+        if (stName.includes('heading') || stId.includes('heading') || stId.includes('cmsor')) return false;
+        return stName.includes('caption') || stName.includes('felirat') || /^\d+\.\s*(?:ábra|kép)\b/i.test(p.trimmedText) || p.trimmedText.length <= 80;
       });
+
       const candidates = [
-        ...(doc.textboxes || []).map((tb) => ({ text: tb.text, jc: tb.jc })),
-        ...nonHeadingPs.map((p) => ({ text: p.trimmedText, jc: p.jc })),
+        ...tbCandidates,
+        ...captionStyledPs.map((p) => ({ text: p.trimmedText, jc: p.jc })),
       ];
-      const matched = candidates.find((c) => accepted.some((a) => norm(c.text).includes(norm(a))));
+
+      const matched = hasLinkedImage
+        ? candidates.find((c) => {
+            const clean = stripCaptionPrefix(c.text);
+            return accepted.some((a) => clean === norm(a) || norm(c.text) === norm(a));
+          })
+        : null;
+
       const textOk = Boolean(matched);
       const centerOk = Boolean(matched && matched.jc === 'center');
       const score = (textOk ? 1 : 0) + (centerOk ? 1 : 0);
@@ -1358,10 +1428,12 @@ function evaluateWordCheck(check, ctx) {
         max: 2,
         status,
         detail: status === 'ok'
-          ? 'Képfelirat szövege és középre igazítása rendben.'
-          : textOk
-            ? 'A képfelirat megvan (+1 p), de nincs középre igazítva.'
-            : `Hiányzó vagy elírt képfelirat (elvárt: „${accepted[0]}”).`,
+          ? 'Képfelirat a megfelelő képnél, pontos szöveggel és középre igazítva rendben.'
+          : !hasLinkedImage
+            ? 'A képfelirathoz tartozó kép nem található a dokumentumban.'
+            : textOk
+              ? 'A képfelirat megvan a megfelelő képnél (+1 p), de nincs középre igazítva.'
+              : `Hiányzó, elírt vagy nem a megfelelő képnél lévő képfelirat (elvárt: „${accepted[0]}”).`,
       };
     }
 
@@ -1475,6 +1547,7 @@ async function evaluateWordDocument(buffer, filename, studentName, rubric) {
 
   return {
     rubricId: rubric.id,
+    rubricVersion: rubric.rubricVersion || '2026.2',
     rubricTitle: rubric.title,
     studentName: studentName || filename.replace(/\.docx$/i, ''),
     filename,

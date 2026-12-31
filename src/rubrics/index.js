@@ -18,6 +18,7 @@ const r03 = require('./03_szallodai_nyilvantartas.json');
 const r04 = require('./04_temazaro.json');
 
 const ETALON_ROOT = path.join(__dirname, '..', 'etalon');
+const DEFAULT_RUBRIC_VERSION = '2026.2';
 
 const RUBRICS = [
   r6_01,
@@ -32,7 +33,7 @@ const RUBRICS = [
   { ...r02, gradeLevel: 8, subject: 'Excel', fileType: 'xlsx', exportShortName: 'Gyakorlati jegy 02' },
   { ...r03, gradeLevel: 8, subject: 'Excel', fileType: 'xlsx', exportShortName: 'Gyakorlati jegy 03' },
   { ...r04, gradeLevel: 8, subject: 'Excel', fileType: 'xlsx', exportShortName: 'Témazáró dolgozat' },
-];
+].map((r) => ({ ...r, rubricVersion: r.rubricVersion || DEFAULT_RUBRIC_VERSION }));
 
 function computeCheckMax(check) {
   if (!check) return 0;
@@ -140,6 +141,7 @@ function getAllRubrics() {
     const key = buildRubricKey(r);
     return {
       id: r.id,
+      rubricVersion: r.rubricVersion,
       gradeLevel: r.gradeLevel,
       subject: r.subject,
       fileType: r.fileType,
@@ -184,6 +186,7 @@ function getRubricEtalon(id) {
 
   return {
     id: rubric.id,
+    rubricVersion: rubric.rubricVersion,
     gradeLevel: rubric.gradeLevel,
     subject: rubric.subject,
     fileType: rubric.fileType,

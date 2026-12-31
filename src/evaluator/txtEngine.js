@@ -308,6 +308,7 @@ async function evaluateTxtDocument(buffer, filename, studentName, rubric) {
 
   return {
     rubricId: rubric.id,
+    rubricVersion: rubric.rubricVersion || '2026.2',
     rubricTitle: rubric.title,
     studentName: studentName || filename.replace(/\.txt$/i, ''),
     filename,

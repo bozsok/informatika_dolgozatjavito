@@ -3,7 +3,9 @@ const path = require('path');
 const crypto = require('crypto');
 const ExcelJS = require('exceljs');
 
-const DATA_DIR = path.join(__dirname, '..', '..', 'data');
+const DATA_DIR = process.env.APP_DATA_DIR
+  ? path.resolve(process.env.APP_DATA_DIR)
+  : path.join(__dirname, '..', '..', 'data');
 const CLASSES_FILE = path.join(DATA_DIR, 'classes.json');
 const DEFAULT_KRETA_FILE = path.join(__dirname, '..', '..', 'Source', 'tanulokexport.xlsx');
 
@@ -23,6 +25,16 @@ function makeId(prefix, text) {
     .replace(/^-|-$/g, '')
     .slice(0, 20);
   return `${prefix}_${slug || 'elem'}_${hash}`;
+}
+
+function makeStudentId(className, studentName, occurrenceIndex = 1, omId = '') {
+  if (omId) {
+    return makeId('stu', `${className}::om:${omId}`);
+  }
+  if (occurrenceIndex > 1) {
+    return makeId('stu', `${className}::${studentName}::#${occurrenceIndex}`);
+  }
+  return makeId('stu', `${className}::${studentName}`);
 }
 
 /**
@@ -93,20 +105,26 @@ async function parseKretaExportBuffer(buffer, gradeFilter = '6-8') {
   // Fejléc alapján is felismeri, de alapértelmezett az A (1) és G (7) oszlop
   let nameCol = 1;
   let classCol = 7;
+  let omCol = 0;
   const headerRow = ws.getRow(1);
   headerRow.eachCell((cell, colNumber) => {
     const val = String(cell.value || '').trim().toLowerCase();
     if (val === 'neve' || val === 'név') nameCol = colNumber;
     if (val === 'osztály' || val === 'osztaly') classCol = colNumber;
+    if (val.includes('oktatási azonosító') || val.includes('oktatasi azonosito') || val === 'om azonosító' || val === 'azonosító') {
+      omCol = colNumber;
+    }
   });
 
   const filterPrefix = String(gradeFilter || '').trim().toLowerCase();
   const classMap = new Map();
+  const nameCountsByClass = new Map();
 
   ws.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
     const rawName = row.getCell(nameCol).value;
     const rawClass = row.getCell(classCol).value;
+    const rawOm = omCol > 0 ? String(row.getCell(omCol).value || '').trim() : '';
     const className = String(rawClass || '').trim();
     const studentName = normalizeStudentName(rawName);
     if (!className || !studentName) return;
@@ -119,9 +137,15 @@ async function parseKretaExportBuffer(buffer, gradeFilter = '6-8') {
 
     if (!classMap.has(className)) {
       classMap.set(className, []);
+      nameCountsByClass.set(className, new Map());
     }
+    const counts = nameCountsByClass.get(className);
+    const nameKey = studentName.toLowerCase();
+    const occ = (counts.get(nameKey) || 0) + 1;
+    counts.set(nameKey, occ);
+
     classMap.get(className).push({
-      id: makeId('stu', `${className}::${studentName}`),
+      id: makeStudentId(className, studentName, occ, rawOm),
       name: studentName,
     });
   });
@@ -161,20 +185,30 @@ function upsertClass({ id, name, studentNames }) {
   const existingStudentsByName = new Map();
   if (existingIdx >= 0) {
     for (const s of classes[existingIdx].students || []) {
-      existingStudentsByName.set(s.name.toLowerCase(), s);
+      const k = s.name.toLowerCase();
+      if (!existingStudentsByName.has(k)) existingStudentsByName.set(k, []);
+      existingStudentsByName.get(k).push(s);
     }
   }
 
-  const seen = new Set();
+  const occurrenceByName = new Map();
+  const usedIds = new Set();
   const students = [];
   for (const raw of studentNames || []) {
     const clean = normalizeStudentName(raw);
     if (!clean) continue;
     const key = clean.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const prev = existingStudentsByName.get(key);
-    students.push(prev || { id: makeId('stu', `${cleanName}::${clean}`), name: clean });
+    const occ = (occurrenceByName.get(key) || 0) + 1;
+    occurrenceByName.set(key, occ);
+
+    const prevList = existingStudentsByName.get(key) || [];
+    const prev = prevList[occ - 1];
+    let stuId = prev && !usedIds.has(prev.id) ? prev.id : makeStudentId(cleanName, clean, occ);
+    while (usedIds.has(stuId)) {
+      stuId = makeStudentId(cleanName, clean, occ + usedIds.size);
+    }
+    usedIds.add(stuId);
+    students.push({ id: stuId, name: clean });
   }
 
   const classObj = {

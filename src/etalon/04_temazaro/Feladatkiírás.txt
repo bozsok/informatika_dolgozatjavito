@@ -37,6 +37,6 @@
 37. Számold ki az I25:I31 tartományt az Alapár és Kedvezmény mértéke figyelembevételével (Kedv. mértéke szorozva Alapárral, majd ezt levonni az Alapárból)! Figyelj arra, hogy a kedvezményt is ki kell számolni, majd azt le kell vonni az alapárból!
 38. Számold ki a J25:J31 tartományt a Raktári díj és USD árfolyam figyelembevételével (Raktári díj osztva USD árfolyammal)! Használd a cellakitöltés/cellamásolás módszerét az abszolút cellahivatkozással! Lásd el pénznem formátumkóddal, amely Egyesült Államokbeli dollár legyen, tizedesjegyek pedig kettő legyen!
 39. Egyesítsd az A32:C32 tartományt, tartalma félkövér formázású és jobbra igazított legyen!
-40. A D32:E32 tartomány és H32 cella legyen keresztben áthúzott szegélyű!
+40. A D32:E32 tartomány és a H32 cella legyen átlósan áthúzott szegélyű (egységes irányban vagy X alakban)!
 41. Az F32:G32 és I32:J32 tartományokat számoltasd ki a megfelelő függvénnyel (SZUM), tartalma legyen félkövér formázású és középre igazított!
 42. A teljes táblázat szegélye legyen körbe vastag fekete folytonos vonal, a termékek között (vízszintes) pedig legyen pontvonal!

@@ -1,0 +1,89 @@
+# Pontozási megfeleltetési jegyzék (`rubricVersion: 2026.2`)
+
+Ez a dokumentum rögzíti a 12 dolgozat eredeti (`Source/`) tanári megoldókulcsai és a programban aktív, **érvényes** (`2026.2`) atomi pontozású rubrikái közötti eltéréseket, azok pedagógiai indoklását, valamint a nem automatizálható (kézzel ellenőrizendő) elemeket.
+
+- **Érvényes pontozás**: Mind a 12 dolgozatnál az **aktív programbeli (`2026.2`) rubrika** az irányadó.
+- **Érdemjegy-szabály**: Szigorú százalékos ponthatár (`90–100%` → 5, `75–89%` → 4, `55–74%` → 3, `30–54%` → 2, `0–29%` → 1), felfelé kerekített (`Math.ceil`) minimumpontokkal.
+- **Verziókövetés**: Minden új értékelés és mentett munkamenet-rekord rögzíti a `rubricVersion: "2026.2"` mezőt; a verziózás előtt mentett régi rekordok `"legacy"` jelölést kapnak.
+
+---
+
+## Összefoglaló táblázat
+
+| Dolgozat | Rubrika ID | Eredeti kulcs | Érvényes (`2026.2`) | Eltérés | Státusz |
+|---|---|---:|---:|---:|---|
+| 6/01 Jegyzettömb | `6_01_jegyzettomb` | 15 p | **17 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
+| 6/02 Betű- és bekezdésformázás | `6_02_betu_bekezdes` | 55 p | **64 p** | +9 p | Jóváhagyott (aktív rubrika érvényes) |
+| 6/03 Csillagászszakkör | `6_03_csillagasz` | 27 p | **28 p** | +1 p | Jóváhagyott (aktív rubrika érvényes) |
+| 6/04 Lúdas Patika | `6_04_ludas_patika` | 57 p | **72 p** | +15 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/01 Word ismétlés | `7_01_word_ismetles` | 43 p | **46 p** | +3 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/02 Táblázatok | `7_02_tablazatok` | 44 p | **46 p** | +2 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/03 Táblázatok, tabulátorok | `7_03_tablazat_tabulator` | 48 p | **52 p** | +4 p | Jóváhagyott (aktív rubrika érvényes) |
+| 7/04 Naprendszer (témazáró) | `7_04_naprendszer_tz` | 85 p | **107 p** | +22 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/01 Árösszehasonlítás | `01_arosszehasonlitas` | 116 p | **122 p** | +6 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/02 Ki mit tud | `02_ki_mit_tud` | 159 p | **164 p** | +5 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/03 Szállodai nyilvántartás | `03_szallodai_nyilvantartas` | 129 p | **143 p** | +14 p | Jóváhagyott (aktív rubrika érvényes) |
+| 8/04 Excel témazáró | `04_temazaro` | 248 p | **254 p** | +6 p | Jóváhagyott (aktív rubrika érvényes) |
+
+---
+
+## Dolgozatonkénti tételes indoklás
+
+### 6. évfolyam
+
+#### 6/01 – Jegyzettömb (`6_01_jegyzettomb`, 15 p → **17 p**)
+- **Eltérés (+2 p)**: A beadott fájl pontos nevének ellenőrzése (`Szövegszerkesztés teszt.txt`) önálló 2 pontos tételként került be.
+- **Szigorítás**: Túl sok beillesztésnél `−1 p` levonás; kis-/nagybetűre, írásjelre és ékezetre érzékeny szóhatáros csereellenőrzés.
+- **Kézzel ellenőrizendő / nem bizonyítható**: A beadott `.txt` fájlból nem állapítható meg, hogy a tanuló ténylegesen a vágólapot (másolás–beillesztés) és a Keresés–csere párbeszédablakot használta-e, vagy kézzel írta át a szöveget.
+
+#### 6/02 – Betű- és bekezdésformázások (`6_02_betu_bekezdes`, 55 p → **64 p**)
+- **Eltérés (+9 p)**: A mappába másolás helyett fájlnév-ellenőrzés (2 p); a 7 bekezdés térközének és kétoldali behúzásának atomi (bekezdésenkénti és `1 + 1 p`) bontása; a 12. tétel behúzás-visszaállítása (`0 pt`) és a 13. tétel középre zárt Webdings szimbólumsora (`4 × 2 + 1 p`, 5+ szimbólumnál `−1 p` levonással).
+- **Kézzel ellenőrizendő**: Mappakezelés (ha órai követelmény).
+
+#### 6/03 – Csillagászszakkör (`6_03_csillagasz`, 27 p → **28 p**)
+- **Eltérés (+1 p)**: A korábbi 3 pontos mappa-/dokumentumlétrehozás helyett 2 pontos fájlnév-ellenőrzés; a térközök (`42 pt`, `210 pt`) és behúzás (`15,5 cm`) atomi `1 + 1 p` bontása; a csillagász kép atomi `9 p` bontása (Enter + beszúrás + helyes kép SHA-1 + körbefuttatás `1+1 p` + felső/alsó levágás kizárólag `12,4–12,6 cm` magasság mellett `2 p` + margóhoz igazítás `2 p`).
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+#### 6/04 – Lúdas Patika (`6_04_ludas_patika`, 57 p → **72 p**)
+- **Eltérés (+15 p)**: A mintán szereplő, de az eredeti kulcsból kimaradt formázások beemelése (`Arial` + középre igazítás, `Garamond` 100%, *„Döbrög”* és 3 köztes cím félkövér, `Adagolás:` bal `3,5 cm` behúzás), atomi `1 + 1 p` térközök/behúzások (`0` tűréssel), valamint a két eredeti kép (`ludas_01.jpg`, `ludas_02.jpg`) atomi részpontozása és a levél/telefon szimbólum-katalógus.
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+---
+
+### 7. évfolyam
+
+#### 7/01 – Word ismétlés (`7_01_word_ismetles`, 43 p → **46 p**)
+- **Eltérés (+3 p)**: A 6 pontos mappa-/dokumentumkészítés helyett 2 pontos fájlnév-ellenőrzés; atomi `1 + 1 p` térközök; `6 p` atomi képellenőrzés (`erdelyi1.png` SHA-1); pontos Office színkódok (`darkred = #C00000`, `darkblue = #002060`, `lightgray` 5 engedélyezett Office árnyalat).
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+#### 7/02 – Táblázatok (`7_02_tablazatok`, 44 p → **46 p**)
+- **Eltérés (+2 p)**: Mappakészítés helyett fájlnév-ellenőrzés (2 p); az 1. sor `24 pt` utána térközének atomi `1 + 1 p` bontása; 3. sor `12 pt` közös pont; 10. sor középre igazítás; szigorú üres-cella szegélyelrejtés; teljes 6 soros `strictVMerge`; pontos Office oszloppaletták (`table_green`, `table_orange`, `table_blue`).
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+#### 7/03 – Táblázatok, tabulátorok (`7_03_tablazat_tabulator`, 48 p → **52 p**)
+- **Eltérés (+4 p)**: A feladatkiírás szerinti 4. sor 1. oszlop cellafelbontás rögzítése; cím félkövér (+1 p) és `12/12 pt` atomi `1 + 1 p` térközök; törzscellák `6/18 pt` (`1 + 1 p`); aláírás fölötti utolsó pontsor `0 pt` (+1 p); szakaszalapú `Ctrl+Tab` (`<w:tab/>`) pontozás, amely mindkét érvényes táblázatszerkezetet (`Megoldás.docx` és `Megoldás2.docx`) 52/52-re értékeli.
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+#### 7/04 – Naprendszer témazáró (`7_04_naprendszer_tz`, 85 p → **107 p**)
+- **Eltérés (+22 p)**: A `Címsor 1` „Új oldalra” követelményének tudatos elhagyása (a Word `TOC Heading` öröklése miatt a 7. évfolyamon nem tanított kézi kivételkezelést igényelne); atomi `1 + 1 p` térközök; 5 eredeti kép (`01–05.jpg` SHA-1, pontos `8 cm`, négyzetes `1 + 1 p`); képaláírások középre igazítása; 8 bolygónév félkövér + `Tartalom` szó narancs színe; váltakozó narancs táblázat.
+- **Kézzel ellenőrizendő**: Mappakezelés és tartalomjegyzék frissítettsége (ha a tanuló nem frissítette mentés előtt).
+
+---
+
+### 8. évfolyam
+
+#### 8/01 – Árösszehasonlítás (`01_arosszehasonlitas`, 116 p → **122 p**)
+- **Eltérés (+6 p)**: A mappakövetelmény a munkafüzetből nem ellenőrizhető, helyette fájlnév (2 p) és munkalapnév (2 p); a cellaegyesítések (`2 p`), a 100%-os vízszintes/függőleges/átlós szegélyek és az egyéni formátumkódok önálló atomi ellenőrzésekre bontása.
+- **Kézzel ellenőrizendő**: Mappa létrehozása és fájl elhelyezése.
+
+#### 8/02 – Ki mit tud (`02_ki_mit_tud`, 159 p → **164 p**)
+- **Eltérés (+5 p)**: A `B10:F10` összesítő sor pontosítása (`B10:E10` `SZUM`, `F10` `ÁTLAG`); az Arany 4 kitöltőszín 6 tartományának önálló pontozása; `HA` függvény pontos `>=` határérték- és ágszöveg-ellenőrzése; `DARABTELI` pontos argumentum-ellenőrzése.
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+#### 8/03 – Szállodai nyilvántartás (`03_szallodai_nyilvantartas`, 129 p → **143 p**)
+- **Eltérés (+14 p)**: A fejléc celláinak (C3, D3, F3:G3, H3, A5:I5) külön tartalmi és formázási pontjai; az `I6:I15` oszlopban önálló 2 tizedesjegy-ellenőrzés; az eredeti kulcs elírt `H6/*$H$3` példaképletének javítása pontos `H6/$H$3` osztásra (szigorú operandus-sorrenddel).
+- **Kézzel ellenőrizendő**: Mappakezelés.
+
+#### 8/04 – Excel témazáró (`04_temazaro`, 248 p → **254 p**)
+- **Eltérés (+6 p)**: A 4 elemes fájlnév-ellenőrzés (4 p); a két táblázat külső vastag kereteinek és a terméksorok közötti mind a 6–6 pontvonalnak a szigorú ellenőrzése; az `I25:I31` összetett képlet (`G25-G25*H25` / `G25*(1-H25)`) és `J25:J31` osztás szigorú szerkezeti ellenőrzése; `D19` `DARABTELI` belső `COUNTIF` függvénynévvel.
+- **Kézzel ellenőrizendő**: Webes Excel megjegyzés (`D4`, `F4`, `F24`) tartalmi hitelessége (ha a diák webes Excelben dolgozott).

@@ -14,6 +14,10 @@
         <p class="subtitle">Osztálynévsor alapú kiértékelés, etalon anyagok és magyarázó HTML-riport készítése</p>
       </div>
       <div class="header-right">
+        <label class="header-year-wrap">
+          <span class="header-year-label">Tanév:</span>
+          <select id="school-year-select" class="header-year-select" aria-label="Tanév választó"></select>
+        </label>
         <button type="button" id="btn-help" class="btn btn-header">Súgó</button>
       </div>
     </div>
@@ -135,6 +139,8 @@
         </div>
       </div>
 
+      <div id="modal-save-bar" class="modal-save-bar hidden" aria-live="polite"></div>
+
       <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
@@ -228,7 +234,7 @@
       <div class="modal-header">
         <div>
           <h2 id="help-modal-title">Súgó – Informatika dolgozatjavító</h2>
-          <p class="modal-sub">Verzió: 2.3.0 · Helyi, internetkapcsolat nélkül működő tanári javítóalkalmazás (6–8. évfolyam)</p>
+          <p class="modal-sub">Verzió: 2.4.0 · Helyi, internetkapcsolat nélkül működő tanári javítóalkalmazás (6–8. évfolyam)</p>
         </div>
         <button type="button" id="help-modal-close" class="btn-icon" title="Bezárás">✕</button>
       </div>
@@ -241,7 +247,8 @@
             <li><strong>Osztály kiválasztása:</strong> válaszd ki a javítandó osztályt (<code>6.a–8.c</code> vagy saját osztály).</li>
             <li><strong>Tanulói fájl betallózása:</strong> kattints a várakozó tanuló nevére (vagy a <em>Fájl betallózása</em> gombra) és válaszd ki a dolgozat <code>.txt</code>, <code>.docx</code> vagy <code>.xlsx</code> fájlját.</li>
             <li><strong>Automatikus lezárás:</strong> a kiértékelt tanuló inaktívvá válik, hogy véletlenül ne lehessen felülírni. Ha mégis új fájlt kell beolvasni hozzá, az <strong>Újraolvasás</strong> gomb megerősítés után engedélyezi.</li>
-            <li><strong>Kézi finomhangolás:</strong> a <em>Részletek / Módosítás</em> ablakban bármelyik tétel pontszáma felülbírálható és tanári megjegyzés írható hozzá. Minden változás azonnal mentődik.</li>
+            <li><strong>Kézi finomhangolás és ütközésvédelem:</strong> a <em>Részletek / Módosítás</em> ablakban bármelyik tétel pontszáma felülbírálható és tanári megjegyzés írható hozzá. A mentés állapotát külön sáv jelzi, két nyitott fül esetén pedig a program megakadályozza a régebbi szerkesztés véletlen felülírását.</li>
+            <li><strong>Tanévválasztó:</strong> a fejléc jobb oldalán lévő <em>Tanév</em> választóval korábbi vagy új tanév munkamenetei elkülönítve megnyithatók, javíthatók és exportálhatók.</li>
           </ol>
         </section>
 
@@ -294,6 +301,24 @@
       <div class="dialog-footer">
         <button type="button" id="dialog-cancel" class="btn btn-secondary">Mégse</button>
         <button type="button" id="dialog-confirm" class="btn btn-primary">Rendben</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Munkalap-választó párbeszédablak (több, nem egyező nevű Excel-munkalap esetén) -->
+  <div id="sheet-select-modal" class="modal-backdrop dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-select-title">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="dialog-header">
+        <div class="dialog-icon tone-warning">!</div>
+        <div class="dialog-head-text">
+          <h2 id="sheet-select-title">Munkalap kiválasztása</h2>
+          <p id="sheet-select-message" class="dialog-message"></p>
+        </div>
+      </div>
+      <div id="sheet-select-list" class="sheet-select-list"></div>
+      <div class="dialog-footer">
+        <button type="button" id="sheet-select-cancel" class="btn btn-secondary">Mégse</button>
+        <button type="button" id="sheet-select-confirm" class="btn btn-primary">Kiválasztott lap kiértékelése</button>
       </div>
     </div>
   </div>

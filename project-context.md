@@ -4,13 +4,13 @@
 Helyben futó, magyar nyelvű webalkalmazás általános iskolai (6., 7. és 8. osztályos) informatika Jegyzettömb (`.txt`), Word (`.docx`) és Excel (`.xlsx`) dolgozatok automatikus kiértékelésére, tanári felülbírálására, etalon anyagok tárolására és magyarázó `.html` riportok készítésére.
 
 ## Technológiai háttér
-* **Verzió**: `2.3.0`
+* **Verzió**: `2.4.0` (rubrika-verzió: `2026.2`, lásd `PONTOZASI_MEGFELELTETES.md`)
 * **Futtatókörnyezet**: Node.js v24.14.0 (hordozható példány: `runtime/node.exe`, így telepítés nélkül is fut).
 * **Backend**: Express (`server.js`, port: **`3500`**), `multer` (memóriás fájlfeltöltés), `exceljs` (`.xlsx` olvasás), `jszip` + `fast-xml-parser` (`.docx` XML elemzés és `.zip` csomagolás).
 * **Frontend**: Tiszta HTML + CSS + vanilla JS (`public/index.html`, `public/styles.css`, `public/app.js`), `!important` nélkül, natív `alert`/`confirm` nélkül (egyedi `#dialog-modal`, `#etalon-modal`, `#help-modal`), `html { scrollbar-gutter: stable; }` ugrálásmentes modal megjelenítéssel.
 * **Adattárolás**:
-  * `data/classes.json`: 6–8. évfolyamos osztályok és tanulói névsorok (`6.a–8.c`).
-  * `data/sessions/<classId>__<rubricId>.json`: osztály + dolgozat páronként mentett kiértékelési rekordok és kézi módosítások.
+  * `data/classes.json`: 6–8. évfolyamos osztályok és tanulói névsorok (`6.a–8.c`), stabil és azonos nevű tanulóknál is egyedi `studentId` azonosítókkal.
+  * `data/sessions/<schoolYear>__<classId>__<rubricId>.json`: tanévenként, osztály + dolgozat páronként atomikusan mentett kiértékelési rekordok (`revision`, `rubricVersion`, sérült JSON `.corrupt.*.bak` mentéssel).
   * `src/etalon/<rubricId>/`: hordozható feladatkiírások, mintaképek, kiinduló és megoldásfájlok.
 
 ## Beépített dolgozatok (12 db)
