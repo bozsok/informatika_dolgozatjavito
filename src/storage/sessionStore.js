@@ -35,6 +35,12 @@ function listAvailableSchoolYears() {
     const m = fname.match(/^(\d{4}-\d{4})__/);
     if (m) set.add(m[1]);
   }
+  if (fs.existsSync(DATA_DIR)) {
+    for (const fname of fs.readdirSync(DATA_DIR)) {
+      const m = fname.match(/^classes__(\d{4}-\d{4})\.json$/);
+      if (m) set.add(m[1]);
+    }
+  }
   const schoolYears = Array.from(set).sort((a, b) => b.localeCompare(a));
   return { current, schoolYears };
 }
@@ -153,6 +159,7 @@ function removeStudentEvaluation(classId, rubricId, studentId, schoolYear) {
 
 module.exports = {
   getCurrentSchoolYear,
+  resolveSchoolYear,
   listAvailableSchoolYears,
   loadSession,
   saveSession,

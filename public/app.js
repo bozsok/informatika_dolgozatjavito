@@ -282,8 +282,9 @@ function renderClassSelector() {
   els.classSelector.innerHTML = '';
   const visClasses = getVisibleClasses();
   if (visClasses.length === 0) {
+    const syLabel = state.selectedSchoolYear ? `A(z) ${escapeHtml(state.selectedSchoolYear)} tanévhez még ` : '';
     els.classSelector.innerHTML =
-      `<p class="manage-desc">Nincs felvett ${state.selectedGradeLevel}. évfolyamos osztály. Kattints az „Osztályok szerkesztése / KRÉTA import” gombra!</p>`;
+      `<p class="manage-desc">${syLabel}nincs felvett ${state.selectedGradeLevel}. évfolyamos osztály. Kattints az „Osztályok szerkesztése / KRÉTA import” gombra!</p>`;
     els.rosterSection.classList.add('hidden');
     return;
   }
@@ -759,6 +760,7 @@ function openDetailModal(studentId) {
   });
   renderModalContent();
   els.modal.classList.remove('hidden');
+  els.modalBody.scrollTop = 0;
   if (rec?.evaluation?.slidePreviewPending && state.selectedClassId && state.selectedRubricId) {
     scheduleSlidePreviewPoll(state.selectedClassId, state.selectedRubricId, state.selectedSchoolYear, studentId);
   }
@@ -1258,15 +1260,18 @@ function renderManageClassesList() {
       els.classFormTitle.textContent = `Osztály szerkesztése: ${cls.name}`;
     });
     row.querySelector('.btn-del-cls').addEventListener('click', async () => {
+      const targetSchoolYear = state.selectedSchoolYear;
       const ok = await showConfirmModal({
         title: 'Osztály törlése',
-        message: `Biztosan törlöd a(z) ${cls.name} osztályt?`,
+        message: `Biztosan törlöd a(z) ${cls.name} osztályt (${targetSchoolYear})?`,
         confirmText: 'Osztály törlése',
         tone: 'danger',
       });
-      if (!ok) return;
-      const res = await fetch(`/api/classes/${encodeURIComponent(cls.id)}`, { method: 'DELETE' });
+      if (!ok || state.selectedSchoolYear !== targetSchoolYear) return;
+      const syParam = targetSchoolYear ? `?schoolYear=${encodeURIComponent(targetSchoolYear)}` : '';
+      const res = await fetch(`/api/classes/${encodeURIComponent(cls.id)}${syParam}`, { method: 'DELETE' });
       const data = await res.json();
+      if (state.selectedSchoolYear !== targetSchoolYear) return;
       if (res.ok) {
         state.classes = data.classes || [];
         if (state.selectedClassId === cls.id) {
@@ -1960,12 +1965,14 @@ els.btnSaveClass.addEventListener('click', async () => {
     return;
   }
 
+  const targetSchoolYear = state.selectedSchoolYear;
   const res = await fetch('/api/classes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, name, studentNames }),
+    body: JSON.stringify({ id, name, studentNames, schoolYear: targetSchoolYear }),
   });
   const data = await res.json();
+  if (state.selectedSchoolYear !== targetSchoolYear) return;
   if (!res.ok) {
     await showAlertModal(data.error || 'Nem sikerült elmenteni az osztályt.', 'Mentési hiba', 'danger');
     return;
@@ -1989,24 +1996,30 @@ els.kretaFileInput.addEventListener('change', async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
 
+  const targetSchoolYear = state.selectedSchoolYear;
   const formData = new FormData();
   formData.append('file', file, file.name);
   formData.append('gradeFilter', els.kretaGradeFilter.value);
   formData.append('replaceExisting', 'true');
+  if (targetSchoolYear) {
+    formData.append('schoolYear', targetSchoolYear);
+  }
 
   const res = await fetch('/api/classes/import-kreta', { method: 'POST', body: formData });
   const data = await res.json();
+  if (state.selectedSchoolYear !== targetSchoolYear) return;
   if (!res.ok) {
     await showAlertModal(data.error || 'Nem sikerült a KRÉTA export beolvasása.', 'Importálási hiba', 'danger');
     return;
   }
 
   state.classes = data.classes || [];
-  state.selectedClassId = state.classes[0]?.id || null;
+  syncSelectionsForGrade();
   renderManageClassesList();
   renderClassSelector();
   await loadCurrentSession();
-  setStatus(`KRÉTA import kész! ${data.importedCount} osztály betöltve.`);
+  if (state.selectedSchoolYear !== targetSchoolYear) return;
+  setStatus(`KRÉTA import kész (${targetSchoolYear})! ${data.importedCount} osztály betöltve.`);
 });
 
 // Detail modal bezárás és szűrő
@@ -2037,7 +2050,10 @@ els.modalDownloadHtml.addEventListener('click', () => {
 
 if (els.schoolYearSelect) {
   els.schoolYearSelect.addEventListener('change', async () => {
-    state.selectedSchoolYear = els.schoolYearSelect.value;
+    const targetYear = els.schoolYearSelect.value;
+    state.selectedSchoolYear = targetYear;
+    state.classes = [];
+    state.selectedClassId = null;
     state.sessionRecords = {};
     state.activeStudentId = null;
     state.pendingStudent = null;
@@ -2045,14 +2061,41 @@ if (els.schoolYearSelect) {
     state.modalSaveState = 'idle';
     state.modalSaveMessage = '';
     state.modalConflictData = null;
+    stopSlidePreviewPolling();
     renderModalSaveBar();
     els.modal.classList.add('hidden');
     els.rosterSection.classList.add('hidden');
     els.rosterTbody.innerHTML = '';
-    setStatus(`Tanév betöltése (${state.selectedSchoolYear})…`);
-    await loadCurrentSession();
-    setStatus(`Aktív tanév: ${state.selectedSchoolYear}`);
+    renderClassSelector();
+    setStatus(`Tanév betöltése (${targetYear})…`);
+    try {
+      const clsRes = await fetch(`/api/classes?schoolYear=${encodeURIComponent(targetYear)}`).then((r) => r.json());
+      if (state.selectedSchoolYear !== targetYear) return;
+      state.classes = clsRes.classes || [];
+      syncSelectionsForGrade();
+      renderClassSelector();
+      if (state.selectedClassId) {
+        await loadCurrentSession();
+      }
+      if (state.selectedSchoolYear !== targetYear) return;
+      setStatus(
+        state.classes.length > 0
+          ? `Aktív tanév: ${targetYear}`
+          : `Aktív tanév: ${targetYear} (ehhez a tanévhez még nincs betöltött osztálynévsor)`
+      );
+    } catch (err) {
+      if (state.selectedSchoolYear !== targetYear) return;
+      setStatus(`Nem sikerült betölteni a(z) ${targetYear} tanév osztályait.`, true);
+    }
   });
 }
+
+fetch('/api/health')
+  .then((r) => r.json())
+  .then((d) => {
+    const verEl = document.getElementById('help-app-version');
+    if (verEl && d && d.version) verEl.textContent = d.version;
+  })
+  .catch(() => {});
 
 init();

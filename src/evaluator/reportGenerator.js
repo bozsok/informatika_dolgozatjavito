@@ -608,10 +608,16 @@ function generateStudentHtml(evaluation) {
     }
     @page {
       size: auto;
-      margin: 0;
+      margin: 12mm 14mm;
+      @top-left { content: ""; }
+      @top-center { content: ""; }
+      @top-right { content: ""; }
+      @bottom-left { content: ""; }
+      @bottom-center { content: ""; }
+      @bottom-right { content: ""; }
     }
     @media print {
-      body { background: #fff; padding: 12mm 14mm; }
+      body { background: #fff; padding: 0; }
       .toolbar, .img-lightbox, .btn-slide-jump { display: none; }
       .item-card { break-inside: avoid; }
     }

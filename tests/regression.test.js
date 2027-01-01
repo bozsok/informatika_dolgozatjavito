@@ -317,7 +317,43 @@ async function testSchoolYearIsolationAndCorruptionBackup() {
   fs.writeFileSync(targetFile, validBackup, 'utf8');
   const restored = sessionStore.loadSession(testClassId, testRubricId, '2026-2027');
   assert.strictEqual(restored.records.stu_1.evaluation.score, 17, 'Helyreállítás után újra olvasható');
-  console.log('PASS [D-06, D-02] Tanév-elkülönítés és sérült JSON biztonsági másolat/helyreállítás rendben.');
+
+  // Osztálynévsorok tanévenkénti elkülönítése
+  const curSy = sessionStore.getCurrentSchoolYear();
+  const [curStart] = curSy.split('-').map((n) => parseInt(n, 10));
+  const prevSy = `${curStart - 1}-${curStart}`;
+  const nextSy = `${curStart + 1}-${curStart + 2}`;
+  classStore.upsertClass({ name: '5.t', studentNames: ['Aktuális Diák'], schoolYear: curSy });
+  assert(classStore.loadClasses(curSy).some((c) => c.name === '5.t'), 'Aktuális tanévben megvan a felvett osztály');
+  assert.strictEqual((await classStore.initClassesFromDefaultKretaIfNeeded(prevSy)).length, 0, 'Korábbi tanévben üres a névsor (nincs automatikus áthozás)');
+  assert.strictEqual((await classStore.initClassesFromDefaultKretaIfNeeded(nextSy)).length, 0, 'Következő tanévben üres a névsor (nincs automatikus áthozás)');
+  classStore.upsertClass({ name: '5.j', studentNames: ['Jövőbeli Diák'], schoolYear: nextSy });
+  assert(classStore.loadClasses(nextSy).some((c) => c.name === '5.j') && !classStore.loadClasses(nextSy).some((c) => c.name === '5.t'), 'Következő tanév csak saját névsorát tartalmazza');
+  assert(!classStore.loadClasses(curSy).some((c) => c.name === '5.j'), 'Aktuális tanév névsora érintetlen marad');
+
+  // Régi, tanév nélküli classes.json (2025 őszi dátummal) automatikus migrációja a saját 2025-2026 tanévébe
+  const legacyFile = path.join(TEST_DATA_DIR, 'classes.json');
+  const legacyMigratedTarget = path.join(TEST_DATA_DIR, 'classes__2025-2026.json');
+  if (fs.existsSync(legacyMigratedTarget)) fs.unlinkSync(legacyMigratedTarget);
+  fs.writeFileSync(
+    legacyFile,
+    JSON.stringify({
+      updatedAt: '2025-10-15T10:00:00.000Z',
+      classes: [{ id: 'cls_old_5a', name: '5.a', students: [{ id: 'stu_old_1', name: 'Tavalyi Diák' }] }],
+    }, null, 2),
+    'utf8'
+  );
+  const loadedOld = classStore.loadClasses('2025-2026');
+  assert(loadedOld.some((c) => c.id === 'cls_old_5a'), '2025 őszi legacy classes.json a 2025-2026 tanévhez került');
+  assert(!classStore.loadClasses('2026-2027').some((c) => c.id === 'cls_old_5a'), '2025 őszi legacy classes.json nem szivárog át a 2026-2027 tanévbe');
+  assert(fs.existsSync(legacyMigratedTarget), 'Migráció létrehozta a classes__2025-2026.json fájlt');
+  // Sérült régi classes.json (más évre dátumozva) nem blokkolhatja a már ép classes__2025-2026.json olvasását
+  fs.writeFileSync(legacyFile, '{ sérült json', 'utf8');
+  const d2023 = new Date('2023-10-10T10:00:00.000Z');
+  fs.utimesSync(legacyFile, d2023, d2023);
+  assert(classStore.loadClasses('2025-2026').some((c) => c.id === 'cls_old_5a'), 'Ép classes__2025-2026.json sérült legacy classes.json mellett is olvasható');
+  fs.unlinkSync(legacyFile);
+  console.log('PASS [D-06, D-02] Tanév-elkülönítés (munkamenet + névsor) és sérült JSON biztonsági másolat/helyreállítás rendben.');
 }
 
 async function testWordImagesStylesAndMissingParagraphs() {
@@ -506,6 +542,8 @@ async function testHttpApiAndRevisionConflict() {
     // D-06: Korábbi tanév exportja (tanulói HTML és osztályösszesítő) a saját tanév pontját használja
     const syOld = '2025-2026';
     const syCur = '2026-2027';
+    classStore.upsertClass({ id: synthCls.id, name: synthCls.name, studentNames: [synthStu.name], schoolYear: syOld });
+    classStore.upsertClass({ id: synthCls.id, name: synthCls.name, studentNames: [synthStu.name], schoolYear: syCur });
     sessionStore.setStudentEvaluation(synthCls.id, testRubricId, synthStu.id, {
       rubricId: testRubricId,
       rubricVersion: '2026.2',

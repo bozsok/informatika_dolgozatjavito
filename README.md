@@ -45,9 +45,9 @@ Helyi, internetkapcsolat nélkül működő böngészős alkalmazás általános
 
 ## Frissítés korábbi (6–8. évfolyamos) telepítésről (`5-I04`)
 
-Ha egy már belakott, korábbi `data/classes.json` fájllal rendelkező példányt frissítesz az 5. évfolyam támogatására:
-1. A meglévő `6.a–8.c` osztályok, tanulóazonosítók és mentett munkamenetek változatlanul megmaradnak.
-2. Az 5. évfolyamos osztályok hozzáadásához nyisd meg a **2. lépés → Osztályok szerkesztése / KRÉTA import** ablakot, válaszd a **„Csak 5. évfolyam”** szűrőt, és töltsd be a `tanulokexport.xlsx` fájlt (vagy vedd fel kézzel az `5.a–5.c` osztályokat).
+Ha egy már belakott, korábbi `data/classes.json` fájllal rendelkező példányt frissítesz az újabb kiadásra:
+1. A régi `data/classes.json` automatikusan az utolsó módosítási dátuma szerinti tanévhez kerül átmentésre (`data/classes__<tanév>.json`), így a meglévő `6.a–8.c` osztályok, tanulóazonosítók és mentett munkamenetek változatlanul megmaradnak.
+2. Az 5. évfolyamos osztályok hozzáadásához (vagy egy új tanév névsorának betöltéséhez) válaszd ki a felső sávban a kívánt tanévet, nyisd meg a **2. lépés → Osztályok szerkesztése / KRÉTA import** ablakot, válaszd a **„Csak 5. évfolyam”** (vagy új tanévnél az **„5–8. évfolyam”**) szűrőt, és töltsd be a `tanulokexport.xlsx` fájlt.
 
 ## Hordozhatóság (pendrive)
 
@@ -60,5 +60,5 @@ A `Source\` mappa (amely a teljes iskolai KRÉTA exportot és a nyers forrásany
 
 * **Tárolt és exportált tanulói adatok (`5-I08`)**: a `data/sessions/` munkamenetfájlok és a generált `.html`/`.zip` riportok a pontszámokon és tanulóneveken túl az 5. évfolyamos dolgozatoknál **beágyazott `.txt` fogalmi válaszrészleteket, tömörített Paint rajz-előnézeteket és PowerPoint dia-előnézeteket** is tartalmazhatnak. A teljes osztályos `.zip` csomag kizárólag tanári tárolásra szolgál; a diákok/szülők részére mindig csak a saját egyéni `.html` riportjukat add ki.
 * A program sérült vagy hibás szerkezetű JSON-fájl észlelésekor `.corrupt.<időbélyeg>.bak` másolatot készít — ez **a sérült fájl másolata** hibaelemzéshez, nem ép biztonsági mentés.
-* Éles használatban minden javítási alkalom után (rendszeresen) készíts külön másolatot az utolsó ép `data\` mappáról (`data\classes.json` és `data\sessions\`) az iskola kijelölt, biztonságos tárolójára.
+* Éles használatban minden javítási alkalom után (rendszeresen) készíts külön másolatot az utolsó ép `data\` mappáról (`data\classes__<tanév>.json`, valamint a korábbi verzióból megmaradt `data\classes.json` és a `data\sessions\` mappa) az iskola kijelölt, biztonságos tárolójára.
 * Sérülés esetén a szerver leállítása után az utolsó ép mentésből másold vissza az érintett fájlt a `data\` mappába, majd indítsd újra az alkalmazást.

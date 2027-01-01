@@ -2,12 +2,22 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const ExcelJS = require('exceljs');
+const { getCurrentSchoolYear, resolveSchoolYear } = require('./sessionStore');
 
 const DATA_DIR = process.env.APP_DATA_DIR
   ? path.resolve(process.env.APP_DATA_DIR)
   : path.join(__dirname, '..', '..', 'data');
-const CLASSES_FILE = path.join(DATA_DIR, 'classes.json');
+const LEGACY_CLASSES_FILE = path.join(DATA_DIR, 'classes.json');
 const DEFAULT_KRETA_FILE = path.join(__dirname, '..', '..', 'Source', 'tanulokexport.xlsx');
+
+function safeKey(str) {
+  return String(str || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function classesFilePath(schoolYear) {
+  const sy = resolveSchoolYear(schoolYear);
+  return path.join(DATA_DIR, `classes__${safeKey(sy)}.json`);
+}
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -61,34 +71,88 @@ function writeJsonAtomic(filePath, data) {
   fs.renameSync(tmpPath, filePath);
 }
 
-function loadClasses() {
-  ensureDataDir();
-  if (!fs.existsSync(CLASSES_FILE)) {
-    return [];
-  }
+function readClassesFile(filePath) {
   try {
-    const raw = fs.readFileSync(CLASSES_FILE, 'utf8');
+    const raw = fs.readFileSync(filePath, 'utf8');
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.classes)) {
       throw new Error('Érvénytelen osztálynévsor-szerkezet.');
     }
     return parsed.classes;
   } catch (err) {
-    const bakPath = `${CLASSES_FILE}.corrupt.${Date.now()}.bak`;
-    try { fs.copyFileSync(CLASSES_FILE, bakPath); } catch { /* ignore */ }
-    throw new Error(`Sérült az osztálynévsor fájl (${path.basename(CLASSES_FILE)}). Biztonsági másolat készült: ${path.basename(bakPath)}.`);
+    const bakPath = `${filePath}.corrupt.${Date.now()}.bak`;
+    try { fs.copyFileSync(filePath, bakPath); } catch { /* ignore */ }
+    throw new Error(`Sérült az osztálynévsor fájl (${path.basename(filePath)}). Biztonsági másolat készült: ${path.basename(bakPath)}.`);
   }
 }
 
-function saveClasses(classes) {
+function resolveLegacyClassesSchoolYear() {
+  if (!fs.existsSync(LEGACY_CLASSES_FILE)) return null;
+  try {
+    const raw = fs.readFileSync(LEGACY_CLASSES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.schoolYear === 'string' && /^\d{4}-\d{4}$/.test(parsed.schoolYear.trim())) {
+      return parsed.schoolYear.trim();
+    }
+    if (parsed && parsed.updatedAt) {
+      const d = new Date(parsed.updatedAt);
+      if (!Number.isNaN(d.getTime())) return getCurrentSchoolYear(d);
+    }
+  } catch {
+    // sérült JSON esetén az mtime-ból vagy az olvasáskor keletkező hibából dől el
+  }
+  try {
+    const st = fs.statSync(LEGACY_CLASSES_FILE);
+    return getCurrentSchoolYear(st.mtime);
+  } catch {
+    return getCurrentSchoolYear();
+  }
+}
+
+function migrateLegacyClassesIfNeeded() {
   ensureDataDir();
+  if (!fs.existsSync(LEGACY_CLASSES_FILE)) return null;
+  const legacySy = resolveLegacyClassesSchoolYear();
+  if (!legacySy) return null;
+  const targetPath = classesFilePath(legacySy);
+  if (!fs.existsSync(targetPath)) {
+    const legacyClasses = readClassesFile(LEGACY_CLASSES_FILE);
+    saveClasses(legacyClasses, legacySy);
+  }
+  return legacySy;
+}
+
+function loadClasses(schoolYear) {
+  ensureDataDir();
+  const sy = resolveSchoolYear(schoolYear);
+  const syPath = classesFilePath(sy);
+  // Ha a kért tanév saját fájlja már létezik, ne blokkolja egy esetleges sérült régi classes.json
+  if (fs.existsSync(syPath)) {
+    return readClassesFile(syPath);
+  }
+  if (fs.existsSync(LEGACY_CLASSES_FILE)) {
+    const legacySy = resolveLegacyClassesSchoolYear();
+    if (legacySy === sy) {
+      migrateLegacyClassesIfNeeded();
+      if (fs.existsSync(syPath)) {
+        return readClassesFile(syPath);
+      }
+    }
+  }
+  return [];
+}
+
+function saveClasses(classes, schoolYear) {
+  ensureDataDir();
+  const sy = resolveSchoolYear(schoolYear);
+  const syPath = classesFilePath(sy);
   const sorted = [...classes]
     .sort((a, b) => sortHungarian(a.name, b.name))
     .map((cls) => ({
       ...cls,
       students: [...(cls.students || [])].sort((a, b) => sortHungarian(a.name, b.name)),
     }));
-  writeJsonAtomic(CLASSES_FILE, { updatedAt: new Date().toISOString(), classes: sorted });
+  writeJsonAtomic(syPath, { schoolYear: sy, updatedAt: new Date().toISOString(), classes: sorted });
   return sorted;
 }
 
@@ -164,22 +228,40 @@ async function parseKretaExportBuffer(buffer, gradeFilter = '5-8') {
   return classes.sort((a, b) => sortHungarian(a.name, b.name));
 }
 
-async function initClassesFromDefaultKretaIfNeeded() {
+async function initClassesFromDefaultKretaIfNeeded(schoolYear) {
   ensureDataDir();
-  // Ha már létezik classes.json (akár üres listával), nem importálunk újra automatikusan
-  if (fs.existsSync(CLASSES_FILE)) return loadClasses();
+  const sy = resolveSchoolYear(schoolYear);
+  const syPath = classesFilePath(sy);
+  // Ha a kért tanév saját névsorfájlja már létezik, ne blokkolja egy esetleges sérült régi classes.json
+  if (fs.existsSync(syPath)) {
+    return loadClasses(sy);
+  }
+  // Másik (korábbi vagy jövőbeli) tanév esetén soha ne töltsük be automatikusan az alapértelmezett KRÉTA exportot
+  if (sy !== getCurrentSchoolYear()) {
+    return loadClasses(sy);
+  }
+  const legacySy = resolveLegacyClassesSchoolYear();
+  if (legacySy === sy) {
+    migrateLegacyClassesIfNeeded();
+    if (fs.existsSync(syPath)) return loadClasses(sy);
+  }
+  // Ha egy korábbi tanévből származó régi classes.json létezik, az aktuális (új) tanévhez ne importáljunk automatikusan
+  if (legacySy && legacySy !== sy) {
+    return [];
+  }
   if (!fs.existsSync(DEFAULT_KRETA_FILE)) return [];
 
   const buf = fs.readFileSync(DEFAULT_KRETA_FILE);
   const imported = await parseKretaExportBuffer(buf, '5-8');
-  return saveClasses(imported);
+  return saveClasses(imported, sy);
 }
 
-function upsertClass({ id, name, studentNames }) {
+function upsertClass({ id, name, studentNames, schoolYear }) {
   const cleanName = String(name || '').trim();
   if (!cleanName) throw new Error('Az osztály neve nem lehet üres.');
 
-  const classes = loadClasses();
+  const sy = resolveSchoolYear(schoolYear);
+  const classes = loadClasses(sy);
   const existingIdx = id
     ? classes.findIndex((c) => c.id === id)
     : classes.findIndex((c) => c.name.toLowerCase() === cleanName.toLowerCase());
@@ -222,18 +304,20 @@ function upsertClass({ id, name, studentNames }) {
   if (existingIdx >= 0) classes[existingIdx] = classObj;
   else classes.push(classObj);
 
-  const saved = saveClasses(classes);
+  const saved = saveClasses(classes, sy);
   return { classObj, classes: saved };
 }
 
-function deleteClass(classId) {
-  const classes = loadClasses().filter((c) => c.id !== classId);
-  return saveClasses(classes);
+function deleteClass(classId, schoolYear) {
+  const sy = resolveSchoolYear(schoolYear);
+  const classes = loadClasses(sy).filter((c) => c.id !== classId);
+  return saveClasses(classes, sy);
 }
 
 module.exports = {
   loadClasses,
   saveClasses,
+  migrateLegacyClassesIfNeeded,
   parseKretaExportBuffer,
   initClassesFromDefaultKretaIfNeeded,
   upsertClass,

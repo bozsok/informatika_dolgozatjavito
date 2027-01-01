@@ -243,13 +243,15 @@ function inferStudentName(relativePath, originalName) {
   return originalName.replace(/\.xlsx$/i, '').trim();
 }
 
+const pkg = require('./package.json');
 // --- Egészségellenőrzés (inditas.bat számára) ---
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, app: 'informatika-dolgozatjavito', port: PORT });
+  res.json({ ok: true, app: 'informatika-dolgozatjavito', version: pkg.version, port: PORT });
 });
 
 app.get('/api/school-years', (_req, res) => {
   try {
+    try { classStore.migrateLegacyClassesIfNeeded(); } catch { /* ignore */ }
     res.json(sessionStore.listAvailableSchoolYears());
   } catch (err) {
     res.status(500).json({ error: err.message || 'Nem sikerült betölteni a tanéveket.' });
@@ -288,10 +290,11 @@ app.get('/api/rubrics/:id/asset/:filename', (req, res) => {
   res.download(fullPath, downloadName);
 });
 
-// --- Osztályok és névsorok ---
-app.get('/api/classes', async (_req, res) => {
+// --- Osztályok és névsorok (tanévenként elkülönítve) ---
+app.get('/api/classes', async (req, res) => {
   try {
-    const classes = await classStore.initClassesFromDefaultKretaIfNeeded();
+    const schoolYear = (req.query && req.query.schoolYear) || undefined;
+    const classes = await classStore.initClassesFromDefaultKretaIfNeeded(schoolYear);
     res.json({ classes });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Nem sikerült betölteni az osztályokat.' });
@@ -300,8 +303,8 @@ app.get('/api/classes', async (_req, res) => {
 
 app.post('/api/classes', (req, res) => {
   try {
-    const { id, name, studentNames } = req.body || {};
-    const { classObj, classes } = classStore.upsertClass({ id, name, studentNames });
+    const { id, name, studentNames, schoolYear } = req.body || {};
+    const { classObj, classes } = classStore.upsertClass({ id, name, studentNames, schoolYear });
     res.json({ classObj, classes });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Nem sikerült elmenteni az osztályt.' });
@@ -310,7 +313,8 @@ app.post('/api/classes', (req, res) => {
 
 app.delete('/api/classes/:id', (req, res) => {
   try {
-    const classes = classStore.deleteClass(req.params.id);
+    const schoolYear = (req.query && req.query.schoolYear) || (req.body && req.body.schoolYear) || undefined;
+    const classes = classStore.deleteClass(req.params.id, schoolYear);
     res.json({ classes });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Nem sikerült törölni az osztályt.' });
@@ -325,12 +329,13 @@ app.post('/api/classes/import-kreta', enforceTotalUploadLimit, upload.single('fi
     await validateUploadedFile(req.file.buffer, decodeOriginalName(req.file.originalname), 'xlsx');
     const gradeFilter = req.body.gradeFilter ?? '5-8';
     const replaceExisting = req.body.replaceExisting !== 'false';
+    const schoolYear = (req.body && req.body.schoolYear) || undefined;
     const imported = await classStore.parseKretaExportBuffer(req.file.buffer, gradeFilter);
     if (imported.length === 0) {
       return res.status(400).json({ error: `Nem található tanuló a megadott évfolyamszűrővel („${gradeFilter}”).` });
     }
 
-    const current = classStore.loadClasses();
+    const current = classStore.loadClasses(schoolYear);
     const filterNorm = String(gradeFilter || '').trim().toLowerCase();
     const matchesFilter = (className) => {
       if (!filterNorm || filterNorm === 'all') return true;
@@ -343,13 +348,13 @@ app.post('/api/classes/import-kreta', enforceTotalUploadLimit, upload.single('fi
     if (replaceExisting) {
       // D-04: Csak a szűrővel érintett évfolyam(ok) osztályait cseréljük, a többi évfolyam megmarad
       const preserved = current.filter((c) => !matchesFilter(c.name));
-      finalClasses = classStore.saveClasses([...preserved, ...imported]);
+      finalClasses = classStore.saveClasses([...preserved, ...imported], schoolYear);
     } else {
       const map = new Map(current.map((c) => [c.name.toLowerCase(), c]));
       for (const c of imported) {
         map.set(c.name.toLowerCase(), c);
       }
-      finalClasses = classStore.saveClasses(Array.from(map.values()));
+      finalClasses = classStore.saveClasses(Array.from(map.values()), schoolYear);
     }
 
     res.json({ classes: finalClasses, importedCount: imported.length });
@@ -440,8 +445,8 @@ app.post('/api/sessions/:classId/:rubricId/evaluate-student', enforceTotalUpload
     const decodedName = decodeOriginalName(req.file.originalname);
     await validateUploadedFile(req.file.buffer, decodedName, rubric.fileType || 'xlsx');
 
-    // D-01: Osztály és tanuló ellenőrzése a hiteles névsorból
-    const allClasses = classStore.loadClasses();
+    // D-01: Osztály és tanuló ellenőrzése a hiteles (tanévhez tartozó) névsorból
+    const allClasses = classStore.loadClasses(schoolYear);
     const cls = allClasses.find((c) => c.id === classId);
     if (!cls) return res.status(404).json({ error: 'A megadott osztály nem található.' });
     const rosterStudent = cls.students.find((s) => s.id === studentId);
@@ -692,14 +697,22 @@ function buildStudentHtmlFilename(evaluation) {
 }
 
 function resolveAuthoritativeClassEvaluations(classId, rubricId, schoolYear) {
-  const cls = classStore.loadClasses().find((c) => c.id === classId);
-  if (!cls) return null;
   const session = sessionStore.loadSession(classId, rubricId, schoolYear);
+  let cls = classStore.loadClasses(schoolYear).find((c) => c.id === classId);
+  if (!cls) {
+    // Archív munkamenet-védelem: ha az adott tanévben van mentett értékelés, névsorfájl nélkül is exportálható marad
+    const recEntries = Object.entries(session.records || {}).filter(([, r]) => r && r.evaluation);
+    if (recEntries.length === 0) return null;
+    const students = recEntries
+      .map(([sid, r]) => ({ id: sid, name: r.evaluation.studentName || sid }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), 'hu'));
+    cls = { id: classId, name: recEntries[0][1].evaluation.className || classId, students };
+  }
   const evaluations = [];
   for (const s of cls.students) {
     const rec = session.records[s.id];
     if (rec && rec.evaluation) {
-      evaluations.push(recomputeEvaluationServerSide({ ...rec.evaluation, studentName: s.name }));
+      evaluations.push(recomputeEvaluationServerSide({ ...rec.evaluation, studentId: s.id, studentName: s.name }));
     }
   }
   return { cls, evaluations };

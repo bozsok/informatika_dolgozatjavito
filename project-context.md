@@ -4,12 +4,12 @@
 Helyben futó, magyar nyelvű webalkalmazás általános iskolai (5., 6., 7. és 8. osztályos) informatika Fájlkezelés (`.zip`), PowerPoint (`.pptx`), Jegyzettömb (`.txt`), Word (`.docx`) és Excel (`.xlsx`) dolgozatok automatikus kiértékelésére, tanári felülbírálására, etalon anyagok tárolására és magyarázó `.html` riportok készítésére.
 
 ## Technológiai háttér
-* **Verzió**: `2.5.6` (rubrika-verzió: `2026.2` / `6/01`: `2026.3` / `5/01`: `2026.4` / `5/02–5/04`: `2026.6`, lásd `PONTOZASI_MEGFELELTETES.md`)
+* **Verzió**: `2.5.7` (rubrika-verzió: `2026.2` / `6/01`: `2026.3` / `5/01`: `2026.4` / `5/02–5/04`: `2026.6`, lásd `PONTOZASI_MEGFELELTETES.md`)
 * **Futtatókörnyezet**: Node.js v24.14.0 (hordozható példány: `runtime/node.exe`, így telepítés nélkül is fut).
 * **Backend**: Express (`server.js`, port: **`3500`**), `multer` (memóriás fájlfeltöltés), `exceljs` (`.xlsx` olvasás), `jszip` + `fast-xml-parser` (`.docx`/`.pptx` XML elemzés és `.zip` csomagolás), `zlib` (BMP→PNG előnézet) + opcionális Windows PowerPoint COM dia-előnézet.
 * **Frontend**: Tiszta HTML + CSS + vanilla JS (`public/index.html`, `public/styles.css`, `public/app.js`), `!important` nélkül, natív `alert`/`confirm` nélkül (egyedi `#dialog-modal`, `#etalon-modal`, `#help-modal`), `html { scrollbar-gutter: stable; }` ugrálásmentes modal megjelenítéssel, kattintható képnagyítóval (lightbox).
 * **Adattárolás**:
-  * `data/classes.json`: 5–8. évfolyamos osztályok és tanulói névsorok (`5.a–8.c`), stabil és azonos nevű tanulóknál is egyedi `studentId` azonosítókkal.
+  * `data/classes__<schoolYear>.json`: tanévenként elkülönített 5–8. évfolyamos osztályok és tanulói névsorok (`5.a–8.c`), stabil és azonos nevű tanulóknál is egyedi `studentId` azonosítókkal (a korábbi `data/classes.json` automatikusan a saját dátuma szerinti tanévhez migrált).
   * `data/sessions/<schoolYear>__<classId>__<rubricId>.json`: tanévenként, osztály + dolgozat páronként atomikusan mentett kiértékelési rekordok (`revision`, `rubricVersion`, sérült JSON `.corrupt.*.bak` mentéssel).
   * `src/etalon/<rubricId>/`: hordozható feladatkiírások, mintaképek, kiinduló és megoldásfájlok.
 

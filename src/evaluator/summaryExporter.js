@@ -406,12 +406,19 @@ function generateSummaryHtml(evaluations, options = {}) {
     }
     @page {
       size: auto;
-      margin: 0;
+      margin: 12mm 14mm;
+      @top-left { content: ""; }
+      @top-center { content: ""; }
+      @top-right { content: ""; }
+      @bottom-left { content: ""; }
+      @bottom-center { content: ""; }
+      @bottom-right { content: ""; }
     }
     @media print {
-      body { background: #ffffff; padding: 12mm 14mm; }
+      body { background: #ffffff; padding: 0; }
       .btn-print { display: none; }
-      .card { box-shadow: none; border-color: #cbd5e1; break-inside: avoid; }
+      .card { box-shadow: none; border-color: #cbd5e1; }
+      .card tr { break-inside: avoid; }
       .page-break-before { break-before: page; }
     }
   </style>

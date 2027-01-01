@@ -1,6 +1,6 @@
 {
   "name": "excel-dolgozat-javito",
-  "version": "2.5.6",
+  "version": "2.5.7",
   "description": "Informatika (5–8. évfolyam: Fájlkezelés, PowerPoint, Jegyzettömb, Word, Excel) dolgozatok automatikus kiértékelő és magyarázó HTML-riport generáló alkalmazás",
   "main": "server.js",
   "scripts": {
