@@ -497,6 +497,8 @@ body {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .status-badge-pending {
@@ -603,10 +605,16 @@ body:has(.modal-backdrop:not(.hidden)) {
   color: var(--muted);
 }
 
+.modal-header > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
 .modal-header-right {
   display: flex;
   align-items: center;
   gap: 14px;
+  flex-shrink: 0;
 }
 
 .modal-score-summary {
@@ -615,6 +623,8 @@ body:has(.modal-backdrop:not(.hidden)) {
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-icon {
