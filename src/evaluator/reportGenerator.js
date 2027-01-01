@@ -606,8 +606,12 @@ function generateStudentHtml(evaluation) {
       background: #dbeafe;
       border-color: #93c5fd;
     }
+    @page {
+      size: auto;
+      margin: 0;
+    }
     @media print {
-      body { background: #fff; padding: 0; }
+      body { background: #fff; padding: 12mm 14mm; }
       .toolbar, .img-lightbox, .btn-slide-jump { display: none; }
       .item-card { break-inside: avoid; }
     }

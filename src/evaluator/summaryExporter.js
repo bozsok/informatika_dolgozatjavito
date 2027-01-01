@@ -404,8 +404,12 @@ function generateSummaryHtml(evaluations, options = {}) {
       color: #92400e;
       border: 1px solid #fcd34d;
     }
+    @page {
+      size: auto;
+      margin: 0;
+    }
     @media print {
-      body { background: #ffffff; padding: 0; }
+      body { background: #ffffff; padding: 12mm 14mm; }
       .btn-print { display: none; }
       .card { box-shadow: none; border-color: #cbd5e1; break-inside: avoid; }
       .page-break-before { break-before: page; }
