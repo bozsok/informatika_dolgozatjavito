@@ -198,6 +198,17 @@ function getRubricEtalon(id) {
     }
   }
 
+  const rubricKey = buildRubricKey(rubric);
+  const fnCheck = (rubric.items || [])
+    .flatMap((it) => it.checks || [])
+    .find((ch) => ch.type === 'filename_exact' && (ch.expected || (Array.isArray(ch.accepted) && ch.accepted[0])));
+  const expectedFilename = fnCheck
+    ? `${fnCheck.expected || fnCheck.accepted[0]}.${rubric.fileType || 'pptx'}`
+    : null;
+  const manualReviewItemIds = (rubric.items || [])
+    .filter((it) => (it.checks || []).some((ch) => ch.requireNonEmpty))
+    .map((it) => it.id);
+
   return {
     id: rubric.id,
     rubricVersion: rubric.rubricVersion,
@@ -207,7 +218,15 @@ function getRubricEtalon(id) {
     title: rubric.title,
     shortTitle: rubric.shortTitle,
     assignmentText,
-    rubricKey: buildRubricKey(rubric),
+    rubricKey,
+    rubricMeta: {
+      rubricVersion: rubric.rubricVersion,
+      itemCount: rubric.items.length,
+      totalMax: rubricKey.totalMax,
+      fileType: rubric.fileType,
+      expectedFilename,
+      manualReviewItemIds,
+    },
     assets,
   };
 }

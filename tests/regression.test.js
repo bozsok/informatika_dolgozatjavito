@@ -10,7 +10,7 @@ process.env.APP_DATA_DIR = TEST_DATA_DIR;
 const JSZip = require('jszip');
 const ExcelJS = require('exceljs');
 
-const { getAllRubrics, getRubricById } = require('../src/rubrics');
+const { getAllRubrics, getRubricById, getRubricEtalon } = require('../src/rubrics');
 const { calculateGrade, buildThresholds, isPercentFormat, hasTwoDecimals, isDottedStyle, hasCustomUnit, isCurrencyFt } = require('../src/evaluator/helpers');
 const { evaluateTxtDocument } = require('../src/evaluator/txtEngine');
 const { evaluateWordDocument } = require('../src/evaluator/wordEngine');
@@ -1584,6 +1584,262 @@ async function testGrade5ZipAndPptx() {
   } finally {
     classStore.saveClasses(prevClassesBackup);
   }
+
+  // 9. 5. audit-kör: 5-P02, 5-P09, 5-P10, 5-P11, 5-Z07, 5-I06
+  // 5-P02: egyetlen jó szó a rosszul formázott feliratban + csak endParaRPr méret -> 0/1 p; téma/elrendezés örökölt betűtípus -> 1/1 p
+  const z502MixedRun = await JSZip.loadAsync(buf502);
+  let s2Mixed = await z502MixedRun.file('ppt/slides/slide2.xml').async('string');
+  s2Mixed = s2Mixed.replace(
+    /<a:p\b[\s\S]*?<\/a:p>/i,
+    `<a:p><a:r><a:rPr lang="hu-HU" sz="2000"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:latin typeface="Arial Black"/></a:rPr><a:t xml:space="preserve">Utcai </a:t></a:r><a:r><a:rPr lang="hu-HU" sz="1200"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>forgalom a naplementében</a:t></a:r><a:endParaRPr lang="hu-HU" sz="2000"/></a:p>`
+  );
+  z502MixedRun.file('ppt/slides/slide2.xml', s2Mixed);
+  const ev502MixedRun = await evaluatePptxDocument(
+    await z502MixedRun.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502MixedRun.items.find((i) => i.id === 12).score, 0, '5-P02: részben Arial Black / részben Calibri felirat = 0/1 p');
+  assert.strictEqual(ev502MixedRun.items.find((i) => i.id === 13).score, 0, '5-P02: vegyes 20pt/12pt méret (+ endParaRPr 20pt) = 0/1 p');
+  assert.strictEqual(ev502MixedRun.items.find((i) => i.id === 14).score, 0, '5-P02: részben fehér / részben piros betűszín = 0/1 p');
+
+  // 5-P02 öröklés: +mn-lt / theme minorFont = Arial Black örökölt betűtípus elfogadása
+  const z502Inherit = await JSZip.loadAsync(buf502);
+  let theme1 = await z502Inherit.file('ppt/theme/theme1.xml').async('string');
+  theme1 = theme1.replace(/(<a:minorFont\b[\s\S]*?<a:latin\b[^>]*typeface=")[^"]+(")/i, '$1Arial Black$2');
+  z502Inherit.file('ppt/theme/theme1.xml', theme1);
+  let s2Inh = await z502Inherit.file('ppt/slides/slide2.xml').async('string');
+  s2Inh = s2Inh.replace(/<a:latin\b[^>]*typeface="Arial Black"[^>]*\/>/gi, '');
+  z502Inherit.file('ppt/slides/slide2.xml', s2Inh);
+  const ev502Inherit = await evaluatePptxDocument(
+    await z502Inherit.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502Inherit.items.find((i) => i.id === 12).score, 1, '5-P02: témából örökölt Arial Black betűtípus = 1/1 p');
+
+  // 5-P10: átnevezett üres elrendezés (p:cSld@name="Saját sablon"), változatlan blank szerkezettel -> 23/23 p; rejtett dia -> diaszám 0/1 p
+  const z502RenamedLayout = await JSZip.loadAsync(buf502);
+  for (const lf of Object.keys(z502RenamedLayout.files).filter((f) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/i.test(f))) {
+    const lxml = await z502RenamedLayout.file(lf).async('string');
+    if (/type="blank"|name="Üres"|name="Blank"/i.test(lxml)) {
+      z502RenamedLayout.file(lf, lxml.replace(/name="[^"]+"/i, 'name="Saját sablon"'));
+    }
+  }
+  const ev502RenLay = await evaluatePptxDocument(
+    await z502RenamedLayout.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502RenLay.score, 23, `5-P10: átnevezett üres elrendezés mellett 23/23 p (kapott: ${ev502RenLay.score})`);
+
+  const z502Hidden = await JSZip.loadAsync(buf502);
+  const s3Hid = (await z502Hidden.file('ppt/slides/slide3.xml').async('string')).replace(/<p:sld\b/i, '<p:sld show="0"');
+  z502Hidden.file('ppt/slides/slide3.xml', s3Hid);
+  const ev502Hidden = await evaluatePptxDocument(
+    await z502Hidden.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502Hidden.items.find((i) => i.id === 2).score, 0, '5-P10: rejtett dia esetén a diaszám tétel = 0/1 p');
+
+  // 5-P09: plusz kis kiegészítő kép beszúrva a 2. dia elejére (pictures[0]) -> a fő kép pontjai megmaradnak (23/23)
+  const z502ExtraPic = await JSZip.loadAsync(buf502);
+  let s2Extra = await z502ExtraPic.file('ppt/slides/slide2.xml').async('string');
+  const tinyPicXml = '<p:pic><p:nvPicPr><p:cNvPr id="999" name="Kis ikon"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId999"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="100000" y="100000"/><a:ext cx="300000" cy="300000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+  s2Extra = s2Extra.replace(/(<p:pic\b)/i, `${tinyPicXml}$1`);
+  z502ExtraPic.file('ppt/slides/slide2.xml', s2Extra);
+  const ev502ExtraPic = await evaluatePptxDocument(
+    await z502ExtraPic.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502ExtraPic.score, 23, `5-P09: plusz kis kép a fő kép előtt nem rontja el a 23/23 pontot (kapott: ${ev502ExtraPic.score})`);
+
+  // 5-P11: 5/04 2. dia háttere azonos színnel, de eltérő átlátszósággal (alpha=50000) -> #27 = 0/1 p; azonos szín RGB vs témaszín -> #27 = 1/1 p
+  const z504AlphaBg = await JSZip.loadAsync(buf504Base);
+  let s2AlphaBg = await z504AlphaBg.file('ppt/slides/slide2.xml').async('string');
+  s2AlphaBg = s2AlphaBg.replace('<a:srgbClr val="FFF4EE"/>', '<a:srgbClr val="FFF4EE"><a:alpha val="50000"/></a:srgbClr>');
+  z504AlphaBg.file('ppt/slides/slide2.xml', s2AlphaBg);
+  const ev504AlphaBg = await evaluatePptxDocument(
+    await z504AlphaBg.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504AlphaBg.items.find((i) => i.id === 27).score, 0, '5-P11: eltérő átlátszóságú háttér nem egyezik az 1. dia hátterével = 0/1 p');
+
+  const z504ThemeBg = await JSZip.loadAsync(buf504Base);
+  let th504 = await z504ThemeBg.file('ppt/theme/theme1.xml').async('string');
+  th504 = th504.replace(/(<a:lt2\b[^>]*>[\s\S]*?<a:srgbClr\b[^>]*val=")[^"]+(")/i, '$1FFF4EE$2');
+  z504ThemeBg.file('ppt/theme/theme1.xml', th504);
+  let s2ThemeBg = await z504ThemeBg.file('ppt/slides/slide2.xml').async('string');
+  s2ThemeBg = s2ThemeBg.replace('<a:srgbClr val="FFF4EE"/>', '<a:schemeClr val="bg2"/>');
+  z504ThemeBg.file('ppt/slides/slide2.xml', s2ThemeBg);
+  const ev504ThemeBg = await evaluatePptxDocument(
+    await z504ThemeBg.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504ThemeBg.items.find((i) => i.id === 27).score, 1, '5-P11: azonos vizuális háttérszín (RGB vs. témaszín) = 1/1 p');
+
+  // 5-P11 (clrMapOvr): 2. dia saját overrideClrMapping-gal bg2="dk2"-re (#44546A) irányítva -> #27 = 0/1 p
+  const z504ClrOvr = await JSZip.loadAsync(await z504ThemeBg.generateAsync({ type: 'nodebuffer' }));
+  let s2ClrOvr = await z504ClrOvr.file('ppt/slides/slide2.xml').async('string');
+  s2ClrOvr = s2ClrOvr.replace(
+    /<p:clrMapOvr\b[\s\S]*?<\/p:clrMapOvr>/i,
+    '<p:clrMapOvr><a:overrideClrMapping bg1="lt1" tx1="dk1" bg2="dk2" tx2="lt2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/></p:clrMapOvr>'
+  );
+  z504ClrOvr.file('ppt/slides/slide2.xml', s2ClrOvr);
+  const ev504ClrOvr = await evaluatePptxDocument(
+    await z504ClrOvr.generateAsync({ type: 'nodebuffer' }),
+    'A szabadság madarai.pptx',
+    'Teszt',
+    r504,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev504ClrOvr.items.find((i) => i.id === 27).score, 0, '5-P11: dia saját overrideClrMapping (bg2->dk2) eltérő háttérszín = 0/1 p');
+
+  // 5-P02 (2. téma a slideMaster kapcsolatán át): theme1.xml=Calibri, theme2.xml=Arial Black, slideMaster1->theme2.xml -> #12 = 1/1 p
+  const z502Theme2 = await JSZip.loadAsync(buf502);
+  const thOrig = await z502Theme2.file('ppt/theme/theme1.xml').async('string');
+  z502Theme2.file('ppt/theme/theme2.xml', thOrig.replace(/(<a:minorFont\b[\s\S]*?<a:latin\b[^>]*typeface=")[^"]+(")/i, '$1Arial Black$2'));
+  const mRels = await z502Theme2.file('ppt/slideMasters/_rels/slideMaster1.xml.rels').async('string');
+  z502Theme2.file('ppt/slideMasters/_rels/slideMaster1.xml.rels', mRels.replace(/theme\/theme1\.xml/gi, 'theme/theme2.xml'));
+  const s2Th2 = (await z502Theme2.file('ppt/slides/slide2.xml').async('string')).replace(/<a:latin\b[^>]*typeface="Arial Black"[^>]*\/>/gi, '');
+  z502Theme2.file('ppt/slides/slide2.xml', s2Th2);
+  const ev502Theme2 = await evaluatePptxDocument(
+    await z502Theme2.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502Theme2.items.find((i) => i.id === 12).score, 1, '5-P02: slideMaster által hivatkozott 2. témából örökölt Arial Black = 1/1 p');
+
+  // 5-P09 (ugyanaz a fő kép + JPEG COM megjegyzés):
+  // a) apró 0.5x0.5M EMU-s eredeti fotó + teljes diás idegen háttérkép -> #9 (eredeti kép) = 0/1 p
+  const z502SplitPic = await JSZip.loadAsync(buf502);
+  let s2Split = await z502SplitPic.file('ppt/slides/slide2.xml').async('string');
+  const s2RelsSplit = await z502SplitPic.file('ppt/slides/_rels/slide2.xml.rels').async('string');
+  const otherJpg = await z502SplitPic.file('ppt/media/image2.jpeg')?.async('nodebuffer')
+    || await z502SplitPic.file('ppt/media/image2.jpg')?.async('nodebuffer')
+    || fs.readFileSync(path.join(ROOT, 'src/etalon/5_02_ppt_gyakorlat_1/forgalom 2.jpg'));
+  z502SplitPic.file('ppt/media/idegen_bg.jpg', otherJpg);
+  z502SplitPic.file(
+    'ppt/slides/_rels/slide2.xml.rels',
+    s2RelsSplit.replace('</Relationships>', '<Relationship Id="rId988" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/idegen_bg.jpg"/></Relationships>')
+  );
+  // Az eredeti képet kicsinyítjük (500000x500000), elé/mögé pedig beteszünk egy teljes diás idegen háttérképet
+  s2Split = s2Split.replace(/(<p:pic\b[\s\S]*?<a:ext\b[^>]*cx=")\d+("[^>]*cy=")\d+(")/i, '$1500000$2500000$3');
+  const bigForeignPic = '<p:pic><p:nvPicPr><p:cNvPr id="988" name="Idegen háttér"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId988"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="12192000" cy="6858000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+  s2Split = s2Split.replace(/(<p:pic\b)/i, `${bigForeignPic}$1`);
+  z502SplitPic.file('ppt/slides/slide2.xml', s2Split);
+  const ev502SplitPic = await evaluatePptxDocument(
+    await z502SplitPic.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502SplitPic.items.find((i) => i.id === 9).score, 0, '5-P09: apró jó fotó + teljes idegen háttérkép esetén #9 = 0/1 p');
+
+  // b) JPEG COM megjegyzéssel bővített eredeti fotó (képadat érintetlen) -> #9 = 1/1 p (23/23)
+  const z502ComJpg = await JSZip.loadAsync(buf502);
+  const origImgPath = Object.keys(z502ComJpg.files).find((f) => /^ppt\/media\/image1\.(jpg|jpeg)$/i.test(f));
+  if (origImgPath) {
+    const origJpgBuf = await z502ComJpg.file(origImgPath).async('nodebuffer');
+    const comPayload = Buffer.from('Teszt megjegyzés', 'utf8');
+    const comSeg = Buffer.concat([Buffer.from([0xff, 0xfe, 0x00, comPayload.length + 2]), comPayload]);
+    const jpgWithCom = Buffer.concat([origJpgBuf.slice(0, 2), comSeg, origJpgBuf.slice(2)]);
+    z502ComJpg.file(origImgPath, jpgWithCom);
+    const ev502ComJpg = await evaluatePptxDocument(
+      await z502ComJpg.generateAsync({ type: 'nodebuffer' }),
+      'Képeket kísérő szövegek.pptx',
+      'Teszt',
+      r502,
+      { skipPreview: true }
+    );
+    assert.strictEqual(ev502ComJpg.items.find((i) => i.id === 9).score, 1, '5-P09: JPEG COM megjegyzéssel bővített, azonos képadatú fotó = 1/1 p');
+
+    // c) Újrakódolt/újratömörített, azonos 1280x768 méretű JPEG (eltérő képadat) -> #9 előzetes 1/1 p, tanári jóváhagyásra jelölve
+    const z502Recomp = await JSZip.loadAsync(buf502);
+    const recompBuf = Buffer.from(origJpgBuf);
+    // Módosítunk 1 bájtot a SOS utáni képadat végén, hogy eltérő legyen a pixelHash is, miközben az 1280x768 SOF méret megmarad
+    recompBuf[recompBuf.length - 4] ^= 0x55;
+    z502Recomp.file(origImgPath, recompBuf);
+    const ev502Recomp = await evaluatePptxDocument(
+      await z502Recomp.generateAsync({ type: 'nodebuffer' }),
+      'Képeket kísérő szövegek.pptx',
+      'Teszt',
+      r502,
+      { skipPreview: true }
+    );
+    const it9Recomp = ev502Recomp.items.find((i) => i.id === 9);
+    assert.strictEqual(it9Recomp.score, 1, '5-P09: újratömörített 1280x768 fotó előzetes 1/1 p');
+    assert.strictEqual(it9Recomp.needsReview, true, '5-P09: újratömörített fotó tanári jóváhagyásra kerül (needsReview=true)');
+    assert.strictEqual(ev502Recomp.isProvisional, true, '5-P09: újratömörített fotónál az értékelés előzetes (isProvisional=true)');
+  }
+
+  // 5-P10 (Blank-re átnevezett, 2 helyőrzős obj elrendezés -> #4 = 0/1 p)
+  const z502FakeBlank = await JSZip.loadAsync(buf502);
+  for (const lf of Object.keys(z502FakeBlank.files).filter((f) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/i.test(f))) {
+    const lxml = await z502FakeBlank.file(lf).async('string');
+    if (/type="blank"/i.test(lxml)) {
+      const fakeObj = lxml
+        .replace(/type="blank"/i, 'type="obj"')
+        .replace(/name="[^"]+"/i, 'name="Blank"')
+        .replace('</p:spTree>', '<p:sp><p:nvSpPr><p:cNvPr id="50" name="Title"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr></p:sp><p:sp><p:nvSpPr><p:cNvPr id="51" name="Body"/><p:cNvSpPr/><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr></p:sp></p:spTree>');
+      z502FakeBlank.file(lf, fakeObj);
+    }
+  }
+  const ev502FakeBlank = await evaluatePptxDocument(
+    await z502FakeBlank.generateAsync({ type: 'nodebuffer' }),
+    'Képeket kísérő szövegek.pptx',
+    'Teszt',
+    r502,
+    { skipPreview: true }
+  );
+  assert.strictEqual(ev502FakeBlank.items.find((i) => i.id === 4).score, 0, '5-P10: Blank névre átnevezett 2 helyőrzős obj elrendezés = 0/1 p');
+
+  // 5-Z07: UTF-16 BE BOM-os .txt dekódolás és 1200 karakter feletti csonkolásjelzés
+  const longText = 'Árvíztűrő tükörfúrógép. '.repeat(70); // > 1600 karakter
+  const utf16leBuf = Buffer.from(longText, 'utf16le');
+  const utf16beBody = Buffer.alloc(utf16leBuf.length);
+  for (let i = 0; i + 1 < utf16leBuf.length; i += 2) {
+    utf16beBody[i] = utf16leBuf[i + 1];
+    utf16beBody[i + 1] = utf16leBuf[i];
+  }
+  const utf16beBuf = Buffer.concat([Buffer.from([0xfe, 0xff]), utf16beBody]);
+  const zUtf16Be = new JSZip();
+  zUtf16Be.file('Informatika/Operációs rendszer.txt', utf16beBuf);
+  const evUtf16Be = await evaluateZipFolderSubmission(await zUtf16Be.generateAsync({ type: 'nodebuffer' }), 'utf16be.zip', 'Teszt', r501);
+  const txtCheck3 = evUtf16Be.items.find((i) => i.id === 3).checks[0];
+  assert(txtCheck3.previewText.startsWith('Árvíztűrő tükörfúrógép.'), '5-Z07: UTF-16 BE BOM ékezetes szöveg helyesen dekódolódik');
+  assert.strictEqual(txtCheck3.previewTruncated, true, '5-Z07: 1200 karakter felett previewTruncated = true');
+  assert(txtCheck3.previewText.includes('Csonkolva:'), '5-Z07: 1200 karakter felett egyértelmű csonkolásjelzés jelenik meg');
+
+  // 5-I06: Élő rubrika-metaadatok (rubricMeta) a getRubricEtalon válaszban
+  const et502 = getRubricEtalon('5_02_ppt_gyakorlat_1');
+  assert(et502 && et502.rubricMeta, '5-I06: rubricMeta jelen van az etalon válaszban');
+  assert.strictEqual(et502.rubricMeta.rubricVersion, '2026.6', '5-I06: rubricMeta.rubricVersion = 2026.6');
+  assert.strictEqual(et502.rubricMeta.expectedFilename, 'Képeket kísérő szövegek.pptx', '5-I06: rubricMeta.expectedFilename a rubrikából jön');
+  const et501 = getRubricEtalon('5_01_mappa_fajlkezeles');
+  assert.strictEqual(et501.rubricMeta.manualReviewItemIds.length, 9, '5-I06: 5/01 9 kézi jóváhagyásos tétel azonosítója a rubrikából jön');
+
   console.log('PASS [5. évfolyam] ZIP mappa-/fájlkezelés és PowerPoint motorok, előnézetek és negatív próbák rendben.');
 }
 

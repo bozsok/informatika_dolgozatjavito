@@ -56,6 +56,42 @@ function rgbToHsl(r, g, b) {
   return { h, s: s * 100, l: l * 100 };
 }
 
+const DEFAULT_THEME_COLORS = {
+  dk1: '000000',
+  lt1: 'FFFFFF',
+  dk2: '44546A',
+  lt2: 'E7E6E6',
+  accent1: '4472C4',
+  accent2: 'ED7D31',
+  accent3: 'A5A5A5',
+  accent4: 'FFC000',
+  accent5: '5B9BD5',
+  accent6: '70AD47',
+  hlink: '0563C1',
+  folhlink: '954F72',
+};
+
+function hslToRgb(h, sPct, lPct) {
+  const s = Math.max(0, Math.min(100, sPct)) / 100;
+  const l = Math.max(0, Math.min(100, lPct)) / 100;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const hp = ((h % 360) + 360) % 360 / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  let r1 = 0, g1 = 0, b1 = 0;
+  if (hp < 1) { r1 = c; g1 = x; }
+  else if (hp < 2) { r1 = x; g1 = c; }
+  else if (hp < 3) { g1 = c; b1 = x; }
+  else if (hp < 4) { g1 = x; b1 = c; }
+  else if (hp < 5) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  const m = l - c / 2;
+  return [
+    Math.round(Math.max(0, Math.min(255, (r1 + m) * 255))),
+    Math.round(Math.max(0, Math.min(255, (g1 + m) * 255))),
+    Math.round(Math.max(0, Math.min(255, (b1 + m) * 255))),
+  ];
+}
+
 function parseColorFromBlock(xmlBlock) {
   if (!xmlBlock) return null;
   const srgb = xmlBlock.match(/<a:srgbClr\b[^>]*val="([0-9A-Fa-f]{6})"[^>]*>([\s\S]*?)<\/a:srgbClr>|<a:srgbClr\b[^>]*val="([0-9A-Fa-f]{6})"[^>]*\/>/i);
@@ -67,89 +103,129 @@ function parseColorFromBlock(xmlBlock) {
   const alphaM = inner.match(/<a:alpha\b[^>]*val="(\d+)"/i);
   const lumModM = inner.match(/<a:lumMod\b[^>]*val="(\d+)"/i);
   const lumOffM = inner.match(/<a:lumOff\b[^>]*val="(\d+)"/i);
+  const tintM = inner.match(/<a:tint\b[^>]*val="(\d+)"/i);
+  const shadeM = inner.match(/<a:shade\b[^>]*val="(\d+)"/i);
   return {
     isScheme,
     val: rawVal,
     alpha: alphaM ? Number(alphaM[1]) : 100000,
     lumMod: lumModM ? Number(lumModM[1]) : null,
     lumOff: lumOffM ? Number(lumOffM[1]) : null,
+    tint: tintM ? Number(tintM[1]) : null,
+    shade: shadeM ? Number(shadeM[1]) : null,
   };
 }
 
-function matchPptColor(colorObj, category) {
+const DEFAULT_CLR_MAP = {
+  bg1: 'lt1',
+  tx1: 'dk1',
+  bg2: 'lt2',
+  tx2: 'dk2',
+  accent1: 'accent1',
+  accent2: 'accent2',
+  accent3: 'accent3',
+  accent4: 'accent4',
+  accent5: 'accent5',
+  accent6: 'accent6',
+  hlink: 'hlink',
+  folhlink: 'folhlink',
+};
+
+function parseClrMap(xml) {
+  if (!xml) return null;
+  const tag = (xml.match(/<(?:\w+:)?(?:clrMap|overrideClrMapping)\b[^>]*>/i) || [''])[0];
+  if (!tag) return null;
+  const map = {};
+  for (const m of tag.matchAll(/\b(bg1|tx1|bg2|tx2|accent[1-6]|hlink|folHlink)="([^"]+)"/gi)) {
+    map[m[1].toLowerCase()] = m[2].toLowerCase();
+  }
+  return Object.keys(map).length > 0 ? map : null;
+}
+
+function resolveColorRgba(colorObj, themeColors = DEFAULT_THEME_COLORS, clrMap = DEFAULT_CLR_MAP) {
+  if (!colorObj) return null;
+  let rgb = null;
+  if (colorObj.isScheme) {
+    const key = String(colorObj.val || '').toLowerCase();
+    const mapped = (clrMap && clrMap[key]) || DEFAULT_CLR_MAP[key] || key;
+    const hex = (themeColors && themeColors[mapped]) || DEFAULT_THEME_COLORS[mapped];
+    rgb = hex ? hexToRgb(hex) : null;
+  } else {
+    rgb = hexToRgb(colorObj.val);
+  }
+  if (!rgb) return null;
+  let [r, g, b] = rgb;
+  if (colorObj.tint != null) {
+    const t = colorObj.tint / 100000;
+    r = Math.round(r * t + 255 * (1 - t));
+    g = Math.round(g * t + 255 * (1 - t));
+    b = Math.round(b * t + 255 * (1 - t));
+  }
+  if (colorObj.shade != null) {
+    const sh = colorObj.shade / 100000;
+    r = Math.round(r * sh);
+    g = Math.round(g * sh);
+    b = Math.round(b * sh);
+  }
+  if (colorObj.lumMod != null || colorObj.lumOff != null) {
+    const hsl = rgbToHsl(r, g, b);
+    let l = hsl.l;
+    if (colorObj.lumMod != null) l = l * (colorObj.lumMod / 100000);
+    if (colorObj.lumOff != null) l = l + (colorObj.lumOff / 1000);
+    l = Math.max(0, Math.min(100, l));
+    [r, g, b] = hslToRgb(hsl.h, hsl.s, l);
+  }
+  return { r, g, b, alpha: colorObj.alpha != null ? colorObj.alpha : 100000 };
+}
+
+function colorsVisuallyEqual(
+  c1,
+  c2,
+  themeColors1 = DEFAULT_THEME_COLORS,
+  clrMap1 = DEFAULT_CLR_MAP,
+  themeColors2 = themeColors1,
+  clrMap2 = clrMap1
+) {
+  if (!c1 || !c2) return false;
+  const r1 = resolveColorRgba(c1, themeColors1, clrMap1);
+  const r2 = resolveColorRgba(c2, themeColors2, clrMap2);
+  if (!r1 || !r2) return colorSignature(c1, themeColors1, clrMap1) === colorSignature(c2, themeColors2, clrMap2);
+  return (
+    Math.abs(r1.r - r2.r) <= 8 &&
+    Math.abs(r1.g - r2.g) <= 8 &&
+    Math.abs(r1.b - r2.b) <= 8 &&
+    Math.abs(r1.alpha - r2.alpha) <= 2500
+  );
+}
+
+function matchPptColor(colorObj, category, themeColors = DEFAULT_THEME_COLORS, clrMap = DEFAULT_CLR_MAP) {
   if (!colorObj) return false;
-  const v = String(colorObj.val || '').toLowerCase();
-  const lm = colorObj.lumMod;
+  const resolved = resolveColorRgba(colorObj, themeColors, clrMap);
+  if (!resolved) return false;
+  const { h, s, l } = rgbToHsl(resolved.r, resolved.g, resolved.b);
 
   if (category === 'white') {
-    if (colorObj.isScheme) return (v === 'bg1' || v === 'lt1') && (lm == null || lm >= 95000);
-    const rgb = hexToRgb(colorObj.val);
-    return rgb ? rgbToHsl(...rgb).l >= 93 : false;
+    return l >= 93;
   }
   if (category === 'black') {
-    if (colorObj.isScheme) return (v === 'tx1' || v === 'dk1') && (lm == null || lm <= 15000);
-    const rgb = hexToRgb(colorObj.val);
-    return rgb ? rgbToHsl(...rgb).l <= 15 : false;
+    return l <= 15;
   }
   if (category === 'red') {
-    if (colorObj.isScheme) return false;
-    const rgb = hexToRgb(colorObj.val);
-    if (!rgb) return false;
-    const { h, s, l } = rgbToHsl(...rgb);
     return s >= 45 && l >= 20 && l <= 65 && (h <= 18 || h >= 340);
   }
   if (category === 'gray') {
-    if (colorObj.isScheme) {
-      if (v === 'bg2' || v === 'lt2' || v === 'accent3') return true;
-      if ((v === 'bg1' || v === 'lt1') && lm != null && lm < 95000 && lm >= 20000) return true;
-      if ((v === 'tx1' || v === 'dk1') && colorObj.lumOff != null && colorObj.lumOff >= 15000) return true;
-      return false;
-    }
-    const rgb = hexToRgb(colorObj.val);
-    if (!rgb) return false;
-    const { s, l } = rgbToHsl(...rgb);
     return s <= 18 && l >= 18 && l <= 92;
   }
   if (category === 'lightgray') {
-    if (colorObj.isScheme) {
-      if (v === 'bg2' || v === 'lt2') return lm == null || lm >= 65000;
-      if ((v === 'bg1' || v === 'lt1') && lm != null && lm >= 65000 && lm < 98000) return true;
-      if (v === 'accent3' && (colorObj.lumOff == null || colorObj.lumOff >= 20000)) return true;
-      return false;
-    }
-    const rgb = hexToRgb(colorObj.val);
-    if (!rgb) return false;
-    const { s, l } = rgbToHsl(...rgb);
     return s <= 18 && l >= 60 && l <= 96;
   }
   if (category === 'darkgray') {
-    if (colorObj.isScheme) {
-      if ((v === 'bg1' || v === 'lt1' || v === 'bg2' || v === 'lt2' || v === 'accent3') && lm != null && lm <= 75000) return true;
-      if ((v === 'tx1' || v === 'dk1') && colorObj.lumOff != null && colorObj.lumOff >= 15000 && colorObj.lumOff <= 70000) return true;
-      return v === 'accent3';
-    }
-    const rgb = hexToRgb(colorObj.val);
-    if (!rgb) return false;
-    const { s, l } = rgbToHsl(...rgb);
     return s <= 18 && l >= 15 && l <= 70;
   }
   if (category === 'lightgreen') {
-    if (colorObj.isScheme) return v === 'accent6';
-    const rgb = hexToRgb(colorObj.val);
-    if (!rgb) return false;
-    const { h, s, l } = rgbToHsl(...rgb);
     return s >= 15 && l >= 40 && l <= 96 && h >= 65 && h <= 165;
   }
   if (category === 'light') {
-    if (colorObj.isScheme) {
-      if (v === 'bg2' || v === 'lt2') return true;
-      if ((v === 'bg1' || v === 'lt1') && lm != null && lm >= 75000 && lm < 100000) return true;
-      if (colorObj.lumOff != null && colorObj.lumOff >= 40000) return true;
-      return false;
-    }
-    const rgb = hexToRgb(colorObj.val);
-    if (!rgb) return false;
-    const { l } = rgbToHsl(...rgb);
     return l >= 72 && l < 99.5;
   }
   return false;
@@ -338,7 +414,38 @@ function parseMediaMeta(buf) {
       o += l;
     }
   }
-  return { hash, width, height, hasAlpha, hasRealTransparency, hasOpaqueSubject, isSolidColor };
+  // 5-P09: Metaadat-független (COM / APPn nélküli) képadat-lenyomat JPEG fájlokhoz
+  let pixelHash = hash;
+  if (buf.length >= 16 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    const hImg = crypto.createHash('sha1');
+    let p = 2;
+    let hashedAny = false;
+    while (p + 1 < buf.length) {
+      if (buf[p] !== 0xff) break;
+      while (p < buf.length && buf[p] === 0xff) p += 1;
+      if (p >= buf.length) break;
+      const m = buf[p++];
+      if (m === 0xd9) break;
+      if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) continue;
+      if (m === 0xda) {
+        // SOS és a teljes tömörített képadat EOI-ig
+        hImg.update(buf.slice(p - 2));
+        hashedAny = true;
+        break;
+      }
+      if (p + 2 > buf.length) break;
+      const l = buf.readUInt16BE(p);
+      if (l < 2 || p + l > buf.length) break;
+      // Kihagyjuk a COM (0xFE) és APP0..APP15 (0xE0..0xEF) metaadat-szegmenseket
+      if (m !== 0xfe && !(m >= 0xe0 && m <= 0xef)) {
+        hImg.update(buf.slice(p - 2, p + l));
+        hashedAny = true;
+      }
+      p += l;
+    }
+    if (hashedAny) pixelHash = hImg.digest('hex').slice(0, 12);
+  }
+  return { hash, pixelHash, width, height, hasAlpha, hasRealTransparency, hasOpaqueSubject, isSolidColor };
 }
 
 function computeVisibility(x, y, cx, cy, slideW, slideH, rotDeg = 0) {
@@ -372,9 +479,108 @@ function computeVisibility(x, y, cx, cy, slideW, slideH, rotDeg = 0) {
   return { visW, visH, slideCoverage, selfVisibleRatio, isOnSlide: selfVisibleRatio >= 0.5 };
 }
 
-function colorSignature(colorObj) {
+function colorSignature(colorObj, themeColors = DEFAULT_THEME_COLORS, clrMap = DEFAULT_CLR_MAP) {
   if (!colorObj) return '';
-  return `${colorObj.isScheme ? 'S' : 'R'}:${colorObj.val}:${colorObj.lumMod ?? ''}:${colorObj.lumOff ?? ''}`;
+  const r = resolveColorRgba(colorObj, themeColors, clrMap);
+  if (r) return `RGBA:${r.r},${r.g},${r.b},${Math.round(r.alpha / 1000)}`;
+  return `${colorObj.isScheme ? 'S' : 'R'}:${colorObj.val}:${colorObj.lumMod ?? ''}:${colorObj.lumOff ?? ''}:${colorObj.alpha ?? 100000}`;
+}
+
+async function parseRelsForPart(zip, partPath) {
+  const map = {};
+  if (!partPath) return map;
+  const dir = partPath.includes('/') ? partPath.slice(0, partPath.lastIndexOf('/')) : '';
+  const base = partPath.includes('/') ? partPath.slice(partPath.lastIndexOf('/') + 1) : partPath;
+  const relPath = dir ? `${dir}/_rels/${base}.rels` : `_rels/${base}.rels`;
+  const f = zip.file(relPath);
+  if (!f) return map;
+  const relXml = await f.async('string');
+  for (const m of relXml.matchAll(/<Relationship\b([^>]*?)\/>/gi)) {
+    const id = (m[1].match(/\bId="([^"]+)"/i) || [])[1];
+    const type = (m[1].match(/\bType="([^"]+)"/i) || [])[1] || '';
+    const tgt = (m[1].match(/\bTarget="([^"]+)"/i) || [])[1];
+    if (id && tgt) {
+      map[id] = { type, path: resolveZipPath(dir, tgt) };
+    }
+  }
+  return map;
+}
+
+function parseRPrBlock(rPrXml, themeFonts) {
+  if (!rPrXml) return { font: null, sizePt: null, color: null };
+  const szM = rPrXml.match(/\bsz="(\d+)"/i);
+  const sizePt = szM ? Number(szM[1]) / 100 : null;
+  const latM = rPrXml.match(/<a:latin\b[^>]*typeface="([^"]+)"/i);
+  let font = latM ? latM[1] : null;
+  if (font === '+mj-lt') font = (themeFonts && themeFonts.major) || null;
+  else if (font === '+mn-lt') font = (themeFonts && themeFonts.minor) || null;
+  else if (font && font.startsWith('+')) font = null;
+  const fillM = rPrXml.match(/<a:solidFill\b[\s\S]*?<\/a:solidFill>/i);
+  const color = fillM ? parseColorFromBlock(fillM[0]) : null;
+  return { font, sizePt, color };
+}
+
+function mergeTextStyle(...styles) {
+  const out = { font: null, sizePt: null, color: null };
+  for (const st of styles) {
+    if (!st) continue;
+    if (st.font) out.font = st.font;
+    if (st.sizePt != null) out.sizePt = st.sizePt;
+    if (st.color) out.color = st.color;
+  }
+  return out;
+}
+
+function extractPlaceholderDefaults(xml, themeFonts) {
+  const byPh = {};
+  if (!xml) return byPh;
+  for (const sm of xml.matchAll(/<p:sp\b[\s\S]*?<\/p:sp>/gi)) {
+    const blk = sm[0];
+    const phType = ((blk.match(/<p:ph[^>]*type="([^"]+)"/i) || [])[1] || '').toLowerCase();
+    if (!phType) continue;
+    const defRPr = (blk.match(/<a:lvl1pPr\b[\s\S]*?<\/a:lvl1pPr>/i) || blk.match(/<a:defRPr\b[^>]*\/>|<a:defRPr\b[^>]*>[\s\S]*?<\/a:defRPr>/i) || [''])[0];
+    const rPr = (defRPr.match(/<a:defRPr\b[^>]*\/>|<a:defRPr\b[^>]*>[\s\S]*?<\/a:defRPr>/i) || [''])[0];
+    byPh[phType] = parseRPrBlock(rPr, themeFonts);
+  }
+  return byPh;
+}
+
+function parseThemeInfo(themeXml) {
+  const colors = { ...DEFAULT_THEME_COLORS };
+  const fonts = { major: 'Calibri Light', minor: 'Calibri' };
+  if (!themeXml) return { colors, fonts };
+  const clrScheme = (themeXml.match(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/i) || [''])[0];
+  if (clrScheme) {
+    for (const key of Object.keys(DEFAULT_THEME_COLORS)) {
+      const m = clrScheme.match(new RegExp(`<a:${key}\\b[^>]*>([\\s\\S]*?)<\\/a:${key}>`, 'i'));
+      if (!m) continue;
+      const srgb = m[1].match(/<a:srgbClr\b[^>]*val="([0-9A-Fa-f]{6})"/i);
+      const sys = m[1].match(/<a:sysClr\b[^>]*lastClr="([0-9A-Fa-f]{6})"/i);
+      if (srgb) colors[key] = srgb[1].toUpperCase();
+      else if (sys) colors[key] = sys[1].toUpperCase();
+    }
+  }
+  const majBlock = (themeXml.match(/<a:majorFont\b[\s\S]*?<\/a:majorFont>/i) || [''])[0];
+  const minBlock = (themeXml.match(/<a:minorFont\b[\s\S]*?<\/a:minorFont>/i) || [''])[0];
+  const majLat = (majBlock.match(/<a:latin\b[^>]*typeface="([^"]+)"/i) || [])[1];
+  const minLat = (minBlock.match(/<a:latin\b[^>]*typeface="([^"]+)"/i) || [])[1];
+  if (majLat) fonts.major = majLat;
+  if (minLat) fonts.minor = minLat;
+  return { colors, fonts };
+}
+
+function parseMasterTxStyles(masterXml, themeFonts) {
+  const out = { title: null, body: null, other: null };
+  if (!masterXml) return out;
+  const txStyles = (masterXml.match(/<p:txStyles\b[\s\S]*?<\/p:txStyles>/i) || [''])[0];
+  if (!txStyles) return out;
+  for (const [k, tag] of [['title', 'p:titleStyle'], ['body', 'p:bodyStyle'], ['other', 'p:otherStyle']]) {
+    const blk = (txStyles.match(new RegExp(`<${tag}\\b[\\s\\S]*?<\\/${tag}>`, 'i')) || [''])[0];
+    const lvl1 = (blk.match(/<a:lvl1pPr\b[\s\S]*?<\/a:lvl1pPr>/i) || [''])[0];
+    const defRPr = (lvl1.match(/<a:defRPr\b[^>]*\/>|<a:defRPr\b[^>]*>[\s\S]*?<\/a:defRPr>/i) || [''])[0];
+    out[k] = parseRPrBlock(defRPr, themeFonts);
+  }
+  return out;
 }
 
 async function parsePptx(buffer) {
@@ -396,6 +602,45 @@ async function parsePptx(buffer) {
     }
   }
 
+  // Alapértelmezett (tartalék) téma és mesterdia útvonalak
+  const fallbackThemePath = Object.keys(zip.files).find((f) => /^ppt\/theme\/theme\d*\.xml$/i.test(f)) || '';
+  const fallbackMasterPath = Object.keys(zip.files).find((f) => /^ppt\/slideMasters\/slideMaster\d*\.xml$/i.test(f)) || '';
+  const themeCache = new Map();
+  const masterCache = new Map();
+
+  async function loadThemeByPath(themePath) {
+    const key = themePath || fallbackThemePath || '__default__';
+    if (themeCache.has(key)) return themeCache.get(key);
+    const tXml = key !== '__default__' && zip.file(key) ? await zip.file(key).async('string') : '';
+    const info = parseThemeInfo(tXml);
+    themeCache.set(key, info);
+    return info;
+  }
+
+  async function loadMasterByPath(masterPath) {
+    const key = masterPath || fallbackMasterPath || '__default__';
+    if (masterCache.has(key)) return masterCache.get(key);
+    const mXml = key !== '__default__' && zip.file(key) ? await zip.file(key).async('string') : '';
+    const mRels = key !== '__default__' ? await parseRelsForPart(zip, key) : {};
+    const themeRel = Object.values(mRels).find((r) => /\/theme$/i.test(r.type) || /ppt\/theme\//i.test(r.path));
+    const themeInfo = await loadThemeByPath(themeRel ? themeRel.path : fallbackThemePath);
+    const bgM = mXml.match(/<(?:\w+:)?bg\b[\s\S]*?<\/(?:\w+:)?bg>/i);
+    const masterInfo = {
+      themeColors: themeInfo.colors,
+      themeFonts: themeInfo.fonts,
+      txStyles: parseMasterTxStyles(mXml, themeInfo.fonts),
+      phDefaults: extractPlaceholderDefaults(mXml, themeInfo.fonts),
+      bgColor: bgM ? parseColorFromBlock(bgM[0]) : null,
+      clrMap: parseClrMap(mXml) || {},
+    };
+    masterCache.set(key, masterInfo);
+    return masterInfo;
+  }
+
+  const defaultMasterInfo = await loadMasterByPath(fallbackMasterPath);
+  const themeColors = defaultMasterInfo.themeColors;
+  const themeFonts = defaultMasterInfo.themeFonts;
+
   // Diák sorrendje a presentation.xml + presentation.xml.rels alapján
   const presRelsFile = zip.file('ppt/_rels/presentation.xml.rels');
   const presRelMap = {};
@@ -409,9 +654,11 @@ async function parsePptx(buffer) {
   }
 
   const orderedSlidePaths = [];
-  for (const m of presXml.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/gi)) {
+  let missingSlideRelCount = 0;
+  for (const m of presXml.matchAll(/<(?:\w+:)?sldId\b[^>]*r:id="([^"]+)"/gi)) {
     const sp = presRelMap[m[1]];
     if (sp && zip.file(sp)) orderedSlidePaths.push(sp);
+    else missingSlideRelCount += 1;
   }
   if (orderedSlidePaths.length === 0) {
     Object.keys(zip.files)
@@ -424,33 +671,58 @@ async function parsePptx(buffer) {
   for (let sIdx = 0; sIdx < orderedSlidePaths.length; sIdx++) {
     const sf = orderedSlidePaths[sIdx];
     const xml = await zip.file(sf).async('string');
-    const sDir = sf.slice(0, sf.lastIndexOf('/'));
-    const sBase = sf.slice(sf.lastIndexOf('/') + 1);
-    const relPath = `${sDir}/_rels/${sBase}.rels`;
-    const relMap = {};
+    const isHidden = /<(?:\w+:)?sld\b[^>]*\bshow="0"/i.test(xml);
+    const relMap = await parseRelsForPart(zip, sf);
+    let layoutPath = '';
     let layoutName = '';
+    let layoutType = '';
+    let layoutPlaceholderCount = null;
+    let layoutHasCtrTitle = false;
+    let layoutBgColor = null;
+    let layoutClrMapOvr = null;
+    let layoutXml = '';
 
-    if (zip.file(relPath)) {
-      const relXml = await zip.file(relPath).async('string');
-      for (const m of relXml.matchAll(/<Relationship\b([^>]*?)\/>/gi)) {
-        const id = (m[1].match(/\bId="([^"]+)"/i) || [])[1];
-        const type = (m[1].match(/\bType="([^"]+)"/i) || [])[1] || '';
-        const tgt = (m[1].match(/\bTarget="([^"]+)"/i) || [])[1];
-        if (id && tgt) {
-          const resolved = resolveZipPath(sDir, tgt);
-          relMap[id] = { type, path: resolved };
-          if (/slideLayout/i.test(type) && zip.file(resolved)) {
-            const lXml = await zip.file(resolved).async('string');
-            layoutName = decodeXmlEntities((lXml.match(/<p:cSld[^>]*name="([^"]+)"/i) || [])[1] || '');
-          }
-        }
-      }
+    const layoutRel = Object.values(relMap).find((r) => /slideLayout/i.test(r.type) && zip.file(r.path));
+    if (layoutRel) {
+      layoutPath = layoutRel.path;
+      layoutXml = await zip.file(layoutPath).async('string');
+      layoutName = decodeXmlEntities((layoutXml.match(/<(?:\w+:)?cSld[^>]*name="([^"]+)"/i) || [])[1] || '');
+      layoutType = ((layoutXml.match(/<(?:\w+:)?sldLayout\b[^>]*\btype="([^"]+)"/i) || [])[1] || '').toLowerCase();
+      const phTypes = [...layoutXml.matchAll(/<(?:\w+:)?ph\b([^>]*?)(?:\/>|>)/gi)].map((pm) => {
+        const tm = pm[1].match(/\btype="([^"]+)"/i);
+        return tm ? tm[1].toLowerCase() : 'body';
+      });
+      const contentPhs = phTypes.filter((pt) => !['ftr', 'dt', 'sldnum'].includes(pt));
+      layoutPlaceholderCount = contentPhs.length;
+      layoutHasCtrTitle = contentPhs.includes('ctrtitle') || contentPhs.includes('title');
+      const lBgMatch = layoutXml.match(/<(?:\w+:)?bg\b[\s\S]*?<\/(?:\w+:)?bg>/i);
+      layoutBgColor = lBgMatch ? parseColorFromBlock(lBgMatch[0]) : null;
+      layoutClrMapOvr = parseClrMap(layoutXml);
     }
 
-    // Dia háttér
+    // 5-P02 & 5-P11: Diánkénti slideLayout -> slideMaster -> theme kapcsolatlánc feloldása
+    const layoutRels = layoutPath ? await parseRelsForPart(zip, layoutPath) : {};
+    const masterRel = Object.values(layoutRels).find((r) => /slideMaster/i.test(r.type) && zip.file(r.path));
+    const slideMaster = await loadMasterByPath(masterRel ? masterRel.path : fallbackMasterPath);
+    const slideThemeColors = slideMaster.themeColors;
+    const slideThemeFonts = slideMaster.themeFonts;
+    const masterTxStyles = slideMaster.txStyles;
+    const masterPhDefaults = slideMaster.phDefaults;
+    const masterBgColor = slideMaster.bgColor;
+    const layoutPhDefaults = layoutXml ? extractPlaceholderDefaults(layoutXml, slideThemeFonts) : {};
+    const slideClrMapOvr = parseClrMap(xml);
+    const slideClrMap = {
+      ...DEFAULT_CLR_MAP,
+      ...(slideMaster.clrMap || {}),
+      ...(layoutClrMapOvr || {}),
+      ...(slideClrMapOvr || {}),
+    };
+
+    // Dia háttér (saját <p:bg>, hiányában elrendezésből vagy mesterdiából örökölt)
     const bgMatch = xml.match(/<p:bg\b[\s\S]*?<\/p:bg>/i);
-    const bgColor = bgMatch ? parseColorFromBlock(bgMatch[0]) : null;
-    const bgSig = colorSignature(bgColor);
+    const ownBgColor = bgMatch ? parseColorFromBlock(bgMatch[0]) : null;
+    const bgColor = ownBgColor || layoutBgColor || masterBgColor;
+    const bgSig = colorSignature(bgColor, slideThemeColors, slideClrMap);
 
     // Képek és alakzatok dokumentumbeli rétegrenddel (orderIndex) és csoport-transzformációval
     const groupTransforms = collectGroupTransforms(xml);
@@ -483,6 +755,7 @@ async function parsePptx(buffer) {
           .map((rid) => relMap[rid] && mediaByPath[relMap[rid].path.toLowerCase()])
           .filter(Boolean);
         const mediaHashes = mediaMetas.map((mm) => mm.hash);
+        const mediaPixelHashes = mediaMetas.map((mm) => mm.pixelHash || mm.hash);
         const mediaDims = mediaMetas
           .filter((mm) => mm.width && mm.height)
           .map((mm) => ({ width: mm.width, height: mm.height }));
@@ -518,6 +791,7 @@ async function parsePptx(buffer) {
           slideCoverage: vis.slideCoverage,
           selfVisibleRatio: vis.selfVisibleRatio,
           mediaHashes,
+          mediaPixelHashes,
           mediaDims,
           hasAlphaMedia,
           hasRealTransparency,
@@ -542,15 +816,48 @@ async function parsePptx(buffer) {
         const fillColor = parseColorFromBlock(fillBlock);
 
         const text = [...block.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map((t) => decodeXmlEntities(t[1])).join('').trim();
-        const fonts = [...new Set([...block.matchAll(/<a:latin[^>]*typeface="([^"]+)"/gi)].map((f) => f[1]).filter((f) => !f.startsWith('+')))];
-        const sizesPt = [...new Set([
-          ...[...block.matchAll(/<a:(?:rPr|defRPr|endParaRPr)\b[^>]*\bsz="(\d+)"/gi)].map((s) => Number(s[1]) / 100),
-        ])];
-        const textColors = [];
-        for (const rm of block.matchAll(/<a:(?:rPr|defRPr)\b[\s\S]*?<\/a:(?:rPr|defRPr)>/gi)) {
-          const c = parseColorFromBlock(rm[0]);
-          if (c) textColors.push(c);
+        // 5-P02: Tényleges nem-üres szövegfutások (<a:r>) formázása az öröklési lánc (mester -> layout -> shape -> bekezdés -> futás) alapján, endParaRPr nélkül!
+        const phKey = phType.toLowerCase();
+        const masterTxRole = (phKey === 'title' || phKey === 'ctrtitle')
+          ? masterTxStyles.title
+          : (phKey === 'subtitle' || phKey === 'body')
+            ? masterTxStyles.body
+            : masterTxStyles.other;
+        const lstStyleXml = (block.match(/<a:lstStyle\b[\s\S]*?<\/a:lstStyle>/i) || [''])[0];
+        const lstLvl1 = (lstStyleXml.match(/<a:lvl1pPr\b[\s\S]*?<\/a:lvl1pPr>/i) || [''])[0];
+        const lstDefRPr = parseRPrBlock((lstLvl1.match(/<a:defRPr\b[^>]*\/>|<a:defRPr\b[^>]*>[\s\S]*?<\/a:defRPr>/i) || [''])[0], slideThemeFonts);
+        const shapeBaseStyle = mergeTextStyle(
+          { font: slideThemeFonts.minor, sizePt: null, color: { isScheme: true, val: 'tx1', alpha: 100000, lumMod: null, lumOff: null, tint: null, shade: null } },
+          masterTxRole,
+          phKey ? masterPhDefaults[phKey] : null,
+          phKey ? layoutPhDefaults[phKey] : null,
+          lstDefRPr
+        );
+
+        const textRuns = [];
+        const txBody = (block.match(/<p:txBody\b[\s\S]*?<\/p:txBody>/i) || [''])[0];
+        for (const pm of txBody.matchAll(/<a:p\b[\s\S]*?<\/a:p>/gi)) {
+          const pXml = pm[0];
+          const pPrXml = (pXml.match(/<a:pPr\b[\s\S]*?<\/a:pPr>/i) || [''])[0];
+          const pDefRPr = parseRPrBlock((pPrXml.match(/<a:defRPr\b[^>]*\/>|<a:defRPr\b[^>]*>[\s\S]*?<\/a:defRPr>/i) || [''])[0], slideThemeFonts);
+          const paraBaseStyle = mergeTextStyle(shapeBaseStyle, pDefRPr);
+          for (const rm of pXml.matchAll(/<a:r\b[\s\S]*?<\/a:r>/gi)) {
+            const rXml = rm[0];
+            const runText = [...rXml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map((t) => decodeXmlEntities(t[1])).join('');
+            if (!runText.trim()) continue;
+            const rPrXml = (rXml.match(/<a:rPr\b[^>]*\/>|<a:rPr\b[^>]*>[\s\S]*?<\/a:rPr>/i) || [''])[0];
+            const runStyle = mergeTextStyle(paraBaseStyle, parseRPrBlock(rPrXml, slideThemeFonts));
+            textRuns.push({
+              text: runText,
+              font: runStyle.font,
+              sizePt: runStyle.sizePt,
+              textColor: runStyle.color,
+            });
+          }
         }
+        const fonts = [...new Set(textRuns.map((r) => r.font).filter(Boolean))];
+        const sizesPt = [...new Set(textRuns.map((r) => r.sizePt).filter((v) => v != null))];
+        const textColors = textRuns.map((r) => r.textColor).filter(Boolean);
         const isCircle = prst === 'ellipse' && cx != null && cy != null && Math.abs(cx - cy) <= Math.max(cx, cy) * 0.08;
         const vis = computeVisibility(x, y, cx, cy, slideWidthEmu, slideHeightEmu);
         const centerX = x != null && cx != null ? x + cx / 2 : null;
@@ -583,6 +890,7 @@ async function parsePptx(buffer) {
           lnNoFill,
           lnColor,
           text,
+          textRuns,
           fonts,
           sizesPt,
           textColors,
@@ -622,7 +930,14 @@ async function parsePptx(buffer) {
 
     slides.push({
       index: sIdx,
+      isHidden,
       layoutName,
+      layoutType,
+      layoutPlaceholderCount,
+      layoutHasCtrTitle,
+      themeColors: slideThemeColors,
+      themeFonts: slideThemeFonts,
+      clrMap: slideClrMap,
       bgColor,
       bgSig,
       pictures,
@@ -635,11 +950,18 @@ async function parsePptx(buffer) {
     slideWidthEmu,
     slideHeightEmu,
     slideCount: slides.length,
+    hiddenSlideCount: slides.filter((s) => s.isHidden).length,
+    missingSlideRelCount,
+    themeColors,
+    themeFonts,
     slides,
   };
 }
 
 module.exports = {
   parsePptx,
+  parseMediaMeta,
   matchPptColor,
+  resolveColorRgba,
+  colorsVisuallyEqual,
 };

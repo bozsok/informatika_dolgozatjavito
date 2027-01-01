@@ -8,6 +8,16 @@ function decodeTextBuffer(buf) {
   if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
     return buf.slice(2).toString('utf16le');
   }
+  // 5-Z07: UTF-16 BE BOM támogatása (bájtpárok cseréje UTF-16 LE-re)
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const body = Buffer.from(buf.slice(2));
+    for (let i = 0; i + 1 < body.length; i += 2) {
+      const tmp = body[i];
+      body[i] = body[i + 1];
+      body[i + 1] = tmp;
+    }
+    return body.toString('utf16le');
+  }
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
     return buf.slice(3).toString('utf8');
   }
@@ -942,7 +952,14 @@ function buildPreview(fileObj, previewKind) {
   if (!fileObj || !previewKind) return {};
   if (previewKind === 'text') {
     const text = decodeTextBuffer(fileObj.buf).trim();
-    return { previewText: text.slice(0, 1200) };
+    if (text.length > 1200) {
+      return {
+        previewText: `${text.slice(0, 1200)}\n… [Csonkolva: az összesen ${text.length} karakterből az első 1200 karakter látható. A teljes szöveg az eredeti .txt fájlban olvasható.]`,
+        previewTruncated: true,
+        previewFullLength: text.length,
+      };
+    }
+    return { previewText: text };
   }
   if (previewKind === 'image') {
     const imgCheck = validateImageFile(fileObj);

@@ -1363,8 +1363,8 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
     {
       title: 'Fájlnév és szerkezet (2 + 4 p – atomi tételek)',
       items: [
-        'Pontos fájlnév („Képeket kísérő szövegek.pptx”) = 2 p; ékezethiba vagy apró elírás = 1 p; teljesen eltérő név = 0 p.',
-        'Pontos diaszám (3 dia) = 1 p; elrendezések külön-külön 1–1 p: 1. dia Címdia, 2–3. dia Üres.',
+        'Pontos fájlnév („Képeket kísérő szövegek.pptx”) = 2 p; kizárólag ékezethiba vagy legfeljebb 2 karakteres elírás (Levenshtein ≤ 2) = 1 p; eltérő név = 0 p.',
+        'Pontos diaszám (3 látható dia) = 1 p; elrendezések külön-külön 1–1 p: 1. dia Címdia, 2–3. dia Üres.',
       ],
     },
     {
@@ -1414,10 +1414,10 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
   ],
   '5_04_ppt_temazaro': [
     {
-      title: 'Fájlnév és szerkezet (2 + 5 p – 61 külön atomi tétel, 62 p)',
+      title: 'Szerkezet és atomi bontás (5 × 1 p)',
       items: [
-        'Pontos fájlnév („A szabadság madarai.pptx”) = 2 p; pontos diaszám (4 dia) = 1 p; 1. dia Címdia, 2–4. dia Üres elrendezés (4 × 1 p).',
-        'Minden ellenőrzési pont önálló, 1 pontos kártyaként jelenik meg; hiányzó vagy hibás formázás = 0 p az adott tételnél.',
+        'Pontos diaszám (4 látható dia) = 1 p; 1. dia Címdia, 2–4. dia Üres elrendezés (4 × 1 p).',
+        'A 2 pontos fájlnév kivételével minden ellenőrzési pont önálló, 1 pontos kártyaként jelenik meg; hiányzó vagy hibás formázás = 0 p az adott tételnél.',
       ],
     },
     {
@@ -1757,7 +1757,35 @@ const SCORING_PRINCIPLES_BY_RUBRIC = {
 };
 
 function getScoringPrinciplesForRubric(etalon) {
-  return SCORING_PRINCIPLES_BY_RUBRIC[etalon.id] || [];
+  const staticSections = SCORING_PRINCIPLES_BY_RUBRIC[etalon.id] || [];
+  const meta = etalon && etalon.rubricMeta;
+  if (!meta) return staticSections;
+
+  // 5-I06: Élő rubrikaadatokból generált fejléc-szekció (pontszám, tételszám, verzió, fájlnév, kézi ellenőrzés)
+  const liveItems = [
+    `Aktív rubrika: ${meta.itemCount} tétel, összesen ${meta.totalMax} pont (verzió: ${meta.rubricVersion}, fájltípus: .${meta.fileType}).`,
+  ];
+  if (meta.expectedFilename) {
+    liveItems.push(
+      `Elvárt fájlnév: „${meta.expectedFilename}” (pontos egyezés = teljes pont; ékezethiba vagy legfeljebb 2 karakteres elírás = részpont; ettől eltérő név = 0 p).`
+    );
+  }
+  if (Array.isArray(meta.manualReviewItemIds) && meta.manualReviewItemIds.length > 0) {
+    liveItems.push(
+      `Kötelező tanári tartalmi jóváhagyás (${meta.manualReviewItemIds.length} tétel: #${meta.manualReviewItemIds.join(', #')}): az értékelés „Előzetes” jelzéssel indul, amíg a tanár el nem fogadja vagy el nem utasítja ezeket.`
+    );
+  } else if (meta.fileType === 'pptx') {
+    liveItems.push(
+      'Tanári ellenőrzés: módosított/egyedi kép vagy a névsori névtől eltérő készítőnév esetén az érintett tétel „Előzetes” jelzéssel tanári jóváhagyásra kerül.'
+    );
+  }
+  return [
+    {
+      title: `Aktív rubrika-paraméterek (verzió: ${meta.rubricVersion})`,
+      items: liveItems,
+    },
+    ...staticSections,
+  ];
 }
 
 function formatPrinciplesPlainText(etalon) {

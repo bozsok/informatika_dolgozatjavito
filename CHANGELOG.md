@@ -1,5 +1,15 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.5] – 2027-01-01
+
+### 5. évfolyamos audit 5. (záró) kör (`5-P02`, `5-P09`, `5-P10`, `5-P11`, `5-Z07`, `5-I06`)
+* **Szövegfutás-alapú betűformázás és diánkénti téma-öröklés (`5-P02`)**: a [pptxHelpers.js](src/evaluator/pptxHelpers.js) és [pptxEngine.js](src/evaluator/pptxEngine.js) a teljes látható szöveg minden nem-üres `<a:r>` futására ellenőrzi a betűtípust, betűméretet és betűszínt (a `<a:endParaRPr>` kihagyásával), a diánkénti `slide → slideLayout → slideMaster → theme` kapcsolatláncon keresztül (több témás bemutatóban is a helyes témából oldja fel a `+mn-lt`/`+mj-lt` betűtípusokat).
+* **Kanonikus fő kép, JPEG metaadat- és újratömörítés-kezelés (`5-P09`)**: a `selectPrimaryPictureForSlide()` a dia összes képtételét ugyanarra a legnagyobb látható lefedettségű fő képre köti; a `parseMediaMeta()` kiszámolja a `COM`/`APPn` metaadatoktól mentes JPEG `pixelHash`-t (változatlan képadatú, JPEG-megjegyzéssel bővített fotó = `1/1 p`), a ténylegesen újratömörített, azonos képarányú (±2%) és nem-egyszínű kép pedig előzetes `1/1 p`-ot kap tanári jóváhagyással (`needsReview: true`), miközben az idegen mellékletkép automatikusan `0/1 p`.
+* **Elrendezés szerkezet-elsőbbség és rejtett dia (`5-P10`)**: az üres és címdia elrendezés felismerésénél az OOXML szerkezet (`layoutType`, `layoutPlaceholderCount`, `layoutHasCtrTitle`) az elsődleges (az átnevezett üres elrendezés `1/1 p`, a `Blank` névre átnevezett 2 helyőrzős `obj` elrendezés `0/1 p`); rejtett dia (`show="0"`) esetén a diaszám tétel `0/1 p`.
+* **Valódi témaszín-, `clrMap`/`clrMapOvr`- és átlátszóság-feloldás (`5-P11`)**: a `resolveColorRgba()` és `colorsVisuallyEqual()` feloldja a mesterdia `<p:clrMap>`, az elrendezés és a dia `<p:clrMapOvr><a:overrideClrMapping>` színleképezését, a témaszíneket (`lumMod`, `lumOff`, `tint`, `shade`) és az `alpha` átlátszóságot, örökölt háttérrel együtt.
+* **UTF-16 BE dekódolás és `.txt` csonkolásjelzés (`5-Z07`)**: a [zipFolderEngine.js](src/evaluator/zipFolderEngine.js) támogatja az UTF-16 BE BOM-ot (`0xFE 0xFF`), és 1200 karakternél hosszabb `.txt` fájl esetén egyértelmű csonkolásjelzést tesz a szöveg-előnézetbe és a HTML-riportba.
+* **Élő rubrika-alapú pontozási útmutató és rubrikaverzió (`5-I06`, `2026.6`)**: a [src/rubrics/index.js](src/rubrics/index.js) `rubricMeta` objektumából a [public/app.js](public/app.js) dinamikusan generálja a „Pontozási elvek” fejléc-kártyáját (verzió, tételszám, összpontszám, elvárt fájlnév, kézi jóváhagyásos tételek), az `5/04` leírásából kikerült a fájlnév-pontszám ellentmondása; az `5/02–5/04` rubrikák és a [PONTOZASI_MEGFELELTETES.md](PONTOZASI_MEGFELELTETES.md) `2026.6` verzióra emelve; mind a **17 regressziós tesztcsoport** (`npm test`) és mind a 16 etalon sikeres.
+
 ## [2.5.4] – 2026-12-31
 
 ### 5. évfolyamos audit 4. kör (`5-I01`, `5-I02`, `5-I03`, `5-I04`, `5-I05`, `5-I07`, `5-I08`)
