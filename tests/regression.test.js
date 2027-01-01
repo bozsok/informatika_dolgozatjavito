@@ -1832,6 +1832,31 @@ async function testGrade5ZipAndPptx() {
   assert.strictEqual(txtCheck3.previewTruncated, true, '5-Z07: 1200 karakter felett previewTruncated = true');
   assert(txtCheck3.previewText.includes('Csonkolva:'), '5-Z07: 1200 karakter felett egyértelmű csonkolásjelzés jelenik meg');
 
+  // 5/01 ékezethibás/eltérő nevű mappa és fájl pontos hibaüzenete + figyelmeztetési listája (szigorú 0/1 pontozással)
+  const zTypo501 = new JSZip();
+  zTypo501.file('Informatika/Számitogépház/Számitogépház.bmp', tinyBmp);
+  zTypo501.file('Informatika/csaladi_foto.jpg', tinyBmp);
+  zTypo501.file('Egér/Operációs rendszer.txt', 'szöveg');
+  zTypo501.file('Informatika/egyeb.bmp', tinyBmp);
+  zTypo501.file('Informatika/Monitor/Monitr.bmp', tinyBmp);
+  const evTypo501 = await evaluateZipFolderSubmission(await zTypo501.generateAsync({ type: 'nodebuffer' }), 'elirt.zip', 'Teszt', r501);
+  const dirItemSzg = evTypo501.items.find((i) => i.id === 11); // Számítógépház mappa
+  assert.strictEqual(dirItemSzg.score, 0, 'Ékezethibás Számitogépház mappa = 0/1 p');
+  assert(dirItemSzg.checks[0].detail.includes('ékezethibás néven található: „Informatika/Számitogépház”'), 'Ékezethibás mappánál pontos okot ír ki');
+  const bmpItemSzg = evTypo501.items.find((i) => i.id === 14); // Számítógépház.bmp
+  assert.strictEqual(bmpItemSzg.score, 0, 'Ékezethibás Számitogépház.bmp = 0/1 p');
+  assert(bmpItemSzg.checks[0].detail.includes('Informatika/Számitogépház/Számitogépház.bmp'), 'Ékezethibás fájlnál kiírja a talált nevet');
+  // Másodlagos helyen lévő egybetűs elírás (Monitr.bmp) előbbre sorolódik, mint a fő helyen lévő egyeb.bmp
+  const bmpItemMon = evTypo501.items.find((i) => i.id === 8);
+  assert(bmpItemMon.checks[0].detail.includes('elírt néven található: „Informatika/Monitor/Monitr.bmp”'), 'Monitr.bmp elírás megelőzi az egyeb.bmp-t');
+  // Közös besorolás: Egér/Operációs rendszer.txt -> Rossz mappában; csaladi_foto.jpg -> Nem várt fájl; Számitogépház.bmp & Monitr.bmp -> Eltérő nevű
+  assert(evTypo501.warnings.some((w) => w.startsWith('Rossz mappában lévő fájl(ok):') && w.includes('Egér/Operációs rendszer.txt')), 'Egér/Operációs rendszer.txt rossz mappába sorolódik');
+  assert(evTypo501.warnings.some((w) => w.startsWith('Nem várt fájl(ok) a csomagban:') && w.includes('Informatika/csaladi_foto.jpg')), 'csaladi_foto.jpg nem várt fájlba sorolódik');
+  assert(
+    evTypo501.warnings.some((w) => w.startsWith('Előírttól eltérő nevű fájl(ok):') && w.includes('Informatika/Számitogépház/Számitogépház.bmp') && !w.includes('Egér/Operációs rendszer.txt') && !w.includes('csaladi_foto.jpg')),
+    'Előírttól eltérő nevű fájlok kizárólag a valóban elírt/ékezethibás fájlokat tartalmazzák'
+  );
+
   // 5-I06: Élő rubrika-metaadatok (rubricMeta) a getRubricEtalon válaszban
   const et502 = getRubricEtalon('5_02_ppt_gyakorlat_1');
   assert(et502 && et502.rubricMeta, '5-I06: rubricMeta jelen van az etalon válaszban');

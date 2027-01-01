@@ -205,6 +205,122 @@ function findDoubleExtHint(submission, relPath) {
   return doubled ? doubled.path : null;
 }
 
+function levenshteinDist(a, b) {
+  const s = String(a || '');
+  const t = String(b || '');
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  const dp = Array.from({ length: t.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= s.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= t.length; j++) {
+      const temp = dp[j];
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[t.length];
+}
+
+function findSimilarDirHint(submission, relPath) {
+  const norm = normalizeRelPath(relPath);
+  const expAscii = h.stripAccents(norm);
+  const expParts = expAscii.split('/');
+  const expParent = expParts.slice(0, -1).join('/');
+  const expLeaf = expParts[expParts.length - 1] || '';
+
+  let bestFuzzy = null;
+  for (const [, origDir] of submission.dirs.entries()) {
+    const candAscii = h.stripAccents(origDir);
+    if (candAscii === expAscii) return { path: origDir, reason: 'accent' };
+    const parts = candAscii.split('/');
+    const parent = parts.slice(0, -1).join('/');
+    const leaf = parts[parts.length - 1] || '';
+    if (parent === expParent && leaf && expLeaf) {
+      const d = levenshteinDist(leaf, expLeaf);
+      if (d <= 2 && (!bestFuzzy || d < bestFuzzy.d)) {
+        bestFuzzy = { path: origDir, d, reason: 'typo' };
+      }
+    }
+  }
+  return bestFuzzy ? { path: bestFuzzy.path, reason: bestFuzzy.reason } : null;
+}
+
+function findSimilarFileHint(submission, relPath, acceptedExts = null) {
+  const norm = normalizeRelPath(relPath);
+  const expAscii = h.stripAccents(norm);
+  const expBaseNoExt = expAscii.replace(/\.[^/.]+$/, '');
+  const expExtM = expAscii.match(/\.([^/.]+)$/);
+  const expExt = expExtM ? expExtM[1] : '';
+  const validExts = new Set(
+    Array.isArray(acceptedExts) && acceptedExts.length > 0
+      ? acceptedExts.map((e) => String(e).toLowerCase())
+      : (expExt ? [expExt] : [])
+  );
+  const expParts = expAscii.split('/');
+  const expParent = expParts.slice(0, -1).join('/');
+  const expFileLeaf = (expParts[expParts.length - 1] || '').replace(/\.[^/.]+$/, '');
+
+  let bestFuzzy = null;
+  let sameDirSameExt = null;
+  let wrongFolderExact = null;
+  for (const [, fObj] of submission.files.entries()) {
+    const candAscii = h.stripAccents(fObj.path);
+    const candBaseNoExt = candAscii.replace(/\.[^/.]+$/, '');
+    const candExtM = candAscii.match(/\.([^/.]+)$/);
+    const candExt = candExtM ? candExtM[1] : '';
+    const extMatches = validExts.size === 0 || validExts.has(candExt);
+
+    if (candAscii === expAscii || (candBaseNoExt === expBaseNoExt && extMatches)) {
+      return { path: fObj.path, reason: 'accent' };
+    }
+    const parts = candAscii.split('/');
+    const parent = parts.slice(0, -1).join('/');
+    const leafNoExt = (parts[parts.length - 1] || '').replace(/\.[^/.]+$/, '');
+    if (parent === expParent && extMatches) {
+      const d = levenshteinDist(leafNoExt, expFileLeaf);
+      if (d <= 2 && (!bestFuzzy || d < bestFuzzy.d)) {
+        bestFuzzy = { path: fObj.path, d, reason: 'typo' };
+      } else if (!sameDirSameExt) {
+        sameDirSameExt = { path: fObj.path, reason: 'different_name' };
+      }
+    } else if (leafNoExt === expFileLeaf && extMatches && !wrongFolderExact) {
+      wrongFolderExact = { path: fObj.path, reason: 'wrong_folder' };
+    }
+  }
+  if (bestFuzzy) return { path: bestFuzzy.path, reason: bestFuzzy.reason };
+  if (wrongFolderExact) return wrongFolderExact;
+  return sameDirSameExt;
+}
+
+const HINT_PRIORITY = { accent: 1, typo: 2, wrong_folder: 3, different_name: 4 };
+
+function findBestSimilarFileHint(submission, paths, acceptedExts = null) {
+  let best = null;
+  for (const p of paths) {
+    if (!p) continue;
+    const hObj = findSimilarFileHint(submission, p, acceptedExts);
+    if (!hObj) continue;
+    const prio = HINT_PRIORITY[hObj.reason] || 99;
+    if (!best || prio < best.prio) {
+      best = { ...hObj, prio };
+      if (prio === 1) break;
+    }
+  }
+  return best ? { path: best.path, reason: best.reason } : null;
+}
+
+function formatSimilarHintText(hint, kind = 'fájl') {
+  if (!hint) return '';
+  if (hint.reason === 'accent') return ` – ékezethibás néven található: „${hint.path}”`;
+  if (hint.reason === 'typo') return ` – elírt néven található: „${hint.path}”`;
+  if (hint.reason === 'wrong_folder') return ` – rossz mappában található: „${hint.path}”`;
+  return ` – eltérő nevű ${kind} található a mappában: „${hint.path}”`;
+}
+
 const CRC32_TABLE = (() => {
   const tbl = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -1005,6 +1121,7 @@ function evaluateZipCheck(check, ctx) {
   switch (check.type) {
     case 'zip_dir_exists': {
       const found = findDir(submission, check.path);
+      const similarDir = !found ? findSimilarDirHint(submission, check.path) : null;
       return {
         label: check.label,
         score: found ? max : 0,
@@ -1012,7 +1129,7 @@ function evaluateZipCheck(check, ctx) {
         status: found ? 'ok' : 'fail',
         detail: found
           ? `A(z) „${found}” mappa létezik a megfelelő helyen.`
-          : `Hiányzik a(z) „${check.path}” mappa.`,
+          : `Hiányzik a(z) „${check.path}” mappa${formatSimilarHintText(similarDir, 'mappa')}.`,
       };
     }
 
@@ -1031,14 +1148,21 @@ function evaluateZipCheck(check, ctx) {
       }
       if (!fileObj) {
         const doubleHint = findDoubleExtHint(submission, check.path);
+        const similarFile = !doubleHint
+          ? findBestSimilarFileHint(
+              submission,
+              [check.path, ...(Array.isArray(check.fallbackPaths) ? check.fallbackPaths : [])],
+              check.acceptedExts
+            )
+          : null;
         return {
           label: check.label,
           score: 0,
           max,
           status: 'fail',
           detail: doubleHint
-            ? `Hiányzik a(z) „${check.path}” fájl (kettős kiterjesztéssel található meg: „${doubleHint}”).`
-            : `Hiányzik a(z) „${check.path}” fájl.`,
+            ? `Hiányzik a(z) „${check.path}” fájl – kettős kiterjesztéssel található: „${doubleHint}”.`
+            : `Hiányzik a(z) „${check.path}” fájl${formatSimilarHintText(similarFile, 'fájl')}.`,
         };
       }
       const preview = buildPreview(fileObj, check.preview);
@@ -1114,6 +1238,7 @@ function evaluateZipCheck(check, ctx) {
       const newLoc = findFile(submission, check.toPath, check.acceptedExts);
       const ok = Boolean(!oldLoc && newLoc);
       const preview = buildPreview(newLoc || oldLoc, check.preview);
+      const similarTo = !newLoc ? findSimilarFileHint(submission, check.toPath, check.acceptedExts) : null;
       return {
         label: check.label,
         score: ok ? max : 0,
@@ -1122,7 +1247,7 @@ function evaluateZipCheck(check, ctx) {
         detail: ok
           ? `Végállapot rendben: „${newLoc.path}” a célmappában szerepel, a forráshelyen („${check.fromPath}”) nem található.`
           : !newLoc
-            ? `Hiányzik a(z) „${check.toPath}” fájl a célmappából.`
+            ? `Hiányzik a(z) „${check.toPath}” fájl a célmappából${formatSimilarHintText(similarTo, 'fájl')}.`
             : `A fájl még mindig szerepel a forráshelyen („${check.fromPath}”) – kivágás/áthelyezés helyett másolás történt.`,
         ...preview,
       };
@@ -1220,6 +1345,94 @@ async function evaluateZipFolderSubmission(buffer, filename, studentName, rubric
   const { percent, grade } = h.calculateGrade(totalScore, totalMax);
 
   const warnings = [...(submission.warnings || [])];
+  // Előírttól eltérő nevű / rossz mappában lévő / nem várt fájlok pontos, tételszinttel összhangban lévő jelzése (a pontszámot nem módosítja)
+  const expectedFileKeys = new Set();
+  const expectedFileLeaves = new Set();
+  const expectedEntriesByParent = new Map(); // asciiParent -> Array<{ leafNoExt, validExts }>
+  const addExpectedPath = (rel, exts) => {
+    if (!rel) return;
+    const norm = normalizeRelPath(rel);
+    expectedFileKeys.add(norm.toLowerCase());
+    const parts = h.stripAccents(norm).split('/');
+    const parent = parts.slice(0, -1).join('/');
+    const leaf = parts[parts.length - 1] || '';
+    const leafNoExt = leaf.replace(/\.[^/.]+$/, '');
+    const extM = leaf.match(/\.([^/.]+)$/);
+    const validExts = new Set(
+      Array.isArray(exts) && exts.length > 0
+        ? exts.map((e) => String(e).toLowerCase())
+        : (extM ? [extM[1]] : [])
+    );
+    expectedFileLeaves.add(leaf);
+    if (!expectedEntriesByParent.has(parent)) expectedEntriesByParent.set(parent, []);
+    expectedEntriesByParent.get(parent).push({ leafNoExt, validExts });
+    if (Array.isArray(exts) && exts.length > 0) {
+      const base = norm.replace(/\.[^/.]+$/, '');
+      for (const e of exts) {
+        expectedFileKeys.add(`${base}.${e}`.toLowerCase());
+        expectedFileLeaves.add(`${leafNoExt}.${String(e).toLowerCase()}`);
+      }
+    }
+  };
+  for (const item of rubric.items || []) {
+    for (const ch of item.checks || []) {
+      if (ch.type === 'zip_file_exists') {
+        addExpectedPath(ch.path, ch.acceptedExts);
+        if (Array.isArray(ch.fallbackPaths)) ch.fallbackPaths.forEach((fp) => addExpectedPath(fp, ch.acceptedExts));
+      } else if (ch.type === 'zip_file_copied') {
+        addExpectedPath(ch.sourcePath, ch.acceptedExts);
+        addExpectedPath(ch.copyPath, ch.acceptedExts);
+      } else if (ch.type === 'zip_file_moved') {
+        addExpectedPath(ch.fromPath, ch.acceptedExts);
+        addExpectedPath(ch.toPath, ch.acceptedExts);
+      } else if (ch.type === 'zip_file_absent') {
+        addExpectedPath(ch.path, ch.acceptedExts);
+      }
+    }
+  }
+  const wrongNameFiles = [];
+  const wrongFolderFiles = [];
+  const extraFiles = [];
+  for (const [k, fObj] of submission.files.entries()) {
+    const baseName = fObj.path.split('/').pop().toLowerCase();
+    if (baseName === 'desktop.ini' || baseName === 'thumbs.db' || baseName === '.ds_store') continue;
+    if (expectedFileKeys.has(k)) continue;
+    const asciiParts = h.stripAccents(fObj.path).split('/');
+    const asciiParent = asciiParts.slice(0, -1).join('/');
+    const asciiLeaf = asciiParts[asciiParts.length - 1] || '';
+    const asciiLeafNoExt = asciiLeaf.replace(/\.[^/.]+$/, '');
+    const extM = asciiLeaf.match(/\.([^/.]+)$/);
+    const candExt = extM ? extM[1] : '';
+
+    const parentExpectations = expectedEntriesByParent.get(asciiParent) || [];
+    const matchesExpectedNameInSameDir = parentExpectations.some(
+      (ex) =>
+        (ex.validExts.size === 0 || ex.validExts.has(candExt)) &&
+        (asciiLeafNoExt === ex.leafNoExt || levenshteinDist(asciiLeafNoExt, ex.leafNoExt) <= 2)
+    );
+    // Prioritás: 1. azonos mappában ékezethibás/elírt név, 2. ismert elvárt fájlnév rossz mappában, 3. minden egyéb nem várt többletfájl
+    if (matchesExpectedNameInSameDir) {
+      wrongNameFiles.push(fObj.path);
+    } else if (expectedFileLeaves.has(asciiLeaf)) {
+      wrongFolderFiles.push(fObj.path);
+    } else {
+      extraFiles.push(fObj.path);
+    }
+  }
+  const formatFileList = (list) => {
+    const shown = list.slice(0, 12).map((p) => `„${p}”`).join(', ');
+    return list.length > 12 ? `${shown} (+${list.length - 12} további)` : shown;
+  };
+  if (wrongNameFiles.length > 0) {
+    warnings.push(`Előírttól eltérő nevű fájl(ok): ${formatFileList(wrongNameFiles)}.`);
+  }
+  if (wrongFolderFiles.length > 0) {
+    warnings.push(`Rossz mappában lévő fájl(ok): ${formatFileList(wrongFolderFiles)}.`);
+  }
+  if (extraFiles.length > 0) {
+    warnings.push(`Nem várt fájl(ok) a csomagban: ${formatFileList(extraFiles)}.`);
+  }
+
   if (pendingReviewCount > 0) {
     warnings.unshift(
       `Előzetes értékelés: ${pendingReviewCount} tartalmi tétel (.txt fogalom vagy Paint rajz) még tanári jóváhagyásra vár.`

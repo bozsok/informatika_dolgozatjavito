@@ -1,5 +1,12 @@
 # Változásnapló (CHANGELOG)
 
+## [2.5.6] – 2027-01-01
+
+### Felületi és `5/01` ZIP-visszajelzési finomhangolások
+* **Pontos, egyértelmű `5/01` ZIP hibaüzenetek és figyelmeztetések**: a [zipFolderEngine.js](src/evaluator/zipFolderEngine.js) a szigorú (`0/1 p`) névegyezőség megőrzése mellett külön, egyértelmű okra bontva jelzi a talált eltéréseket (*ékezethibás név*, *elírt név*, *rossz mappa*, *eltérő nevű fájl a mappában*); a `findBestSimilarFileHint()` a fő és másodlagos (`fallbackPaths`) útvonalak jelöltjeit közös prioritási sorrendben rangsorolja; a csomagszintű figyelmeztetések a tételszinttel összhangban, három külön sorban jelenítik meg az *Előírttól eltérő nevű*, a *Rossz mappában lévő* és a *Nem várt* fájlokat.
+* **Részletező modal fejléc, kapszula és háttérgörgetés-zárolás**: a [styles.css](public/styles.css) fájlban az *Előzetes* kapszula és a pontszám egysoros maradt (`white-space: nowrap`), a `.modal-header` keskeny nézetben (`320–400 px`) tördelődik, így a cím és a bezárógomb is elfér, továbbá a háttér görgetésének tiltása kiterjedt a `html` gyökérelemre és a képnagyító `.img-lightbox` ablakra is (`overscroll-behavior: contain`).
+* **Tesztelés**: mind a **17 regressziós tesztcsoport** (`npm test`) és mind a **16 etalon** sikeres.
+
 ## [2.5.5] – 2027-01-01
 
 ### 5. évfolyamos audit 5. (záró) kör (`5-P02`, `5-P09`, `5-P10`, `5-P11`, `5-Z07`, `5-I06`)
